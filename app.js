@@ -174,7 +174,8 @@ function renderUserDirectory() {
   const query = ($('userSearch')?.value || '').trim().toLowerCase();
   const filtered = ownerUsersCache.filter(u =>
     String(u.email || '').toLowerCase().includes(query) ||
-    String(u.role || 'user').toLowerCase().includes(query)
+    String(u.role || 'user').toLowerCase().includes(query) ||
+    String(u.account_status || 'active').toLowerCase().includes(query)
   );
   $('accountCount').textContent = ownerUsersCache.length + (ownerUsersCache.length === 1 ? ' ACCOUNT' : ' ACCOUNTS');
   directory.replaceChildren();
@@ -196,16 +197,107 @@ function renderUserDirectory() {
     const role = document.createElement('span');
     role.className = 'account-role role-' + (u.role || 'user');
     role.textContent = (u.role || 'user').toUpperCase();
-    main.append(email, role);
+    const status = document.createElement('span');
+    status.className = 'account-role ' + (u.account_status === 'suspended' ? 'role-suspended' : 'role-active');
+    status.textContent = (u.account_status || 'active').toUpperCase();
+    main.append(email, role, status);
     const meta = document.createElement('div');
     meta.className = 'user-account-meta';
     const created = document.createElement('span');
     created.textContent = 'Joined: ' + formatAccountDate(u.created_at);
     const last = document.createElement('span');
     last.textContent = 'Last sign-in: ' + formatAccountDate(u.last_sign_in_at);
-    meta.append(created, last);
+    const count = document.createElement('span');
+    count.textContent = 'Anime saved: ' + (u.anime_count ?? 0);
+    const activity = document.createElement('span');
+    activity.textContent = 'Last collection change: ' + formatAccountDate(u.last_collection_activity);
+    meta.append(created, last, count, activity);
     row.append(main, meta);
+    const actions = document.createElement('div');
+    actions.className = 'user-account-actions';
+    const activityBtn = document.createElement('button');
+    activityBtn.type = 'button'; activityBtn.className = 'subtle-button';
+    activityBtn.textContent = 'View activity';
+    activityBtn.addEventListener('click', () => viewUserActivity(u.user_id, u.email));
+    actions.append(activityBtn);
+    if (u.role !== 'owner') {
+      const accessBtn = document.createElement('button');
+      accessBtn.type = 'button'; accessBtn.className = 'subtle-button';
+      accessBtn.textContent = u.account_status === 'suspended' ? 'Restore access' : 'Suspend';
+      accessBtn.addEventListener('click', () => toggleUserSuspension(u));
+      const deleteBtn = document.createElement('button');
+      deleteBtn.type = 'button'; deleteBtn.className = 'danger-button';
+      deleteBtn.textContent = 'Delete account';
+      deleteBtn.addEventListener('click', () => deleteManagedUser(u));
+      actions.append(accessBtn, deleteBtn);
+    } else {
+      const protectedLabel = document.createElement('span');
+      protectedLabel.className = 'owner-protected';
+      protectedLabel.textContent = 'Protected Owner account';
+      actions.append(protectedLabel);
+    }
+    row.append(actions);
     directory.append(row);
+  });
+}
+async function toggleUserSuspension(user) {
+  if (!ownerRoleActive || user.role === 'owner') return;
+  const suspended = user.account_status === 'suspended';
+  const message = suspended
+    ? 'Restore access for ' + user.email + '?'
+    : 'Suspend ' + user.email + '? They will lose access to their Anime Hub collection until restored.';
+  if (!confirm(message)) return;
+  const reason = suspended ? null : (prompt('Optional suspension reason:', 'Suspended by Owner') || 'Suspended by Owner');
+  setOwnerStatus((suspended ? 'Restoring ' : 'Suspending ') + user.email + '…');
+  try {
+    const { error } = await cloud.rpc(suspended ? 'anime_hub_restore_user' : 'anime_hub_suspend_user',
+      suspended ? { target_user: user.user_id } : { target_user: user.user_id, reason });
+    if (error) throw error;
+    await loadOwnerUsers();
+    setOwnerStatus(user.email + (suspended ? ' has been restored.' : ' has been suspended.'), 'ok');
+  } catch (error) {
+    setOwnerStatus('Account status change failed: ' + error.message, 'error');
+  }
+}
+async function deleteManagedUser(user) {
+  if (!ownerRoleActive || user.role === 'owner') return;
+  const confirmation = prompt('PERMANENT DELETION\nThis removes ' + user.email + ', their saved anime, role and activity history.\n\nType DELETE to confirm:');
+  if (confirmation !== 'DELETE') { if (confirmation !== null) toast('Deletion cancelled — confirmation did not match'); return; }
+  setOwnerStatus('Permanently deleting ' + user.email + '…');
+  try {
+    const { error } = await cloud.rpc('anime_hub_delete_user', { target_user: user.user_id });
+    if (error) throw error;
+    await loadOwnerUsers();
+    setOwnerStatus(user.email + ' and their linked data have been permanently deleted.', 'ok');
+  } catch (error) {
+    setOwnerStatus('Account deletion failed: ' + error.message, 'error');
+  }
+}
+async function viewUserActivity(userId, email) {
+  if (!ownerRoleActive) return;
+  const panel = $('userActivityPanel');
+  const content = $('userActivityContent');
+  panel.hidden = false;
+  content.textContent = 'Loading recent activity for ' + email + '…';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const { data, error } = await cloud.rpc('anime_hub_owner_user_activity', { target_user: userId });
+  if (error) { content.textContent = 'Could not load activity: ' + error.message; return; }
+  content.replaceChildren();
+  if (!data?.length) { content.textContent = 'No recorded activity yet.'; return; }
+  data.forEach(item => {
+    const line = document.createElement('div');
+    line.className = 'activity-event';
+    const label = document.createElement('strong');
+    label.textContent = ({
+      sign_in: 'Signed in',
+      anime_added: 'Added anime',
+      anime_updated: 'Updated anime',
+      anime_removed: 'Removed anime'
+    })[item.event_type] || item.event_type;
+    const date = document.createElement('span');
+    date.textContent = formatAccountDate(item.occurred_at);
+    line.append(label, date);
+    content.append(line);
   });
 }
 async function loadOwnerUsers() {

@@ -46,6 +46,27 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: "Anime search is not configured yet." }, 503);
     }
 
+    if (action === "details" && mediaType === "movie") {
+      if (!Number.isInteger(tmdbId) || tmdbId <= 0) return jsonResponse({ error: "A valid movie catalogue ID is required." }, 400);
+      const headers = { Authorization: `Bearer ${token}`, Accept: "application/json" };
+      const detailResponse = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}?language=en-US`, { headers });
+      if (!detailResponse.ok) return jsonResponse({ error: "Could not load this anime movie's information." }, 502);
+      const detail = await detailResponse.json();
+      const videoResponse = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}/videos?language=en-US`, { headers });
+      const videoPayload = videoResponse.ok ? await videoResponse.json() : { results: [] };
+      const videos = (Array.isArray(videoPayload.results) ? videoPayload.results : [])
+        .filter((video: any) => video.site === "YouTube" && typeof video.key === "string" && /^[A-Za-z0-9_-]{6,20}$/.test(video.key) && ["Trailer", "Teaser"].includes(video.type))
+        .sort((a: any, b: any) => Number(Boolean(b.official)) - Number(Boolean(a.official)) || (a.type === "Trailer" ? -1 : 1))
+        .slice(0, 5)
+        .map((video: any) => ({ name: video.name ?? "Official trailer", key: video.key, site: video.site, type: video.type, official: Boolean(video.official), published_at: video.published_at ?? "" }));
+      return jsonResponse({
+        id: tmdbId, name: detail.title ?? "", overview: detail.overview ?? "",
+        first_air_date: detail.release_date ?? "", vote_average: typeof detail.vote_average === "number" ? detail.vote_average : null,
+        genres: (Array.isArray(detail.genres) ? detail.genres : []).map((genre: any) => ({ id: genre.id, name: genre.name })),
+        videos, number_of_seasons: 0, number_of_episodes: 0, seasons: []
+      });
+    }
+
     if (action === "details") {
       if (mediaType !== "tv" || !Number.isInteger(tmdbId) || tmdbId <= 0) {
         return jsonResponse({ error: "A valid TV catalogue ID is required." }, 400);

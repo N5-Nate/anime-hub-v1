@@ -98,6 +98,13 @@
 .profile-editor-heading p{margin:0;color:var(--muted);font-size:11px}
 .profile-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
 .profile-form>label{display:grid;gap:6px;color:#e9e1f2;font-size:11px}
+.profile-avatar-field{display:grid;gap:7px;color:#e9e1f2;font-size:11px}
+.profile-avatar-field>label{display:grid;gap:5px}
+.profile-avatar-field>label span{color:var(--muted);font-size:9px}
+.profile-avatar-control{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.profile-avatar-control input{max-width:100%;color:#cfc3df;font-size:10px}
+#profileAvatarPreview{width:76px;height:76px;object-fit:cover;border-radius:50%;border:2px solid #8e61e8;background:#110f19}
+#profileAvatarPreview[hidden]{display:none}
 .profile-form>label span{color:var(--muted);font-size:9px}
 .profile-form input:not([type=checkbox]),.profile-form textarea{width:100%;box-sizing:border-box;background:#110f19;border:1px solid #393147;border-radius:7px;color:#f4effb;padding:10px;font:inherit}
 .profile-form textarea{resize:vertical}

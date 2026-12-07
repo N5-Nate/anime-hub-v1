@@ -7,3 +7,11 @@
 
 /* Season progress editor */
 #seasonData{display:block;width:100%;margin-top:6px;padding:11px;background:#110f19;border:1px solid #393147;border-radius:7px;color:#f4effb;outline:none;font:11px 'DM Sans',sans-serif;resize:vertical}#seasonData:focus{border-color:#9e79d4}form label small{display:block;margin-top:5px;font-size:9px}
+
+
+/* Cloud account panel */
+.auth-panel{display:grid;grid-template-columns:1fr minmax(240px,360px);gap:18px;align-items:center;margin-top:18px;padding:17px 20px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.auth-copy h2{font:700 17px Manrope;margin:6px 0}.auth-copy p{font-size:10px;color:var(--muted);margin:0;line-height:1.5}
+.auth-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}.auth-form label{display:block;color:#bcb3ca;font-size:9px}.auth-form input{display:block;width:100%;margin-top:5px;padding:9px;background:#110f19;border:1px solid #393147;border-radius:7px;color:#f4effb;font-size:10px}
+.auth-buttons{grid-column:1/-1;display:flex;gap:8px}.auth-buttons button{flex:1}.auth-signed-in{display:flex;align-items:center;justify-content:flex-end;gap:12px;font-size:10px;color:#cfc3df}.sync-status{grid-column:1/-1;font-size:9px;color:var(--muted);text-align:right}.sync-status[data-state="ok"]{color:var(--green)}.sync-status[data-state="error"]{color:#ff9caa}
+@media(max-width:700px){.auth-panel{grid-template-columns:1fr;gap:12px;padding:15px}.auth-form{grid-template-columns:1fr}.auth-buttons{grid-column:auto}.auth-signed-in{justify-content:space-between}.sync-status{text-align:left}}

@@ -53,7 +53,7 @@
           <label>Password<input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters"></label>
           <div class="auth-buttons"><button type="button" class="primary-button" id="signInBtn">Sign in</button><button type="button" class="subtle-button" id="signUpBtn">Create account</button></div>
         </form>
-        <div class="auth-signed-in" id="authSignedIn" hidden><span id="signedInEmail"></span><button type="button" class="subtle-button" id="openProfileBtn">My profile</button><button type="button" class="subtle-button" id="signOutBtn">Sign out</button></div>
+        <div class="auth-signed-in" id="authSignedIn" hidden><div class="signed-in-identity"><img id="signedInAvatar" alt="" hidden><div class="signed-in-account"><strong id="signedInUsername">Your profile</strong><small id="signedInEmail"></small></div></div><button type="button" class="subtle-button" id="openProfileBtn">My profile</button><button type="button" class="subtle-button" id="signOutBtn">Sign out</button></div>
         <section class="profile-editor" id="profileEditor" hidden>
           <div class="profile-editor-heading"><div><div class="eyebrow">YOUR ANIME HUB IDENTITY</div><h3>Edit your profile</h3><p>Choose how other Anime Hub users see you.</p></div><button type="button" class="subtle-button" id="closeProfileBtn">Close</button></div>
           <form id="profileForm" class="profile-form">
@@ -163,6 +163,6 @@
   </dialog>
   <div class="toast" id="toast" role="status"></div>
   <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.dispatchEvent(new Event('animehub-supabase-ready'))" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';this.onload=function(){window.dispatchEvent(new Event('animehub-supabase-ready'))};"></script>
-  <script src="./app.js?v=user-profiles-1"></script>
+  <script src="./app.js?v=profile-avatar-header-1"></script>
 </body>
 </html>

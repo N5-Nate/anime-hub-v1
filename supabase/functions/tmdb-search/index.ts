@@ -56,7 +56,7 @@ Deno.serve(async (req: Request) => {
       const videoPayload = videoResponse.ok ? await videoResponse.json() : { results: [] };
       const videos = (Array.isArray(videoPayload.results) ? videoPayload.results : [])
         .filter((video: any) => video.site === "YouTube" && typeof video.key === "string" && /^[A-Za-z0-9_-]{6,20}$/.test(video.key) && ["Trailer", "Teaser"].includes(video.type))
-        .sort((a: any, b: any) => Number(Boolean(b.official)) - Number(Boolean(a.official)) || (a.type === "Trailer" ? -1 : 1))
+        .sort((a: any, b: any) => Number(Boolean(b.official)) - Number(Boolean(a.official)) || Number(a.type !== "Trailer") - Number(b.type !== "Trailer"))
         .slice(0, 5)
         .map((video: any) => ({ name: video.name ?? "Official trailer", key: video.key, site: video.site, type: video.type, official: Boolean(video.official), published_at: video.published_at ?? "" }));
       return jsonResponse({

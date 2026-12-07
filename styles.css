@@ -226,3 +226,8 @@
  .detail-episode-state{font-size:8px;white-space:normal;text-align:right;max-width:74px}
  .anime-detail-actions{padding:14px 15px}
 }
+
+.anime-detail-hero{position:relative}
+.anime-detail-close{position:absolute;top:12px;right:12px;z-index:2;width:38px;height:38px;display:grid;place-items:center;border:1px solid #ffffff45;border-radius:50%;background:#100e18d9;color:#fff;font-size:25px;line-height:1;cursor:pointer;box-shadow:0 3px 12px #0006}
+.anime-detail-close:hover{background:#6945a1;border-color:#b99be9}
+.anime-detail-close:focus-visible{outline:2px solid #c9a9ff;outline-offset:3px}

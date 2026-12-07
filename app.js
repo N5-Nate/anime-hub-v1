@@ -147,6 +147,68 @@ async function loadCloudCollection(user) {
     await syncCollectionToCloud();
   }
 }
+
+let ownerRoleActive = false;
+let ownerUsersCache = [];
+function setOwnerStatus(message, state='') {
+  const el = $('ownerStatus');
+  if (el) { el.textContent = message; el.dataset.state = state; }
+}
+async function refreshOwnerDashboard() {
+  const panel = $('ownerPanel');
+  if (!panel || !cloudUser) { if (panel) panel.hidden = true; return; }
+  const { data, error } = await cloud.from('user_roles').select('role').eq('user_id', cloudUser.id).maybeSingle();
+  if (error) { panel.hidden = true; console.error('Anime Hub role check:', error); return; }
+  ownerRoleActive = data?.role === 'owner';
+  panel.hidden = !ownerRoleActive;
+  if (ownerRoleActive) await loadOwnerUsers();
+}
+async function loadOwnerUsers() {
+  if (!ownerRoleActive) return;
+  setOwnerStatus('Loading registered accounts and permissions…', '');
+  const { data, error } = await cloud.rpc('anime_hub_owner_list_users');
+  if (error) { setOwnerStatus('Could not load users: ' + error.message + '. Check that the Owner dashboard SQL has been run.', 'error'); return; }
+  ownerUsersCache = Array.isArray(data) ? data : [];
+  const select = $('developerSelect');
+  const eligible = ownerUsersCache.filter(u => u.role === 'user');
+  select.replaceChildren();
+  if (!eligible.length) {
+    const option=document.createElement('option'); option.value=''; option.textContent='No ordinary users available'; select.append(option);
+  } else {
+    const first=document.createElement('option'); first.value=''; first.textContent='Select a user…'; select.append(first);
+    eligible.forEach(u=>{const option=document.createElement('option');option.value=u.user_id;option.textContent=u.email;select.append(option);});
+  }
+  const list=$('developerList');
+  const developers=ownerUsersCache.filter(u=>u.role==='developer');
+  list.replaceChildren();
+  if (!developers.length) { const p=document.createElement('p');p.className='owner-muted';p.textContent='No Developers appointed yet.';list.append(p); }
+  developers.forEach(u=>{
+    const row=document.createElement('div');row.className='developer-row';
+    const info=document.createElement('div');const email=document.createElement('div');email.className='developer-email';email.textContent=u.email;const role=document.createElement('div');role.className='developer-role';role.textContent='DEVELOPER';info.append(email,role);
+    const button=document.createElement('button');button.type='button';button.className='subtle-button';button.textContent='Revoke';button.addEventListener('click',()=>revokeDeveloper(u.user_id,u.email));row.append(info,button);list.append(row);
+  });
+  setOwnerStatus('Owner permissions verified · '+ownerUsersCache.length+' registered accounts found', 'ok');
+}
+async function grantDeveloper() {
+  const id=$('developerSelect').value;
+  if (!id) { setOwnerStatus('Choose a registered user first.'); return; }
+  const user=ownerUsersCache.find(u=>u.user_id===id);
+  if (!user || user.role!=='user') { setOwnerStatus('That account is not eligible for Developer access.', 'error'); return; }
+  if (!confirm('Make '+user.email+' a Developer? They will not receive Owner permissions.')) return;
+  $('grantDeveloperBtn').disabled=true;setOwnerStatus('Granting Developer access…');
+  try { const {error}=await cloud.rpc('grant_anime_hub_developer',{target_user:id});if(error)throw error;await loadOwnerUsers();setOwnerStatus(user.email+' is now a Developer.','ok'); }
+  catch(e){setOwnerStatus('Could not grant access: '+e.message,'error');}
+  finally{$('grantDeveloperBtn').disabled=false;}
+}
+async function revokeDeveloper(id,email) {
+  if (!confirm('Revoke Developer access from '+email+'?')) return;
+  setOwnerStatus('Revoking Developer access…');
+  try { const {error}=await cloud.rpc('revoke_anime_hub_developer',{target_user:id});if(error)throw error;await loadOwnerUsers();setOwnerStatus('Developer access revoked for '+email+'.','ok'); }
+  catch(e){setOwnerStatus('Could not revoke access: '+e.message,'error');}
+}
+$('grantDeveloperBtn').addEventListener('click',grantDeveloper);
+$('refreshRolesBtn').addEventListener('click',loadOwnerUsers);
+
 async function handleAuthSession(session) {
   cloudUser = session?.user || null;
   activeCloudUser = cloudUser;
@@ -160,9 +222,11 @@ async function handleAuthSession(session) {
     if (workspace === 'live') { anime = []; currentView = 'home'; render(); }
     setSyncStatus(workspace === 'test' ? 'TEST MODE · local-only · cloud sync disabled' : 'Signed out · private collection hidden');
     setAuthMessage('Sign in or create an account to access your private collection.');
+    ownerRoleActive=false; ownerUsersCache=[]; $('ownerPanel').hidden=true;
     return;
   }
   setAuthMessage('Signed in as ' + cloudUser.email);
+  try { await refreshOwnerDashboard(); } catch (roleError) { console.error('Anime Hub Owner dashboard:', roleError); }
   if (workspace === 'test') { setSyncStatus('TEST MODE · cloud sync disabled; live data is protected', 'busy'); return; }
   anime = [];
   render();

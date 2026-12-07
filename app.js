@@ -1,4 +1,5 @@
 const KEY='anime-hub-library-v1';
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const starter = [
 ['Jujutsu Kaisen','completed'],['Dr. Stone','completed'],['Demon Slayer','completed'],['SPY×FAMILY','completed'],
 ['Alya Sometimes Hides Her Feelings in Russian','completed'],['The Fragrant Flower Blooms with Dignity','completed'],
@@ -21,7 +22,6 @@ const starter = [
 ].map(([title,status,priority=''])=>({id:'seed-'+slug(title),title,status,priority,episode:title==='Oshi no Ko'?2:0,total:0,seasons:[{number:1,episode:title==='Oshi no Ko'?2:0,total:0}],currentSeason:1,poster:'',note:'',favourite:['Alya Sometimes Hides Her Feelings in Russian','The Fragrant Flower Blooms with Dignity','The Angel Next Door Spoils Me Rotten'].includes(title),anilistId:null}));
 let anime=load(),currentView='home',metadataBusy=false;
 const $=id=>document.getElementById(id);
-const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function normalize(a){a={...a};a.seasons=Array.isArray(a.seasons)&&a.seasons.length?a.seasons:[{number:1,episode:Number(a.episode)||0,total:Number(a.total)||0}];a.currentSeason=Number(a.currentSeason)||a.seasons[0].number||1;const active=a.seasons.find(s=>Number(s.number)===a.currentSeason)||a.seasons[0];a.episode=Number(active.episode)||0;a.total=Number(active.total)||0;return a;}
 function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(!Array.isArray(saved))return starter.map(normalize);const merged=saved.map(normalize);const names=new Set(merged.map(a=>slug(a.title)));starter.forEach(s=>{if(!names.has(slug(s.title)))merged.push(normalize(s));});return merged;}catch{return starter.map(normalize);}}
 function persist(){localStorage.setItem(KEY,JSON.stringify(anime));render();}

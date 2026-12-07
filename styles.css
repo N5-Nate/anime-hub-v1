@@ -110,3 +110,5 @@
 .profile-share[hidden]{display:none}
 #profileShareUrl{color:var(--muted);font-size:10px;overflow-wrap:anywhere}
 @media(max-width:600px){.profile-form{grid-template-columns:1fr}.profile-editor-heading{align-items:flex-start}.profile-form-actions>*{width:100%}.auth-signed-in{flex-wrap:wrap}}
+
+.auth-signed-in[hidden]{display:none}

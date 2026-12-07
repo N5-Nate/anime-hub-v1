@@ -109,7 +109,45 @@ function saveAnime(e){
   }
 }
 $('animeForm').addEventListener('submit',saveAnime);
-$('deleteAnimeBtn').addEventListener('click',()=>{const id=$('animeId').value;if(confirm('Delete this anime from your collection?')){anime=anime.filter(a=>a.id!==id);$('animeDialog').close();persist();toast('Anime deleted');}});
+$('deleteAnimeBtn').addEventListener('click',async()=>{
+  const id=String($('animeId').value||'');
+  if(!id||!confirm('Delete this anime from your collection?'))return;
+  if(workspace==='live'&&!cloudUser){toast('Please sign in before deleting anime');return;}
+  const button=$('deleteAnimeBtn');
+  button.disabled=true;
+  cloudDeletionInProgress=workspace==='live';
+  clearTimeout(cloudSyncTimer);
+  try{
+    // Let any already-running save finish before deleting, so it cannot recreate this row.
+    while(workspace==='live'&&cloudSyncRunning) await new Promise(resolve=>setTimeout(resolve,100));
+    if(workspace==='live'){
+      const {error}=await cloud.from('anime_entries').delete().eq('user_id',cloudUser.id).eq('id',id);
+      if(error)throw error;
+      const {data:remaining,error:checkError}=await cloud.from('anime_entries').select('id').eq('user_id',cloudUser.id).eq('id',id);
+      if(checkError)throw checkError;
+      if(remaining?.length)throw new Error('The anime is still present in cloud storage. Nothing was removed from your local collection.');
+    }
+    anime=anime.filter(a=>String(a.id)!==id);
+    if(workspace==='test')localStorage.setItem(TEST_KEY,JSON.stringify(anime));
+    else localStorage.setItem(userStorageKey(cloudUser.id),JSON.stringify(anime));
+    $('animeDialog').close();
+    render();
+    toast('Anime deleted from your collection and cloud storage');
+    if(workspace==='live')setSyncStatus('Deletion saved and verified in cloud','ok');
+  }catch(error){
+    console.error('Anime Hub delete failed:',error);
+    toast('Could not delete anime: '+(error.message||'Please try again'));
+    if(workspace==='live')setSyncStatus('Delete failed · '+(error.message||'Please try again'),'error');
+  }finally{
+    cloudDeletionInProgress=false;
+    button.disabled=false;
+    if(cloudSyncPending&&cloudUser&&workspace==='live'){
+      cloudSyncPending=false;
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer=setTimeout(syncCollectionToCloud,250);
+    }
+  }
+});
 $('searchInput').addEventListener('input',render);$('statusFilter').addEventListener('change',render);$('exportBtn').addEventListener('click',exportData);$('shareBtn').addEventListener('click',()=>{exportData();toast('Backup exported. Cloud sync still needs setup.');});
 function exportData(){const blob=new Blob([JSON.stringify({app:'Anime Hub',version:2,workspace,anime},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=workspace==='test'?'anime-hub-test-collection.json':'anime-hub-collection.json';a.click();URL.revokeObjectURL(url);}
 $('importInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text()),incoming=Array.isArray(data)?data:data.anime;if(!Array.isArray(incoming))throw Error();if(workspace==='live'&&!activeCloudUser){toast('Please sign in before importing into an account');return;}const unique=new Map();for(const item of incoming.map(normalize)){const keys=animeIdentityKeys(item);const existingKey=keys.find(key=>unique.has(key));if(existingKey)continue;for(const key of keys)unique.set(key,item);}anime=[...new Set(unique.values())];persist();toast('Collection imported · duplicates removed');}catch{toast('That file is not a valid Anime Hub export');}e.target.value='';});
@@ -410,6 +448,7 @@ let cloudUser = null;
 let cloudSyncTimer = null;
 let cloudSyncRunning = false;
 let cloudSyncPending = false;
+let cloudDeletionInProgress = false;
 
 function setSyncStatus(message, state='') {
   const el = $('syncStatus');
@@ -427,6 +466,7 @@ cloudPersistHook = () => {
 };
 async function syncCollectionToCloud() {
   if (!cloudUser || workspace !== 'live' || activeCloudUser?.id !== cloudUser.id) return;
+  if (cloudDeletionInProgress) { cloudSyncPending = true; return; }
   if (cloudSyncRunning) { cloudSyncPending = true; return; }
   cloudSyncRunning = true;
   setSyncStatus('Syncing your collection…', 'busy');

@@ -129,7 +129,14 @@ const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Xq5vozu1hLfFNshVhgsUuQ_WAeQ6wfe
 const cloud = cloudClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
 let currentProfile = null;
+let selectedProfileAvatar = null;
+let profileAvatarPreviewUrl = null;
 const profileStatus = message => { const el=$('profileStatus'); if(el) el.textContent=message; };
+function showProfileAvatar(url) {
+  const preview=$('profileAvatarPreview');
+  if(!preview)return;
+  if(url){preview.src=url;preview.hidden=false;}else{preview.removeAttribute('src');preview.hidden=true;}
+}
 async function loadMyProfile() {
   if(!cloudUser) return;
   profileStatus('Loading profile…');
@@ -137,10 +144,12 @@ async function loadMyProfile() {
   if(error) throw error;
   if(!data) throw new Error('Profile record not found. Please contact support.');
   currentProfile=data;
+  selectedProfileAvatar=null;
   $('profileUsername').value=data.username||'';
   $('profileDisplayName').value=data.display_name||'';
-  $('profileAvatar').value=data.avatar_url||'';
   $('profileBio').value=data.bio||'';
+  $('profileAvatarFile').value='';
+  showProfileAvatar(data.avatar_url||'');
   $('profilePublic').checked=!!data.is_public;
   $('collectionPublic').checked=!!data.collection_public;
   $('collectionPublic').disabled=!data.is_public;
@@ -155,32 +164,64 @@ $('openProfileBtn').addEventListener('click',async()=>{
 });
 $('closeProfileBtn').addEventListener('click',()=>{$('profileEditor').hidden=true;});
 $('profilePublic').addEventListener('change',()=>{$('collectionPublic').disabled=!$('profilePublic').checked;if(!$('profilePublic').checked)$('collectionPublic').checked=false;});
+$('profileAvatarFile').addEventListener('change',e=>{
+  const file=e.target.files?.[0]||null;
+  selectedProfileAvatar=null;
+  if(profileAvatarPreviewUrl){URL.revokeObjectURL(profileAvatarPreviewUrl);profileAvatarPreviewUrl=null;}
+  if(!file){showProfileAvatar(currentProfile?.avatar_url||'');return;}
+  if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)){e.target.value='';profileStatus('Choose a JPG, PNG, WEBP or GIF image.');return;}
+  if(file.size>5*1024*1024){e.target.value='';profileStatus('That image is too large. The maximum size is 5 MB.');return;}
+  selectedProfileAvatar=file;
+  profileAvatarPreviewUrl=URL.createObjectURL(file);
+  showProfileAvatar(profileAvatarPreviewUrl);
+  profileStatus('Image selected. Save your profile to upload it.');
+});
+$('profileUsername').addEventListener('input',()=>{
+  const value=$('profileUsername').value.trim().toLowerCase();
+  if(!/^[a-z0-9][a-z0-9_-]{2,19}$/.test(value))return;
+  if(currentProfile&&value===currentProfile.username){profileStatus('This is your current username.');return;}
+  profileStatus('Username will be checked when you save.');
+});
 $('profileForm').addEventListener('submit',async e=>{
   e.preventDefault();
   if(!cloudUser)return;
   const username=$('profileUsername').value.trim().toLowerCase();
   const display_name=$('profileDisplayName').value.trim();
   const bio=$('profileBio').value.trim();
-  const avatar_url=$('profileAvatar').value.trim();
   const is_public=$('profilePublic').checked;
   const collection_public=is_public&&$('collectionPublic').checked;
-  $('saveProfileBtn').disabled=true;profileStatus('Saving profile…');
+  if(!/^[a-z0-9][a-z0-9_-]{2,19}$/.test(username)){profileStatus('Username must be 3–20 characters and use letters, numbers, hyphens or underscores.');return;}
+  $('saveProfileBtn').disabled=true;profileStatus('Checking username…');
   try{
+    const {data:available,error:availabilityError}=await cloud.rpc('is_profile_username_available',{p_username:username});
+    if(availabilityError)throw availabilityError;
+    if(!available){profileStatus('That username is already taken. Please choose another.');$('profileUsername').focus();return;}
+    let avatar_url=currentProfile?.avatar_url||'';
+    if(selectedProfileAvatar){
+      profileStatus('Uploading profile picture…');
+      const extension=({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif' })[selectedProfileAvatar.type];
+      const filePath=cloudUser.id+'/avatar-'+Date.now()+'.'+extension;
+      const {error:uploadError}=await cloud.storage.from('avatars').upload(filePath,selectedProfileAvatar,{contentType:selectedProfileAvatar.type,upsert:false,cacheControl:'3600'});
+      if(uploadError)throw uploadError;
+      const {data:publicUrl}=cloud.storage.from('avatars').getPublicUrl(filePath);
+      avatar_url=publicUrl.publicUrl;
+    }
+    profileStatus('Saving profile…');
     const {data,error}=await cloud.from('profiles').update({username,display_name,bio,avatar_url,is_public,collection_public}).eq('id',cloudUser.id).select('username,display_name,bio,avatar_url,is_public,collection_public').single();
     if(error)throw error;
-    currentProfile=data;
+    currentProfile=data;selectedProfileAvatar=null;$('profileAvatarFile').value='';showProfileAvatar(data.avatar_url||'');
     const share=$('profileShare');share.hidden=!data.is_public;
     $('profileShareUrl').textContent=location.origin+location.pathname+'?profile='+encodeURIComponent(data.username);
     profileStatus('Profile saved successfully.');
-  }catch(error){profileStatus(error.code==='23505'?'That username is already taken. Please choose another.':'Could not save profile: '+error.message);}
-  finally{$('saveProfileBtn').disabled=false;}
+  }catch(error){
+    profileStatus(error.code==='23505'?'That username is already taken. Please choose another.':error.message?.includes('is_profile_username_available')?'Username checking is not set up yet. Please run the latest profile SQL update.':'Could not save profile: '+error.message);
+  }finally{$('saveProfileBtn').disabled=false;}
 });
 $('copyProfileLinkBtn').addEventListener('click',async()=>{
   const value=$('profileShareUrl').textContent;
   try{await navigator.clipboard.writeText(value);profileStatus('Profile link copied.');}
   catch{profileStatus('Copy unavailable. Select and copy the profile link above.');}
 });
-
 async function searchTmdb(query) {
   const clean = String(query || '').trim();
   if (clean.length < 2) { $('catalogueSearchStatus').textContent = 'Enter at least 2 characters.'; return; }

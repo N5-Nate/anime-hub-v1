@@ -27,7 +27,7 @@
         <button class="nav-item" data-view="all"><span>▦</span> All Anime</button>
       </nav>
       <div class="sidebar-bottom">
-        <div class="profile-chip"><div class="avatar">N</div><div><b>My Anime Hub</b><small>Personal collection</small></div></div>
+        <div class="profile-chip"><div class="avatar profile-chip-fallback" id="sidebarAvatarFallback">N</div><img class="sidebar-profile-avatar" id="sidebarProfileAvatar" alt="" hidden><div class="profile-chip-copy"><b id="sidebarProfileUsername">Your account</b><small>Personal collection</small></div></div>
         <button class="text-button" id="exportBtn">⇩ Export collection</button>
         <label class="text-button import-label">⇧ Import collection<input type="file" id="importInput" accept="application/json"></label>
       </div>
@@ -163,6 +163,6 @@
   </dialog>
   <div class="toast" id="toast" role="status"></div>
   <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.dispatchEvent(new Event('animehub-supabase-ready'))" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';this.onload=function(){window.dispatchEvent(new Event('animehub-supabase-ready'))};"></script>
-  <script src="./app.js?v=profile-avatar-header-1"></script>
+  <script src="./app.js?v=sidebar-profile-identity-1"></script>
 </body>
 </html>

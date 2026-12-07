@@ -140,3 +140,32 @@
 
 /* Hide the sidebar initial when a profile photo is available */
 .profile-chip-fallback[hidden]{display:none!important}
+
+/* Public, read-only profile pages */
+.public-profile-page{min-height:100vh;max-width:1180px;margin:0 auto;padding:28px 42px 22px;background:var(--bg)}
+.public-profile-page[hidden]{display:none!important}
+.public-profile-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:4px 0 22px}
+.public-profile-brand{font-family:Manrope,sans-serif;font-weight:800;letter-spacing:2px;color:var(--text);text-decoration:none}
+.public-profile-brand span{color:var(--purple)}
+.public-profile-home{color:var(--muted);font-size:12px;text-decoration:none}
+.public-profile-hero{padding:58px 0 42px;border-bottom:1px solid var(--line)}
+.public-profile-identity{display:flex;align-items:center;gap:22px}
+.public-profile-avatar{width:104px;height:104px;border-radius:50%;object-fit:cover;border:2px solid var(--purple);background:var(--panel2)}
+.public-profile-avatar-fallback{display:grid;place-items:center;font-size:36px;color:var(--purple)}
+.public-profile-names h1{font:800 clamp(28px,5vw,42px) Manrope,sans-serif;margin:8px 0 4px}
+.public-profile-names p{color:var(--purple);margin:0;font-size:14px}
+.public-profile-bio{max-width:680px;color:#c5bdcf;font-size:15px;line-height:1.7;margin:24px 0 0}
+.public-profile-stats{display:flex;flex-wrap:wrap;gap:38px;margin-top:34px}
+.public-profile-stats div{display:grid;gap:5px}
+.public-profile-stats strong{font:800 25px Manrope,sans-serif}
+.public-profile-stats span{font-size:9px;letter-spacing:1.5px;color:var(--muted)}
+.public-collection-section{padding:42px 0}
+.public-collection-heading h2{font:800 26px Manrope,sans-serif;margin:7px 0}
+.public-collection-heading p{color:var(--muted);margin:0 0 24px}
+.public-anime-card .card-actions{display:none}
+.public-profile-empty{padding:42px 0;color:var(--muted)}
+.public-profile-empty h1{color:var(--text);font:800 30px Manrope,sans-serif}
+.public-profile-empty p{line-height:1.6}
+.public-profile-footer{border-top:1px solid var(--line);padding:22px 0;color:var(--muted);font-size:10px;letter-spacing:1.5px}
+.public-profile-footer span{color:var(--purple)}
+@media(max-width:700px){.public-profile-page{padding:20px 18px}.public-profile-hero{padding:38px 0 30px}.public-profile-identity{gap:15px}.public-profile-avatar{width:78px;height:78px}.public-profile-stats{gap:22px}.public-profile-stats strong{font-size:21px}.public-profile-home{font-size:11px}}

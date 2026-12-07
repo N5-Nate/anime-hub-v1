@@ -284,7 +284,7 @@ async function openAnimeDetails(item,options={}){
           const titleCandidates=[catalogue.title,item.title,catalogue.originalTitle,...(Array.isArray(item.aliases)?item.aliases:[]),...(Array.isArray(catalogue.aliases)?catalogue.aliases:[])].filter((value,index,array)=>typeof value==='string'&&value.trim()&&array.indexOf(value)===index).slice(0,5);
           const {data:franchiseData,error:franchiseError}=await cloudClient.functions.invoke('tmdb-search',{body:{action:'franchise',titles:titleCandidates}});
           if(franchiseError)throw franchiseError;
-          const franchiseRelationTypes=new Set(['PREQUEL','SEQUEL','SIDE_STORY','SPIN_OFF','SUMMARY','COMPILATION','PARENT']);
+          const franchiseRelationTypes=new Set(['PREQUEL','SEQUEL','SIDE_STORY','SPIN_OFF','SUMMARY','COMPILATION','PARENT','OTHER','ALTERNATIVE']);
           const relations=(Array.isArray(franchiseData?.relations)?franchiseData.relations:[]).filter(work=>franchiseRelationTypes.has(String(work?.relation||'').toUpperCase()));
           renderFranchiseOrders({...franchiseData,relations});
           const films=relations.filter(work=>String(work.format||'').toUpperCase()==='MOVIE');

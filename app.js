@@ -1,4 +1,5 @@
 const KEY='anime-hub-library-v1';
+let cloudPersistHook=null;
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const starter = [
 ['Jujutsu Kaisen','completed'],['Dr. Stone','completed'],['Demon Slayer','completed'],['SPY×FAMILY','completed'],
@@ -24,7 +25,7 @@ let anime=load(),currentView='home',metadataBusy=false;
 const $=id=>document.getElementById(id);
 function normalize(a){a={...a};a.seasons=Array.isArray(a.seasons)&&a.seasons.length?a.seasons:[{number:1,episode:Number(a.episode)||0,total:Number(a.total)||0}];a.currentSeason=Number(a.currentSeason)||a.seasons[0].number||1;const active=a.seasons.find(s=>Number(s.number)===a.currentSeason)||a.seasons[0];a.episode=Number(active.episode)||0;a.total=Number(active.total)||0;return a;}
 function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(!Array.isArray(saved))return starter.map(normalize);const merged=saved.map(normalize);const names=new Set(merged.map(a=>slug(a.title)));starter.forEach(s=>{if(!names.has(slug(s.title)))merged.push(normalize(s));});return merged;}catch{return starter.map(normalize);}}
-function persist(){localStorage.setItem(KEY,JSON.stringify(anime));render();}
+function persist(){localStorage.setItem(KEY,JSON.stringify(anime));render();if(cloudPersistHook)cloudPersistHook();}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function statusName(s){return ({watching:'WATCHING',watchlist:'PLAN TO WATCH',completed:'COMPLETED',paused:'ON HOLD',dropped:'DROPPED',interested:'INTERESTED'})[s]||String(s).toUpperCase();}
 function activeSeason(a){return a.seasons.find(s=>Number(s.number)===Number(a.currentSeason))||a.seasons[0]||{number:1,episode:0,total:0};}
@@ -70,14 +71,12 @@ function setAuthMessage(message) {
   const el = $('authMessage');
   if (el) el.textContent = message;
 }
-function persist() {
-  localStorage.setItem(KEY, JSON.stringify(anime));
-  render();
+cloudPersistHook = () => {
   if (cloudUser) {
     clearTimeout(cloudSyncTimer);
     cloudSyncTimer = setTimeout(syncCollectionToCloud, 500);
   }
-}
+};
 async function syncCollectionToCloud() {
   if (!cloudUser || cloudSyncRunning) return;
   cloudSyncRunning = true;
@@ -86,13 +85,8 @@ async function syncCollectionToCloud() {
     const { data: existing, error: readError } = await cloud.from('anime_entries')
       .select('id').eq('user_id', cloudUser.id);
     if (readError) throw readError;
-    const currentIds = new Set(anime.map(a => String(a.id)));
-    const removed = (existing || []).filter(row => !currentIds.has(String(row.id)));
-    for (const row of removed) {
-      const { error } = await cloud.from('anime_entries').delete()
-        .eq('user_id', cloudUser.id).eq('id', row.id);
-      if (error) throw error;
-    }
+    // Never delete remote rows during a routine sync: a partial local collection
+    // must not erase a previously saved cloud collection.
     if (anime.length) {
       const rows = anime.map(a => ({
         user_id: cloudUser.id,
@@ -103,7 +97,14 @@ async function syncCollectionToCloud() {
       const { error } = await cloud.from('anime_entries').upsert(rows, { onConflict: 'user_id,id' });
       if (error) throw error;
     }
-    setSyncStatus('Cloud sync is up to date', 'ok');
+    // Read back the saved rows before reporting success.
+    const { data: verified, error: verifyError } = await cloud.from('anime_entries')
+      .select('id').eq('user_id', cloudUser.id);
+    if (verifyError) throw verifyError;
+    const verifiedIds = new Set((verified || []).map(row => String(row.id)));
+    const missing = anime.filter(a => !verifiedIds.has(String(a.id)));
+    if (missing.length) throw new Error('Cloud verification failed for ' + missing.length + ' anime entr' + (missing.length === 1 ? 'y' : 'ies'));
+    setSyncStatus('Cloud sync saved and verified (' + anime.length + ' anime)', 'ok');
   } catch (error) {
     console.error('Anime Hub cloud sync:', error);
     setSyncStatus('Sync issue: ' + (error.message || 'Please try again'), 'error');
@@ -117,10 +118,15 @@ async function loadCloudCollection(user) {
     .select('id,data').eq('user_id', user.id);
   if (error) throw error;
   if (data && data.length) {
-    anime = data.map(row => normalize(row.data));
+    // Merge cloud entries with this device's entries. Cloud wins for matching IDs;
+    // local-only entries are retained so signing in cannot silently discard them.
+    const merged = new Map(anime.map(item => [String(item.id), normalize(item)]));
+    data.forEach(row => { if (row && row.data) merged.set(String(row.id), normalize(row.data)); });
+    anime = Array.from(merged.values());
     localStorage.setItem(KEY, JSON.stringify(anime));
     render();
-    setSyncStatus('Your cloud collection is loaded', 'ok');
+    await syncCollectionToCloud();
+    setSyncStatus('Cloud collection loaded and verified (' + anime.length + ' anime)', 'ok');
   } else {
     // First sign-in: keep this device's existing collection and make its cloud copy.
     await syncCollectionToCloud();

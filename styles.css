@@ -68,3 +68,20 @@
 .owner-global-event time{font-size:9px;color:var(--muted);text-align:right}
 .owner-global-event p{grid-column:1/-1;margin:0;font-size:9px;color:var(--muted);overflow-wrap:anywhere}
 @media(max-width:700px){.owner-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.owner-global-event{grid-template-columns:1fr}.owner-global-event time{text-align:left}}
+
+
+/* Anime catalogue search and artwork controls */
+.catalogue-search-tools{display:flex;align-items:center;gap:10px;margin:10px 0 8px}
+.catalogue-search-tools span{font-size:9px;color:var(--muted);line-height:1.4}
+.catalogue-search-tools button:disabled,#findArtworkBtn:disabled{opacity:.55;cursor:wait}
+.catalogue-results{display:grid;gap:8px;max-height:300px;overflow:auto;margin:8px 0}
+.catalogue-result{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:9px;background:#171421;border:1px solid var(--line);border-radius:8px}
+.catalogue-result.selected{border-color:var(--purple);background:#211a30}
+.catalogue-result img{width:58px;height:82px;object-fit:cover;border-radius:5px;background:#30283d}
+.catalogue-result img.catalogue-no-poster{display:none}
+.catalogue-result-info{min-width:0}
+.catalogue-result-info strong{display:block;font:700 11px Manrope;color:#f1eafa}
+.catalogue-result-info small{display:block;color:var(--purple);font-size:8px;margin-top:4px}
+.catalogue-result-info p{font-size:9px;color:var(--muted);line-height:1.4;margin:6px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#findArtworkBtn{white-space:nowrap}
+@media(max-width:700px){.catalogue-search-tools{align-items:flex-start;flex-direction:column;gap:7px}.catalogue-search-tools button{width:100%}.library-tools{flex-wrap:wrap}.library-tools #findArtworkBtn{order:3;width:100%}}

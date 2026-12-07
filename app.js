@@ -137,6 +137,15 @@ function showProfileAvatar(url) {
   if(!preview)return;
   if(url){preview.src=url;preview.hidden=false;}else{preview.removeAttribute('src');preview.hidden=true;}
 }
+function updateSignedInProfile(data) {
+  const username=$('signedInUsername');
+  const avatar=$('signedInAvatar');
+  if(username) username.textContent=data?.username ? '@'+data.username : 'Your profile';
+  if(avatar){
+    if(data?.avatar_url){avatar.src=data.avatar_url;avatar.hidden=false;}
+    else{avatar.removeAttribute('src');avatar.hidden=true;}
+  }
+}
 async function loadMyProfile() {
   if(!cloudUser) return;
   profileStatus('Loading profile…');
@@ -144,6 +153,7 @@ async function loadMyProfile() {
   if(error) throw error;
   if(!data) throw new Error('Profile record not found. Please contact support.');
   currentProfile=data;
+  updateSignedInProfile(data);
   selectedProfileAvatar=null;
   $('profileUsername').value=data.username||'';
   $('profileDisplayName').value=data.display_name||'';
@@ -209,7 +219,7 @@ $('profileForm').addEventListener('submit',async e=>{
     profileStatus('Saving profile…');
     const {data,error}=await cloud.from('profiles').update({username,display_name,bio,avatar_url,is_public,collection_public}).eq('id',cloudUser.id).select('username,display_name,bio,avatar_url,is_public,collection_public').single();
     if(error)throw error;
-    currentProfile=data;selectedProfileAvatar=null;$('profileAvatarFile').value='';showProfileAvatar(data.avatar_url||'');
+    currentProfile=data;updateSignedInProfile(data);selectedProfileAvatar=null;$('profileAvatarFile').value='';showProfileAvatar(data.avatar_url||'');
     const share=$('profileShare');share.hidden=!data.is_public;
     $('profileShareUrl').textContent=location.origin+location.pathname+'?profile='+encodeURIComponent(data.username);
     profileStatus('Profile saved successfully.');
@@ -773,7 +783,7 @@ async function handleAuthSession(session) {
     if (workspace === 'live') { anime = []; currentView = 'home'; render(); }
     setSyncStatus(workspace === 'test' ? 'TEST MODE · local-only · cloud sync disabled' : 'Signed out · private collection hidden');
     setAuthMessage('Sign in or create an account to access your private collection.');
-    $('profileEditor').hidden=true; currentProfile=null;
+    $('profileEditor').hidden=true; currentProfile=null; updateSignedInProfile(null);
     ownerRoleActive=false; ownerUsersCache=[]; $('ownerPanel').hidden=true;
     return;
   }

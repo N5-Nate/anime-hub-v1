@@ -143,6 +143,7 @@ async function openAnimeDetails(item,options={}){
       '<div class="anime-detail-heading"><div class="eyebrow">ANIME DETAILS</div><h2 id="animeDetailsTitle">'+title+'</h2><div class="detail-facts">'+[release,rating?'★ '+rating:'',genres].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div><span class="detail-status">'+esc(statusName(item.status))+'</span></div>'+
     '</div>'+
     '<section class="anime-detail-section"><h3>About this anime</h3><p id="animeDetailSynopsis">'+esc(catalogue.overview||'A synopsis has not been added to this entry yet.')+'</p></section>'+
+    '<section class="anime-detail-section" id="animeTrailerSection"><h3>Trailer</h3><div id="animeTrailerContent" class="anime-trailer-content"><p class="detail-empty">Checking for an official trailer…</p></div></section>'+
     '<section class="anime-detail-section"><h3>'+ (options.owner?esc(options.owner)+'’s progress':'Your progress')+'</h3><div class="detail-progress-grid"><div><small>STATUS</small><strong>'+esc(statusName(item.status))+'</strong></div><div><small>CURRENT POSITION</small><strong>'+(item.status==='completed'?'Completed':item.status==='watchlist'||progress.episode===0?'Season '+progress.season+' · Not started':'Season '+progress.season+' · Episode '+progress.episode)+'</strong></div><div><small>WATCHED</small><strong>'+(guideTotal?(watchedCount||progress.episode)+' / '+guideTotal+' episodes':(progress.episode+(progress.total?' / '+progress.total:''))+' episodes')+'</strong></div></div>'+(item.note&&!options.readOnly?'<p class="detail-personal-note"><b>Personal note:</b> '+esc(item.note)+'</p>':'')+'</section>'+
     '<section class="anime-detail-section"><div class="detail-section-heading"><div><h3>Seasons & episodes</h3><p id="detailEpisodeStatus">Loading episode guide…</p></div><select id="detailSeasonSelect" aria-label="Choose season"></select></div><div id="detailEpisodeList" class="detail-episode-list"><p class="detail-empty">Preparing episode guide…</p></div></section>'+
     '<div class="anime-detail-actions">'+(options.readOnly?'':'<button type="button" class="primary-button" id="detailEditButton">Edit my entry</button>')+'<button type="button" class="subtle-button" id="closeAnimeDetails">Close</button></div>';
@@ -150,17 +151,39 @@ async function openAnimeDetails(item,options={}){
   $('closeAnimeDetails').addEventListener('click',()=>$('animeDetailsDialog').close());
   $('closeAnimeDetailsTop').addEventListener('click',()=>$('animeDetailsDialog').close());
   if(!options.readOnly)$('detailEditButton').addEventListener('click',()=>{$('animeDetailsDialog').close();openForm(item);});
-  if(!detailEpisodeGuide?.seasons?.length&&catalogue.provider==='tmdb'&&catalogue.providerId&&catalogue.mediaType!=='movie'&&cloudClient){
+  if(catalogue.provider==='tmdb'&&catalogue.providerId&&catalogue.mediaType!=='movie'&&cloudClient){
     try{
       const {data,error}=await cloudClient.functions.invoke('tmdb-search',{body:{action:'details',media_type:'tv',id:Number(catalogue.providerId)}});
       if(error)throw error;
-      if(data?.seasons?.length){detailEpisodeGuide=data;renderDetailEpisodeList();}
-      if(data?.overview&&!catalogue.overview){$('animeDetailSynopsis').textContent=data.overview;}
+      if(data?.seasons?.length&&!detailEpisodeGuide?.seasons?.length){detailEpisodeGuide=data;renderDetailEpisodeList();}
+      if(data?.overview&&!catalogue.overview)$('animeDetailSynopsis').textContent=data.overview;
       const detailGenres=animeGenreNames(item,data);
       if(detailGenres.length){const fact=$('animeDetailsContent').querySelector('.detail-facts');if(fact&&!fact.textContent.includes(detailGenres.join(' · '))){const span=document.createElement('span');span.textContent=detailGenres.join(' · ');fact.append(span);}}
-    }catch(error){console.warn('Could not load public episode guide:',error);$('detailEpisodeStatus').textContent='Episode information could not be loaded right now.';}
-  }else if(catalogue.mediaType==='movie')$('detailEpisodeStatus').textContent='This catalogue entry is a movie and has no seasons.';
-  else if(!detailEpisodeGuide?.seasons?.length)$('detailEpisodeStatus').textContent='No saved episode guide yet. The owner can load one from Edit anime.';
+      if(data?.first_air_date&&!release){const fact=$('animeDetailsContent').querySelector('.detail-facts');if(fact){const span=document.createElement('span');span.textContent=data.first_air_date.slice(0,4);fact.prepend(span);}}
+      if(Number(data?.vote_average)>0&&!rating){const fact=$('animeDetailsContent').querySelector('.detail-facts');if(fact){const span=document.createElement('span');span.textContent='★ '+Number(data.vote_average).toFixed(1)+'/10';fact.append(span);}}
+      const trailer=(data?.videos||[]).find(video=>video.site==='YouTube'&&video.type==='Trailer'&&video.official)||(data?.videos||[]).find(video=>video.site==='YouTube'&&video.type==='Trailer')||(data?.videos||[]).find(video=>video.site==='YouTube'&&video.type==='Teaser');
+      const trailerArea=$('animeTrailerContent');
+      if(trailerArea){
+        if(trailer&&/^[A-Za-z0-9_-]{6,20}$/.test(trailer.key)){
+          trailerArea.innerHTML='<div class="anime-trailer-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+trailer.key+'" title="'+esc(trailer.name||'Anime trailer')+'" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div><div class="anime-trailer-caption"><span>'+esc(trailer.name||'Official trailer')+'</span><a href="https://www.youtube.com/watch?v='+trailer.key+'" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a></div>';
+        }else{
+          const searchUrl='https://www.youtube.com/results?search_query='+encodeURIComponent((item.title||catalogue.title||'anime')+' official trailer');
+          trailerArea.innerHTML='<p class="detail-empty">No verified trailer is listed for this anime yet.</p><a class="anime-trailer-search" href="'+searchUrl+'" target="_blank" rel="noopener noreferrer">Search YouTube for a trailer ↗</a>';
+        }
+      }
+    }catch(error){
+      console.warn('Could not load anime catalogue details and trailer:',error);
+      const trailerArea=$('animeTrailerContent');
+      if(trailerArea)trailerArea.innerHTML='<p class="detail-empty">Trailer information could not be loaded right now.</p>';
+      if(!$('detailEpisodeStatus').textContent||$('detailEpisodeStatus').textContent==='Loading episode guide…')$('detailEpisodeStatus').textContent='Episode information could not be loaded right now.';
+    }
+  }else if(catalogue.mediaType==='movie'){
+    $('detailEpisodeStatus').textContent='This catalogue entry is a movie and has no seasons.';
+    $('animeTrailerContent').innerHTML='<p class="detail-empty">Trailer lookup for movies is not enabled yet.</p>';
+  }else{
+    if(!detailEpisodeGuide?.seasons?.length)$('detailEpisodeStatus').textContent='No saved episode guide yet. The owner can load one from Edit anime.';
+    $('animeTrailerContent').innerHTML='<p class="detail-empty">A trailer is not available for this entry yet.</p>';
+  }
   renderDetailEpisodeList();
 }
 $('detailSeasonSelect')?.addEventListener('change',e=>{detailSelectedSeason=Number(e.target.value)||1;renderDetailEpisodeList();});

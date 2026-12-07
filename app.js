@@ -174,7 +174,7 @@ async function openAnimeDetails(item,options={}){
     }catch(error){
       console.warn('Could not load anime catalogue details and trailer:',error);
       const trailerArea=$('animeTrailerContent');
-      if(trailerArea)trailerArea.innerHTML='<p class="detail-empty">Trailer information could not be loaded right now.</p>';
+      if(trailerArea){const searchUrl='https://www.youtube.com/results?search_query='+encodeURIComponent((item.title||catalogue.title||'anime')+' official trailer');trailerArea.innerHTML='<p class="detail-empty">Trailer information could not be loaded right now.</p><a class="anime-trailer-search" href="'+searchUrl+'" target="_blank" rel="noopener noreferrer">Search YouTube for a trailer ↗</a>';}
       if(!$('detailEpisodeStatus').textContent||$('detailEpisodeStatus').textContent==='Loading episode guide…')$('detailEpisodeStatus').textContent='Episode information could not be loaded right now.';
     }
   }else if(catalogue.mediaType==='movie'){

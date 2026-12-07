@@ -88,7 +88,7 @@ function detailProgress(item){
   return {season,episode,total};
 }
 function detailWatchedSet(item,guide){
-  if(Array.isArray(item.watchedEpisodes))return new Set(item.watchedEpisodes);
+  if(Array.isArray(item.watchedEpisodes)&&item.watchedEpisodes.length)return new Set(item.watchedEpisodes);
   const set=new Set();
   for(const season of guide?.seasons||[]){
     const saved=(item.seasons||[]).find(s=>Number(s.number)===Number(season.number));

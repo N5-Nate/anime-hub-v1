@@ -117,7 +117,7 @@ function renderDetailEpisodeList(){
   const chosen=seasons.find(s=>Number(s.number)===Number(detailSelectedSeason))||seasons[0];
   detailSelectedSeason=Number(chosen.number);
   const item=window.__animeHubDetailItem||{},watched=detailWatchedSet(item,detailEpisodeGuide);
-  const all=seasons.flatMap(s=>(s.episodes||[]).map(ep=>({season:Number(s.number),episode:Number(ep.number)})));
+  const all=seasons.filter(s=>Number(s.number)>0).flatMap(s=>(s.episodes||[]).map(ep=>({season:Number(s.number),episode:Number(ep.number)})));
   const next=all.find(ep=>!watched.has(ep.season+':'+ep.episode));
   const episodes=chosen.episodes||[],total=all.length,done=watched.size;
   status.textContent=done+' of '+total+' episodes watched'+(total?' · '+Math.round(done/total*100)+'% complete':'')+(next?' · Next: S'+next.season+' E'+next.episode:'');
@@ -134,7 +134,7 @@ function toggleDetailEpisode(key){
   if(!target){toast('This anime is not in your editable collection');return;}
   const watched=detailWatchedSet(target,detailEpisodeGuide);
   if(watched.has(key))watched.delete(key);else watched.add(key);
-  const all=(detailEpisodeGuide.seasons||[]).flatMap(s=>(s.episodes||[]).map(ep=>({season:Number(s.number),episode:Number(ep.number)})));
+  const all=(detailEpisodeGuide.seasons||[]).filter(s=>Number(s.number)>0).flatMap(s=>(s.episodes||[]).map(ep=>({season:Number(s.number),episode:Number(ep.number)})));
   const next=all.find(ep=>!watched.has(ep.season+':'+ep.episode));
   const seasons=detailEpisodeGuide.seasons.map(s=>{
     const eps=(s.episodes||[]).map(ep=>Number(ep.number));
@@ -215,7 +215,7 @@ async function openAnimeDetails(item,options={}){
             return {number:Number(season.number),episode:contiguous,total:numbers.length||Number(season.episode_count)||0};
           });
           const currentNumber=Number(liveTarget.currentSeason);
-          const current=refreshedSeasons.find(season=>season.number===currentNumber)||refreshedSeasons.find(season=>season.episode<season.total)||refreshedSeasons[0];
+          const current=refreshedSeasons.find(season=>season.number>0&&season.number===currentNumber)||refreshedSeasons.find(season=>season.number>0&&season.episode<season.total)||refreshedSeasons.find(season=>season.number>0)||refreshedSeasons[0];
           const oldGuide=JSON.stringify(liveTarget.episodeGuide||null);
           const oldSeasons=JSON.stringify(liveTarget.seasons||[]);
           const oldCatalogue=JSON.stringify(liveTarget.catalogue||null);
@@ -225,7 +225,7 @@ async function openAnimeDetails(item,options={}){
           if(current){liveTarget.currentSeason=current.number;liveTarget.episode=current.episode;liveTarget.total=current.total;}
           window.__animeHubDetailItem=liveTarget;
           if(oldGuide!==JSON.stringify(data)||oldSeasons!==JSON.stringify(refreshedSeasons)||oldCatalogue!==JSON.stringify(liveTarget.catalogue))persist();
-          const nextEpisode=data.seasons.flatMap(season=>(season.episodes||[]).map(ep=>({season:Number(season.number),episode:Number(ep.number)}))).find(ep=>!priorWatched.has(ep.season+':'+ep.episode));
+          const nextEpisode=data.seasons.filter(season=>Number(season.number)>0).flatMap(season=>(season.episodes||[]).map(ep=>({season:Number(season.number),episode:Number(ep.number)}))).find(ep=>!priorWatched.has(ep.season+':'+ep.episode));
           if(nextEpisode)detailSelectedSeason=nextEpisode.season;
           else if(!data.seasons.some(season=>Number(season.number)===Number(detailSelectedSeason)))detailSelectedSeason=Number(data.seasons[0]?.number)||1;
         }

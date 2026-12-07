@@ -59,7 +59,16 @@
 
       <section class="owner-panel" id="ownerPanel" hidden>
         <div class="owner-heading"><div><div class="eyebrow">PRIVATE ADMINISTRATION</div><h2>Owner dashboard</h2><p>Manage who can help develop Anime Hub. Only your Owner account can make these changes.</p></div><span class="owner-badge">✦ OWNER</span></div>
-        <div class="owner-tools"><label for="developerSelect">Choose a registered user</label><div class="owner-action-row"><select id="developerSelect"><option value="">Loading registered users…</option></select><button type="button" class="primary-button" id="grantDeveloperBtn">Make Developer</button></div><p class="owner-hint">Only existing registered accounts can be appointed. Your Owner account cannot be changed here.</p></div>
+        
+        <section class="owner-analytics" aria-labelledby="ownerAnalyticsTitle">
+          <div class="developer-list-title"><div><h3 id="ownerAnalyticsTitle">Account statistics</h3><p class="owner-hint">Live account totals and activity across Anime Hub.</p></div><button type="button" class="subtle-button" id="refreshAnalyticsBtn">Refresh statistics</button></div>
+          <div class="owner-stat-grid" id="ownerStatGrid"><p class="owner-muted">Loading statistics…</p></div>
+        </section>
+        <section class="owner-recent-activity" aria-labelledby="ownerRecentActivityTitle">
+          <div class="developer-list-title"><div><h3 id="ownerRecentActivityTitle">Platform activity</h3><p class="owner-hint">Latest sign-ins and collection changes across all accounts.</p></div><button type="button" class="subtle-button" id="refreshActivityBtn">Refresh activity</button></div>
+          <div class="owner-global-activity" id="ownerGlobalActivity"><p class="owner-muted">Loading recent activity…</p></div>
+        </section>
+<div class="owner-tools"><label for="developerSelect">Choose a registered user</label><div class="owner-action-row"><select id="developerSelect"><option value="">Loading registered users…</option></select><button type="button" class="primary-button" id="grantDeveloperBtn">Make Developer</button></div><p class="owner-hint">Only existing registered accounts can be appointed. Your Owner account cannot be changed here.</p></div>
         <div class="developer-list-wrap"><div class="developer-list-title"><h3>Current Developers</h3><button type="button" class="subtle-button" id="refreshRolesBtn">Refresh list</button></div><div id="developerList" class="developer-list"><p class="owner-muted">Loading permissions…</p></div></div>
         <section class="user-management" aria-labelledby="userManagementTitle">
           <div class="developer-list-title"><div><h3 id="userManagementTitle">User Management</h3><p class="owner-hint">Registered Anime Hub accounts and their access levels.</p></div><span class="owner-count" id="accountCount">0 ACCOUNTS</span></div>

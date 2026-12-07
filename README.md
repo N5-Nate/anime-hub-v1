@@ -2,19 +2,22 @@
 
 Your anime, your universe. A responsive, installable web-app starter.
 
-## What works in this first build
+## Current features
 - Responsive desktop and mobile layout
 - Add, edit and delete anime
-- Watching, watchlist, completed, on-hold and dropped statuses
+- Watching, watchlist, completed, on-hold, dropped and interested statuses
+- Full 34-title personal collection seeded without overwriting existing saved titles
+- Season-by-season progress editor (one season per line)
+- Automatic poster artwork and episode metadata lookup via AniList
 - Episode progress buttons
 - Priority tiers and favourites
 - Search and status filtering
-- Local browser storage
+- Local browser storage with migration that appends missing collection entries
 - JSON import/export for backup and moving your collection
 - PWA manifest and service worker for install/offline shell
 
 ## Important current limitation
-This first build stores data in the browser on the device where you use it. It is a working personal prototype, not yet a cloud-synchronised shared collection. The Share button currently exports a backup and clearly indicates that cloud sharing is not connected. Do not expect changes to sync between phone and desktop yet.
+Anime data is still stored locally in each browser. Artwork lookup uses the public AniList GraphQL API. Cross-device cloud sync is not yet enabled; it requires a Supabase project URL and publishable/anon key plus database schema and authentication configuration. The app must not expose a Supabase service-role key.
 
 ## Run locally
 You can open `index.html` directly for basic use. For install/PWA features, serve the folder over HTTPS or localhost. For example, with Python installed:

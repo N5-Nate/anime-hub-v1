@@ -106,6 +106,44 @@ function renderDetailProgressSummary(item){
   const pos=item.status==='completed'?'Completed':next?'Season '+next.season+' · Episode '+next.episode:'Not started';
   grid.innerHTML='<div><small>STATUS</small><strong>'+esc(statusName(item.status))+'</strong></div><div><small>CURRENT POSITION</small><strong>'+esc(pos)+'</strong></div><div><small>WATCHED</small><strong>'+(all.length?done+' / '+all.length+' episodes':(detailProgress(item).episode+' episodes'))+'</strong></div>';
 }
+let franchiseOrderData=null;
+let franchiseOrderMode='recommended';
+function franchiseOrderDate(work){
+  const raw=String(work?.start_date||'');
+  const match=raw.match(/^(\d{4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/);
+  if(match)return new Date(Number(match[1]),Number(match[2]||1)-1,Number(match[3]||1)).getTime();
+  return Number(work?.year)>0?new Date(Number(work.year),0,1).getTime():Number.MAX_SAFE_INTEGER;
+}
+function buildFranchiseOrders(data){
+  const source=data?.source||{},relations=Array.isArray(data?.relations)?data.relations:[];
+  const nodes=[{...source,is_root:true,depth:0,relation_label:'Starting point'},...relations].filter((work,index,array)=>work&&work.id&&array.findIndex(other=>String(other.id)===String(work.id))===index);
+  const byId=new Map(nodes.map(work=>[String(work.id),work]));
+  const release=[...nodes].sort((a,b)=>franchiseOrderDate(a)-franchiseOrderDate(b)||String(a.title||'').localeCompare(String(b.title||'')));
+  const edges=[];
+  relations.forEach(work=>{const from=String(work.related_from||source.id),to=String(work.id);if(work.relation==='PREQUEL')edges.push([to,from]);else if(work.relation==='SEQUEL')edges.push([from,to]);});
+  const incoming=new Map(nodes.map(work=>[String(work.id),0])),outgoing=new Map(nodes.map(work=>[String(work.id),[]]));
+  edges.forEach(([from,to])=>{if(byId.has(from)&&byId.has(to)){outgoing.get(from).push(to);incoming.set(to,incoming.get(to)+1);}});
+  const chronological=[],remaining=new Set(nodes.map(work=>String(work.id)));
+  while(remaining.size){const available=[...remaining].filter(id=>incoming.get(id)===0).map(id=>byId.get(id)).sort((a,b)=>franchiseOrderDate(a)-franchiseOrderDate(b));const chosen=available[0]||byId.get([...remaining][0]);const id=String(chosen.id);chronological.push(chosen);remaining.delete(id);(outgoing.get(id)||[]).forEach(to=>incoming.set(to,Math.max(0,incoming.get(to)-1)));}
+  const rank=work=>({SEQUEL:1,SIDE_STORY:2,SPIN_OFF:3,MOVIE:4,PREQUEL:5,SUMMARY:6,COMPILATION:7,ALTERNATIVE:8}[work.relation]??4);
+  const recommended=[...nodes].sort((a,b)=>{if(a.is_root)return -1;if(b.is_root)return 1;return Number(a.depth||9)-Number(b.depth||9)||rank(a)-rank(b)||franchiseOrderDate(a)-franchiseOrderDate(b);});
+  return {recommended,chronological,release};
+}
+function renderFranchiseOrderView(){
+  const area=$('franchiseOrderList');if(!area||!franchiseOrderData)return;
+  const orders=buildFranchiseOrders(franchiseOrderData),items=orders[franchiseOrderMode]||orders.recommended;
+  const descriptions={recommended:'Suggested viewing sequence. Starts with the selected anime, then follows connected sequels and related stories. Optional placements may vary by continuity.',chronological:'Story chronology, using explicit prequel/sequel links first and premiere dates where the catalogue does not specify an order.',release:'Original release order, sorted by available premiere or release date.'};
+  const note=$('franchiseOrderNote');if(note)note.textContent=descriptions[franchiseOrderMode];
+  area.innerHTML=items.map((work,index)=>{const meta=[work.relation_label||(work.is_root?'Starting point':'Franchise connection'),work.format,work.start_date||work.year].filter(Boolean).join(' · ');return '<button type="button" class="franchise-order-item '+(work.is_root?'is-root':'')+'" data-franchise-id="'+Number(work.id)+'" data-franchise-title="'+esc(work.title||'Anime')+'" data-franchise-romaji="'+esc(work.romaji||'')+'" data-franchise-poster="'+esc(work.poster||'')+'"><span class="franchise-order-number">'+(index+1)+'</span><span class="franchise-order-copy"><strong>'+esc(work.title||'Untitled anime')+'</strong><small>'+esc(meta)+'</small></span><span class="franchise-order-open">View</span></button>';}).join('')||'<p class="detail-empty">No franchise order data is available for this title yet.</p>';
+}
+function renderFranchiseOrders(data){
+  franchiseOrderData=data;const section=$('franchiseOrderSection');
+  if(!section||!data?.matched||!Array.isArray(data.relations)||!data.relations.length){if(section)section.hidden=true;return;}
+  section.hidden=false;franchiseOrderMode='recommended';
+  document.querySelectorAll('[data-franchise-order]').forEach(button=>button.classList.toggle('is-active',button.dataset.franchiseOrder===franchiseOrderMode));
+  renderFranchiseOrderView();
+}
+
 function renderDetailEpisodeList(){
   const select=$('detailSeasonSelect'),list=$('detailEpisodeList'),status=$('detailEpisodeStatus');
   const currentItem=window.__animeHubDetailItem||{};
@@ -113,7 +151,7 @@ function renderDetailEpisodeList(){
   const seasonSection=$('detailSeasonsSection');
   if(currentItem.catalogue?.mediaType==='movie'){if(seasonSection)seasonSection.hidden=true;return;}
   if(seasonSection)seasonSection.hidden=false;
-  if(!seasons.length){select.innerHTML='';list.innerHTML='<p class="detail-empty">The episode guide is not available for this title yet.</p>';return;}
+  if(!seasons.length){select.innerHTML=detailFilms.length?'<optgroup label="Films">'+detailFilms.map(film=>'<option value="film:'+Number(film.id)+'">'+esc(film.title||'Untitled film')+(film.year?' ('+esc(film.year)+')':'')+'</option>').join('')+'</optgroup>':'';list.innerHTML='<p class="detail-empty">The episode guide is not available for this title yet.</p>';status.textContent='No episode guide available';return;}
   select.innerHTML=seasons.map(s=>'<option value="season:'+Number(s.number)+'" '+(Number(s.number)===Number(detailSelectedSeason)?'selected':'')+'>'+esc(Number(s.number)===0?'Specials':(s.name||('Season '+s.number)))+'</option>').join('')+(detailFilms.length?'<optgroup label="Films">'+detailFilms.map(film=>'<option value="film:'+Number(film.id)+'">'+esc(film.title||'Untitled film')+(film.year?' ('+esc(film.year)+')':'')+'</option>').join('')+'</optgroup>':'');
   const chosen=seasons.find(s=>Number(s.number)===Number(detailSelectedSeason))||seasons[0];
   detailSelectedSeason=Number(chosen.number);
@@ -193,6 +231,7 @@ async function openAnimeDetails(item,options={}){
     '<section class="anime-detail-section" id="animeTrailerSection"><h3>Trailer</h3><div id="animeTrailerContent" class="anime-trailer-content"><p class="detail-empty">Checking for an official trailer…</p></div></section>'+
     '<section class="anime-detail-section"><h3>'+ (options.owner?esc(options.owner)+'’s progress':'Your progress')+'</h3><div class="detail-progress-grid" id="detailProgressGrid"><div><small>STATUS</small><strong>'+esc(statusName(item.status))+'</strong></div><div><small>CURRENT POSITION</small><strong>'+(item.status==='completed'?'Completed':item.status==='watchlist'||progress.episode===0?'Season '+progress.season+' · Not started':'Season '+progress.season+' · Episode '+progress.episode)+'</strong></div><div><small>WATCHED</small><strong>'+(guideTotal?(watchedCount||progress.episode)+' / '+guideTotal+' episodes':(progress.episode+(progress.total?' / '+progress.total:''))+' episodes')+'</strong></div></div>'+(item.note&&!options.readOnly?'<p class="detail-personal-note"><b>Personal note:</b> '+esc(item.note)+'</p>':'')+'</section>'+
     '<section class="anime-detail-section" id="detailSeasonsSection"><div class="detail-section-heading"><div><h3>Seasons & episodes</h3><p id="detailEpisodeStatus">Loading episode guide…</p></div><select id="detailSeasonSelect" aria-label="Choose season"></select></div><div id="detailEpisodeList" class="detail-episode-list"><p class="detail-empty">Preparing episode guide…</p></div></section>'+
+    '<section class="anime-detail-section" id="franchiseOrderSection" hidden><h3>Franchise watch order</h3><p class="detail-related-note" id="franchiseOrderNote"></p><div class="franchise-order-tabs"><button type="button" data-franchise-order="recommended" class="is-active">Recommended</button><button type="button" data-franchise-order="chronological">Chronological</button><button type="button" data-franchise-order="release">Release order</button></div><div id="franchiseOrderList" class="franchise-order-list"></div></section>'+
     '<section class="anime-detail-section" id="franchiseSection" hidden><h3>Franchise & related anime</h3><p class="detail-related-note">Related series, sequels, prequels, spin-offs and specials.</p><div id="franchiseList" class="related-movies-list"></div></section>'+
     '<div class="anime-detail-actions">'+(options.readOnly?'':'<button type="button" class="primary-button" id="detailEditButton">Edit my entry</button>')+'<button type="button" class="subtle-button" id="closeAnimeDetails">Close</button></div>';
   $('animeDetailsDialog').showModal();
@@ -242,6 +281,7 @@ async function openAnimeDetails(item,options={}){
           const {data:franchiseData,error:franchiseError}=await cloudClient.functions.invoke('tmdb-search',{body:{action:'franchise',titles:titleCandidates}});
           if(franchiseError)throw franchiseError;
           const relations=Array.isArray(franchiseData?.relations)?franchiseData.relations:[];
+          renderFranchiseOrders(franchiseData);
           const films=relations.filter(work=>String(work.format||'').toUpperCase()==='MOVIE');
           const relatedAnime=relations.filter(work=>String(work.format||'').toUpperCase()!=='MOVIE');
           const renderWork=work=>{
@@ -286,6 +326,7 @@ async function openAnimeDetails(item,options={}){
   }
   renderDetailEpisodeList();
 }
+document.addEventListener('click',e=>{const target=e.target instanceof Element?e.target:e.target?.parentElement;const tab=target?.closest('[data-franchise-order]');if(!tab)return;e.preventDefault();franchiseOrderMode=tab.getAttribute('data-franchise-order')||'recommended';document.querySelectorAll('[data-franchise-order]').forEach(button=>button.classList.toggle('is-active',button===tab));renderFranchiseOrderView();},true);
 document.addEventListener('change',e=>{const target=e.target instanceof Element?e.target:null;if(!target||target.id!=='detailSeasonSelect')return;const value=String(target.value||'');if(value.startsWith('film:')){const id=Number(value.slice(5)),film=detailFilms.find(work=>Number(work.id)===id);if(film){openAnimeDetails({id:'franchise-'+id,title:film.title||'Anime film',aliases:[film.romaji||''].filter(Boolean),status:'interested',poster:film.poster||''},{readOnly:true,owner:'Franchise relationship'});}return;}detailSelectedSeason=Number(value.replace(/^season:/,''))||1;renderDetailEpisodeList();},true);
 document.addEventListener('click',e=>{const target=e.target instanceof Element?e.target:e.target?.parentElement;const franchiseButton=target?.closest('[data-franchise-id]');if(franchiseButton){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();const id=franchiseButton.getAttribute('data-franchise-id');const title=franchiseButton.getAttribute('data-franchise-title')||'Related anime';const aliases=[franchiseButton.getAttribute('data-franchise-romaji')||''];const poster=franchiseButton.getAttribute('data-franchise-poster')||'';openAnimeDetails({id:'franchise-'+id,title,aliases,status:'interested',poster},{readOnly:true,owner:'Franchise relationship'});return;}const button=target?.closest('#detailEpisodeList button[data-detail-toggle-episode]');if(!button)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();toggleDetailEpisode(button.getAttribute('data-detail-toggle-episode'));},true);
 

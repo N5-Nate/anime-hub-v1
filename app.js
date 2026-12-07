@@ -46,3 +46,135 @@ $('importInput').addEventListener('change',async e=>{const f=e.target.files[0];i
 async function fetchArtwork(a){if(a.poster||a.anilistId)return false;const query='query ($search:String) { Media(search:$search,type:ANIME) { id title { english romaji } coverImage { extraLarge large } episodes season seasonYear } }';try{const res=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables:{search:a.title}})});if(!res.ok)return false;const data=await res.json(),m=data?.data?.Media;if(!m)return false;a.anilistId=m.id;a.poster=m.coverImage?.extraLarge||m.coverImage?.large||'';if(!activeSeason(a).total&&m.episodes&&a.seasons.length===1)a.seasons[0].total=m.episodes;a.episode=activeSeason(a).episode;a.total=activeSeason(a).total;return true;}catch{return false;}}
 async function enrichArtwork(){if(metadataBusy)return;metadataBusy=true;let changed=0;for(const a of anime){if(!a.poster&&!a.anilistId){if(await fetchArtwork(a))changed++;await new Promise(r=>setTimeout(r,1100));}}metadataBusy=false;if(changed){localStorage.setItem(KEY,JSON.stringify(anime));render();toast('Anime artwork updated ('+changed+')');}}
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});render();setTimeout(enrichArtwork,1200);
+
+
+// Supabase cloud accounts and collection sync
+const SUPABASE_URL = 'https://gswuhgedweyeutuhnezv.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Xq5vozu1hLfFNshVhgsUuQ_WAeQ6wfe';
+const cloud = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+let cloudUser = null;
+let cloudSyncTimer = null;
+let cloudSyncRunning = false;
+
+function setSyncStatus(message, state='') {
+  const el = $('syncStatus');
+  if (el) { el.textContent = message; el.dataset.state = state; }
+}
+function setAuthMessage(message) {
+  const el = $('authMessage');
+  if (el) el.textContent = message;
+}
+function persist() {
+  localStorage.setItem(KEY, JSON.stringify(anime));
+  render();
+  if (cloudUser) {
+    clearTimeout(cloudSyncTimer);
+    cloudSyncTimer = setTimeout(syncCollectionToCloud, 500);
+  }
+}
+async function syncCollectionToCloud() {
+  if (!cloudUser || cloudSyncRunning) return;
+  cloudSyncRunning = true;
+  setSyncStatus('Syncing your collection…', 'busy');
+  try {
+    const { data: existing, error: readError } = await cloud.from('anime_entries')
+      .select('id').eq('user_id', cloudUser.id);
+    if (readError) throw readError;
+    const currentIds = new Set(anime.map(a => String(a.id)));
+    const removed = (existing || []).filter(row => !currentIds.has(String(row.id)));
+    for (const row of removed) {
+      const { error } = await cloud.from('anime_entries').delete()
+        .eq('user_id', cloudUser.id).eq('id', row.id);
+      if (error) throw error;
+    }
+    if (anime.length) {
+      const rows = anime.map(a => ({
+        user_id: cloudUser.id,
+        id: String(a.id),
+        data: a,
+        updated_at: new Date().toISOString()
+      }));
+      const { error } = await cloud.from('anime_entries').upsert(rows, { onConflict: 'user_id,id' });
+      if (error) throw error;
+    }
+    setSyncStatus('Cloud sync is up to date', 'ok');
+  } catch (error) {
+    console.error('Anime Hub cloud sync:', error);
+    setSyncStatus('Sync issue: ' + (error.message || 'Please try again'), 'error');
+  } finally {
+    cloudSyncRunning = false;
+  }
+}
+async function loadCloudCollection(user) {
+  setSyncStatus('Checking your cloud collection…', 'busy');
+  const { data, error } = await cloud.from('anime_entries')
+    .select('id,data').eq('user_id', user.id);
+  if (error) throw error;
+  if (data && data.length) {
+    anime = data.map(row => normalize(row.data));
+    localStorage.setItem(KEY, JSON.stringify(anime));
+    render();
+    setSyncStatus('Your cloud collection is loaded', 'ok');
+  } else {
+    // First sign-in: keep this device's existing collection and make its cloud copy.
+    await syncCollectionToCloud();
+  }
+}
+async function handleAuthSession(session) {
+  cloudUser = session?.user || null;
+  const signedIn = !!cloudUser;
+  $('authForm').hidden = signedIn;
+  $('authSignedIn').hidden = !signedIn;
+  $('signedInEmail').textContent = signedIn ? cloudUser.email : '';
+  if (!signedIn) {
+    setSyncStatus('Local collection · not signed in');
+    setAuthMessage('Sign in or create an account to access your collection on any device.');
+    return;
+  }
+  setAuthMessage('Signed in as ' + cloudUser.email);
+  try {
+    await loadCloudCollection(cloudUser);
+  } catch (error) {
+    console.error('Anime Hub cloud load:', error);
+    setSyncStatus('Could not load cloud collection: ' + (error.message || 'Please try again'), 'error');
+  }
+}
+async function authenticate(mode) {
+  const email = $('authEmail').value.trim();
+  const password = $('authPassword').value;
+  if (!email || !password) { setAuthMessage('Enter your email address and password first.'); return; }
+  $('signInBtn').disabled = true;
+  $('signUpBtn').disabled = true;
+  setAuthMessage(mode === 'signup' ? 'Creating your account…' : 'Signing you in…');
+  try {
+    const result = mode === 'signup'
+      ? await cloud.auth.signUp({ email, password })
+      : await cloud.auth.signInWithPassword({ email, password });
+    if (result.error) throw result.error;
+    if (mode === 'signup' && !result.data.session) {
+      setAuthMessage('Account created. Check your email for a confirmation link, then return here and sign in.');
+    } else if (mode === 'signup') {
+      setAuthMessage('Account created. Loading your collection…');
+    }
+  } catch (error) {
+    setAuthMessage(error.message || 'Sign-in failed. Please try again.');
+  } finally {
+    $('signInBtn').disabled = false;
+    $('signUpBtn').disabled = false;
+  }
+}
+$('signInBtn').addEventListener('click', () => authenticate('signin'));
+$('signUpBtn').addEventListener('click', () => authenticate('signup'));
+$('authForm').addEventListener('submit', e => { e.preventDefault(); authenticate('signin'); });
+$('signOutBtn').addEventListener('click', async () => {
+  const { error } = await cloud.auth.signOut();
+  if (error) setSyncStatus('Sign-out failed: ' + error.message, 'error');
+});
+cloud.auth.onAuthStateChange((_event, session) => {
+  // Defer database work outside the auth callback to avoid blocking auth event processing.
+  setTimeout(() => handleAuthSession(session), 0);
+});
+cloud.auth.getSession().then(({ data, error }) => {
+  if (error) setSyncStatus('Authentication error: ' + error.message, 'error');
+  else if (data.session) handleAuthSession(data.session);
+});

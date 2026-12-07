@@ -59,7 +59,10 @@
           <form id="profileForm" class="profile-form">
             <label>Username <span>Used in your profile link</span><input id="profileUsername" required minlength="3" maxlength="20" pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{2,19}" autocomplete="username" placeholder="your-username"></label>
             <label>Display name<input id="profileDisplayName" required maxlength="40" placeholder="Your display name"></label>
-            <label>Avatar image URL <span>Optional · use a direct image link</span><input id="profileAvatar" type="url" maxlength="500" placeholder="https://..."></label>
+            <div class="profile-avatar-field">
+              <label for="profileAvatarFile">Profile picture <span>Choose an image from your device · JPG, PNG, WEBP or GIF · max 5 MB</span></label>
+              <div class="profile-avatar-control"><img id="profileAvatarPreview" alt="Profile picture preview" hidden><input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></div>
+            </div>
             <label>Bio <span>Up to 160 characters</span><textarea id="profileBio" maxlength="160" rows="3" placeholder="A little about your anime tastes…"></textarea></label>
             <div class="profile-privacy">
               <label class="profile-toggle"><input id="profilePublic" type="checkbox"> Make my profile public</label>

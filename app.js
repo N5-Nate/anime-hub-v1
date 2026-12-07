@@ -113,9 +113,8 @@ async function searchTmdb(query) {
         };
         $('animeTitle').value = item.title || clean;
         $('animePoster').value = item.poster_path ? 'https://image.tmdb.org/t/p/w500' + item.poster_path : '';
-        $('catalogueSearchStatus').textContent = 'Selected: ' + (item.title || clean) + ' · artwork will be saved with this anime';
-        $('catalogueResults').querySelectorAll('.catalogue-result').forEach(node => node.classList.remove('selected'));
-        card.classList.add('selected');
+        $('catalogueSearchStatus').textContent = 'Artwork selected: ' + (item.title || clean) + ' · save the anime to keep it';
+        $('catalogueResults').replaceChildren();
       });
       info.append(title, meta, overview, choose);
       card.append(poster, info);

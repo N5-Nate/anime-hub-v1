@@ -151,9 +151,9 @@ async function openAnimeDetails(item,options={}){
   $('closeAnimeDetails').addEventListener('click',()=>$('animeDetailsDialog').close());
   $('closeAnimeDetailsTop').addEventListener('click',()=>$('animeDetailsDialog').close());
   if(!options.readOnly)$('detailEditButton').addEventListener('click',()=>{$('animeDetailsDialog').close();openForm(item);});
-  if(catalogue.provider==='tmdb'&&catalogue.providerId&&catalogue.mediaType!=='movie'&&cloudClient){
+  if(catalogue.provider==='tmdb'&&catalogue.providerId&&cloudClient){
     try{
-      const {data,error}=await cloudClient.functions.invoke('tmdb-search',{body:{action:'details',media_type:'tv',id:Number(catalogue.providerId)}});
+      const {data,error}=await cloudClient.functions.invoke('tmdb-search',{body:{action:'details',media_type:catalogue.mediaType==='movie'?'movie':'tv',id:Number(catalogue.providerId)}});
       if(error)throw error;
       if(data?.seasons?.length&&!detailEpisodeGuide?.seasons?.length){detailEpisodeGuide=data;renderDetailEpisodeList();}
       if(data?.overview&&!catalogue.overview)$('animeDetailSynopsis').textContent=data.overview;
@@ -179,10 +179,12 @@ async function openAnimeDetails(item,options={}){
     }
   }else if(catalogue.mediaType==='movie'){
     $('detailEpisodeStatus').textContent='This catalogue entry is a movie and has no seasons.';
-    $('animeTrailerContent').innerHTML='<p class="detail-empty">Trailer lookup for movies is not enabled yet.</p>';
+    const searchUrl='https://www.youtube.com/results?search_query='+encodeURIComponent((item.title||catalogue.title||'anime')+' official trailer');
+    $('animeTrailerContent').innerHTML='<p class="detail-empty">No verified trailer is listed for this anime movie yet.</p><a class="anime-trailer-search" href="'+searchUrl+'" target="_blank" rel="noopener noreferrer">Search YouTube for a trailer ↗</a>';
   }else{
     if(!detailEpisodeGuide?.seasons?.length)$('detailEpisodeStatus').textContent='No saved episode guide yet. The owner can load one from Edit anime.';
-    $('animeTrailerContent').innerHTML='<p class="detail-empty">A trailer is not available for this entry yet.</p>';
+    const searchUrl='https://www.youtube.com/results?search_query='+encodeURIComponent((item.title||catalogue.title||'anime')+' official trailer');
+    $('animeTrailerContent').innerHTML='<p class="detail-empty">No verified trailer is linked to this entry yet.</p><a class="anime-trailer-search" href="'+searchUrl+'" target="_blank" rel="noopener noreferrer">Search YouTube for a trailer ↗</a>';
   }
   renderDetailEpisodeList();
 }

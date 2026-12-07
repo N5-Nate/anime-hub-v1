@@ -381,6 +381,7 @@ $('grantDeveloperBtn').addEventListener('click',grantDeveloper);
 $('refreshRolesBtn').addEventListener('click',loadOwnerUsers);
 $('refreshUsersBtn').addEventListener('click', loadOwnerUsers);
 $('userSearch').addEventListener('input', renderUserDirectory);
+$('closeActivityBtn').addEventListener('click', () => { $('userActivityPanel').hidden = true; });
 
 async function handleAuthSession(session) {
   cloudUser = session?.user || null;

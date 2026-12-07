@@ -160,6 +160,7 @@
     <button data-view="all"><span>▦</span><small>Library</small></button>
   </nav>
 
+  <dialog id="animeDetailsDialog" class="anime-details-dialog" aria-labelledby="animeDetailsTitle"><div id="animeDetailsContent"></div></dialog>
   <dialog id="animeDialog">
     <form id="animeForm">
       <div class="modal-head"><div><div class="eyebrow">COLLECTION MANAGEMENT</div><h2 id="modalTitle">Add anime</h2></div><button type="button" class="close-button" data-close-anime aria-label="Close">×</button></div>
@@ -175,6 +176,6 @@
   </dialog>
   <div class="toast" id="toast" role="status"></div>
   <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.dispatchEvent(new Event('animehub-supabase-ready'))" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';this.onload=function(){window.dispatchEvent(new Event('animehub-supabase-ready'))};"></script>
-  <script src="./app.js?v=sidebar-profile-identity-1"></script>
+  <script src="./app.js?v=anime-details-1"></script>
 </body>
 </html>

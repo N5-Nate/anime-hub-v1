@@ -253,3 +253,16 @@
 
 /* Anime franchise relationship cards */
 .franchise-work-card{display:grid;gap:4px}.franchise-work-card .related-movie-card{margin:0}.franchise-external-link{font-size:11px;color:var(--muted,#aaa5b6);justify-self:end;margin-right:8px}.franchise-open{border:0;background:var(--surface,#17151f)}
+
+/* Franchise watch order */
+.franchise-order-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:13px 0}
+.franchise-order-tabs button{padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface,#17151f);color:var(--muted,#aaa5b6);font:600 11px inherit;cursor:pointer}
+.franchise-order-tabs button.is-active{background:#38294f;border-color:#8e61e8;color:#f1e7ff}
+.franchise-order-list{display:grid;gap:7px}
+.franchise-order-item{display:flex;align-items:center;gap:11px;width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface,#17151f);color:inherit;text-align:left;cursor:pointer}
+.franchise-order-item.is-root{border-color:#8e61e8;background:#251d34}
+.franchise-order-number{flex:none;width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:#332b42;color:#d9c6f4;font-size:11px;font-weight:800}
+.franchise-order-copy{display:grid;gap:4px;min-width:0;flex:1}
+.franchise-order-copy strong{font-size:12px}
+.franchise-order-copy small{font-size:10px;color:var(--muted,#aaa5b6)}
+.franchise-order-open{font-size:10px;color:#c6a4ff;font-weight:700}

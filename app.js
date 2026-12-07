@@ -109,6 +109,22 @@ function renderDetailEpisodeList(){
 }
 async function openAnimeDetails(item,options={}){
   if(!item)return;
+  if(!item.catalogue?.providerId&&cloudClient){
+    try{
+      const matches=new Map();
+      for(const term of artworkSearchTerms(item).slice(0,3)){
+        const {data,error}=await cloudClient.functions.invoke('tmdb-search',{body:{query:term}});
+        if(error)throw error;
+        (data?.results||[]).filter(result=>(Array.isArray(result.genre_ids)&&result.genre_ids.includes(16))||result.original_language==='ja'||(Array.isArray(result.origin_country)&&result.origin_country.includes('JP'))).forEach(result=>matches.set(String(result.media_type)+':'+String(result.id),result));
+      }
+      const match=[...matches.values()].map(result=>({result,score:scoreArtworkMatch(item,result)})).filter(entry=>entry.score>=90).sort((x,y)=>y.score-x.score)[0]?.result;
+      if(match){
+        const enriched={...item,catalogue:{provider:'tmdb',providerId:String(match.id),mediaType:match.media_type,title:match.title||item.title,originalTitle:match.original_title||'',overview:match.overview||'',poster_path:match.poster_path||null,backdrop_path:match.backdrop_path||null,release_date:match.release_date||'',genre_ids:match.genre_ids||[],vote_average:match.vote_average??null,aliases:[]}};
+        if(!enriched.poster&&match.poster_path)enriched.poster='https://image.tmdb.org/t/p/w500'+match.poster_path;
+        return openAnimeDetails(enriched,options);
+      }
+    }catch(error){console.warn('Automatic anime detail lookup failed:',error);}
+  }
   window.__animeHubDetailItem=item;
   detailEpisodeGuide=item.episodeGuide||null;
   const catalogue=item.catalogue||{};
@@ -127,7 +143,7 @@ async function openAnimeDetails(item,options={}){
       '<div class="anime-detail-heading"><div class="eyebrow">ANIME DETAILS</div><h2 id="animeDetailsTitle">'+title+'</h2><div class="detail-facts">'+[release,rating?'★ '+rating:'',genres].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div><span class="detail-status">'+esc(statusName(item.status))+'</span></div>'+
     '</div>'+
     '<section class="anime-detail-section"><h3>About this anime</h3><p id="animeDetailSynopsis">'+esc(catalogue.overview||'A synopsis has not been added to this entry yet.')+'</p></section>'+
-    '<section class="anime-detail-section"><h3>'+ (options.owner?esc(options.owner)+'’s progress':'Your progress')+'</h3><div class="detail-progress-grid"><div><small>STATUS</small><strong>'+esc(statusName(item.status))+'</strong></div><div><small>CURRENT POSITION</small><strong>'+(item.status==='watchlist'||progress.episode===0?'Season '+progress.season+' · Not started':'Season '+progress.season+' · Episode '+progress.episode)+'</strong></div><div><small>WATCHED</small><strong>'+(guideTotal?(watchedCount||progress.episode)+' / '+guideTotal+' episodes':(progress.episode+(progress.total?' / '+progress.total:''))+' episodes')+'</strong></div></div>'+(item.note?'<p class="detail-personal-note"><b>Personal note:</b> '+esc(item.note)+'</p>':'')+'</section>'+
+    '<section class="anime-detail-section"><h3>'+ (options.owner?esc(options.owner)+'’s progress':'Your progress')+'</h3><div class="detail-progress-grid"><div><small>STATUS</small><strong>'+esc(statusName(item.status))+'</strong></div><div><small>CURRENT POSITION</small><strong>'+(item.status==='watchlist'||progress.episode===0?'Season '+progress.season+' · Not started':'Season '+progress.season+' · Episode '+progress.episode)+'</strong></div><div><small>WATCHED</small><strong>'+(guideTotal?(watchedCount||progress.episode)+' / '+guideTotal+' episodes':(progress.episode+(progress.total?' / '+progress.total:''))+' episodes')+'</strong></div></div>'+(item.note&&!options.readOnly?'<p class="detail-personal-note"><b>Personal note:</b> '+esc(item.note)+'</p>':'')+'</section>'+
     '<section class="anime-detail-section"><div class="detail-section-heading"><div><h3>Seasons & episodes</h3><p id="detailEpisodeStatus">Loading episode guide…</p></div><select id="detailSeasonSelect" aria-label="Choose season"></select></div><div id="detailEpisodeList" class="detail-episode-list"><p class="detail-empty">Preparing episode guide…</p></div></section>'+
     '<div class="anime-detail-actions">'+(options.readOnly?'':'<button type="button" class="primary-button" id="detailEditButton">Edit my entry</button>')+'<button type="button" class="subtle-button" id="closeAnimeDetails">Close</button></div>';
   $('animeDetailsDialog').showModal();

@@ -4,7 +4,7 @@ let workspace='live';
 let activeCloudUser=null;
 let cloudPersistHook=null;
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-function titleKey(value){return String(value||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^\\p{L}\\p{N}]+/gu,' ').trim().replace(/\\s+/g,' ');}
+function titleKey(value){return String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');}
 function animeIdentityKeys(item){return [...new Set([item?.title,...(Array.isArray(item?.aliases)?item.aliases:[]),...(Array.isArray(item?.catalogue?.aliases)?item.catalogue.aliases:[])].map(titleKey).filter(Boolean))];}
 function findAnimeDuplicate(candidate,excludingId=''){const keys=new Set(animeIdentityKeys(candidate));return anime.find(existing=>existing.id!==excludingId&&(existing.catalogue?.providerId&&candidate.catalogue?.providerId&&existing.catalogue.providerId===candidate.catalogue.providerId&&existing.catalogue.provider===candidate.catalogue.provider||animeIdentityKeys(existing).some(key=>keys.has(key))));}
 const starter = [

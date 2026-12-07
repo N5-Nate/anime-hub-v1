@@ -138,7 +138,7 @@ async function openAnimeDetails(item,options={}){
   const guideTotal=detailEpisodeGuide?.seasons?.reduce((n,s)=>n+(s.episodes||[]).length,0)||0;
   const watchedCount=Array.isArray(item.watchedEpisodes)?item.watchedEpisodes.length:0;
   $('animeDetailsContent').innerHTML=
-    '<div class="anime-detail-hero" '+(backdrop?'style="background-image:linear-gradient(90deg,#100e18 0%,#100e18e8 48%,#100e1840 100%),url(\''+esc(backdrop)+'\')"':'')+'>'+
+    '<div class="anime-detail-hero" '+(backdrop?'style="background-image:linear-gradient(90deg,#100e18 0%,#100e18e8 48%,#100e1840 100%),url(\''+esc(backdrop)+'\')"':'')+'><button type="button" class="anime-detail-close" id="closeAnimeDetailsTop" aria-label="Close anime details" title="Close">×</button>'+
       (poster?'<img class="anime-detail-poster" src="'+esc(poster)+'" alt="'+title+' poster">':'<div class="anime-detail-poster detail-poster-fallback">✦</div>')+
       '<div class="anime-detail-heading"><div class="eyebrow">ANIME DETAILS</div><h2 id="animeDetailsTitle">'+title+'</h2><div class="detail-facts">'+[release,rating?'★ '+rating:'',genres].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div><span class="detail-status">'+esc(statusName(item.status))+'</span></div>'+
     '</div>'+
@@ -148,6 +148,7 @@ async function openAnimeDetails(item,options={}){
     '<div class="anime-detail-actions">'+(options.readOnly?'':'<button type="button" class="primary-button" id="detailEditButton">Edit my entry</button>')+'<button type="button" class="subtle-button" id="closeAnimeDetails">Close</button></div>';
   $('animeDetailsDialog').showModal();
   $('closeAnimeDetails').addEventListener('click',()=>$('animeDetailsDialog').close());
+  $('closeAnimeDetailsTop').addEventListener('click',()=>$('animeDetailsDialog').close());
   if(!options.readOnly)$('detailEditButton').addEventListener('click',()=>{$('animeDetailsDialog').close();openForm(item);});
   if(!detailEpisodeGuide?.seasons?.length&&catalogue.provider==='tmdb'&&catalogue.providerId&&catalogue.mediaType!=='movie'&&cloudClient){
     try{

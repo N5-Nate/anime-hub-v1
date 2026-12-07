@@ -136,30 +136,52 @@ $('animeTitle').addEventListener('input', () => {
 $('findArtworkBtn').addEventListener('click', async () => {
   if (!cloudUser) { toast('Sign in to enrich your collection.'); return; }
   const missing = anime.filter(item => !item.poster).slice(0, 40);
-  if (!missing.length) { toast('Every anime currently has artwork.'); return; }
+  if (!missing.length) { setSyncStatus('All anime already have artwork', 'ok'); toast('Every anime currently has artwork.'); return; }
   const button = $('findArtworkBtn');
   button.disabled = true;
   let updated = 0;
+  let checked = 0;
+  setSyncStatus('Starting artwork search · ' + missing.length + ' anime', 'busy');
   try {
     for (const entry of missing) {
-      setSyncStatus('Finding artwork · ' + (updated + 1) + ' of ' + missing.length, 'busy');
+      setSyncStatus('Finding artwork · checking ' + (checked + 1) + ' of ' + missing.length, 'busy');
       const { data, error } = await cloud.functions.invoke('tmdb-search', { body: { query: entry.title } });
       if (error) throw error;
       const results = (data?.results || []).filter(item => Array.isArray(item.genre_ids) && item.genre_ids.includes(16));
       const key = titleKey(entry.title);
-      const match = results.find(item => titleKey(item.title) === key) || results.find(item => titleKey(item.original_title) === key);
+      const exact = results.find(item => titleKey(item.title) === key || titleKey(item.original_title) === key);
+      let match = exact;
+      if (!match) {
+        const tokens = key.split(' ').filter(Boolean);
+        const scored = results.map(item => {
+          const names = [item.title, item.original_title].map(titleKey).filter(Boolean);
+          let score = 0;
+          for (const name of names) {
+            if (name.startsWith(key) || key.startsWith(name)) score = Math.max(score, 90);
+            const candidateTokens = new Set(name.split(' ').filter(Boolean));
+            const overlap = tokens.filter(token => candidateTokens.has(token)).length;
+            const coverage = tokens.length ? overlap / tokens.length : 0;
+            if (tokens.length >= 2 && coverage >= 0.8) score = Math.max(score, 70 + coverage * 20);
+          }
+          return { item, score };
+        }).filter(result => result.score >= 70).sort((a, b) => b.score - a.score);
+        match = scored[0]?.item || null;
+      }
       if (match?.poster_path) {
         entry.poster = 'https://image.tmdb.org/t/p/w500' + match.poster_path;
         entry.catalogue = {provider:'tmdb',providerId:String(match.id),mediaType:match.media_type,originalTitle:match.original_title||'',overview:match.overview||'',poster_path:match.poster_path,backdrop_path:match.backdrop_path||null,release_date:match.release_date||'',genre_ids:match.genre_ids||[],vote_average:match.vote_average??null,aliases:[]};
         updated++;
       }
+      checked++;
       await new Promise(resolve => setTimeout(resolve, 250));
     }
     if (updated) persist();
-    toast('Artwork added to ' + updated + ' of ' + missing.length + ' anime.');
-    setSyncStatus('Artwork enrichment complete · ' + updated + ' updated', 'ok');
+    const summary = 'Artwork search complete · ' + updated + ' added · ' + checked + ' checked';
+    setSyncStatus(summary, 'ok');
+    toast('Artwork added to ' + updated + ' of ' + checked + ' anime.');
   } catch (error) {
     console.error('Anime Hub artwork enrichment:', error);
+    setSyncStatus('Artwork search stopped · ' + (error.message || 'Please try again'), 'error');
     toast('Artwork search stopped: ' + (error.message || 'Please try again.'));
   } finally {
     button.disabled = false;

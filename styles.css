@@ -170,6 +170,32 @@
 .public-profile-footer span{color:var(--purple)}
 @media(max-width:700px){.public-profile-page{padding:20px 18px}.public-profile-hero{padding:38px 0 30px}.public-profile-identity{gap:15px}.public-profile-avatar{width:78px;height:78px}.public-profile-stats{gap:22px}.public-profile-stats strong{font-size:21px}.public-profile-home{font-size:11px}}
 
+/* Clearer anime detail layout */
+.detail-quick-nav{position:sticky;top:0;z-index:4;display:flex;gap:7px;overflow-x:auto;padding:10px 20px;background:#171421f2;border-bottom:1px solid var(--line);scrollbar-width:none}
+.detail-quick-nav::-webkit-scrollbar{display:none}
+.detail-quick-nav button{flex:none;padding:8px 12px;border:1px solid #40364f;border-radius:999px;background:#211c2e;color:#d9cde8;font:600 11px inherit;cursor:pointer}
+.detail-quick-nav button:focus-visible,.detail-more-button:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+.detail-section-kicker{margin-bottom:6px;color:#b99be6;font-size:9px;font-weight:800;letter-spacing:1.5px}
+.detail-synopsis{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.detail-synopsis.is-expanded{display:block;overflow:visible}
+.detail-more-button{margin-top:9px;padding:5px 0;border:0;background:none;color:#c6a4ff;font:700 11px inherit;cursor:pointer}
+.anime-detail-section[id]{scroll-margin-top:54px}
+.detail-section-heading{align-items:center}
+.detail-section-heading select{min-width:170px}
+.anime-detail-hero{position:relative;isolation:isolate}
+.anime-detail-heading{max-width:620px}
+.anime-detail-heading h2{max-width:22ch;text-wrap:balance}
+@media(max-width:700px){
+ .detail-quick-nav{padding:9px 13px;gap:6px}
+ .detail-quick-nav button{padding:8px 10px;font-size:10px}
+ .anime-detail-section{padding:18px 16px}
+ .detail-section-heading{align-items:flex-start;flex-direction:column}
+ .detail-section-heading select{max-width:100%;width:100%;min-width:0}
+ .detail-progress-grid{grid-template-columns:1fr}
+ .detail-progress-grid>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+ .detail-progress-grid strong{text-align:right}
+}
+
 /* Dedicated anime details experience */
 .anime-card-clickable{cursor:pointer}
 .anime-card-clickable:focus-visible{outline:2px solid var(--purple);outline-offset:3px}

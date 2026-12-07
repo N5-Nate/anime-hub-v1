@@ -25,6 +25,7 @@
         <button class="nav-item" data-view="completed"><span>✓</span> Completed</button>
         <button class="nav-item" data-view="favourites"><span>♡</span> Favourites</button>
         <button class="nav-item" data-view="all"><span>▦</span> All Anime</button>
+        <button class="nav-item" data-view="discover"><span>⌕</span> Discover</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="profile-chip"><div class="avatar profile-chip-fallback" id="sidebarAvatarFallback">N</div><img class="sidebar-profile-avatar" id="sidebarProfileAvatar" alt="" hidden><div class="profile-chip-copy"><b id="sidebarProfileUsername">Your account</b><small>Personal collection</small></div></div>
@@ -114,6 +115,11 @@
         <div class="welcome-bottom"><span>01 — YOUR COLLECTION</span><span>BUILT FOR THE LOVE OF ANIME</span></div>
       </section>
 
+      <section class="discover-section" id="discoverSection" hidden>
+        <div class="discover-hero"><div class="eyebrow"><span class="eyebrow-line"></span> FIND YOUR NEXT FAVOURITE</div><h1>Discover <em>anime.</em></h1><p>Explore Japanese animation, find something new and add it to your Anime Hub collection.</p><div class="discover-search"><span aria-hidden="true">⌕</span><input id="discoverSearch" type="search" maxlength="100" placeholder="Search anime titles, including Japanese and alternative names…" autocomplete="off"><button type="button" class="primary-button" id="discoverSearchBtn">Search</button></div></div>
+        <div class="discover-controls"><label>Genre<select id="discoverGenre"><option value="">All genres</option><option value="10759">Action & Adventure</option><option value="35">Comedy</option><option value="18">Drama</option><option value="10765">Fantasy & Science Fiction</option><option value="9648">Mystery</option><option value="10749">Romance</option></select></label><label>Release year<select id="discoverYear"><option value="">Any year</option></select></label><label>Sort by<select id="discoverSort"><option value="popularity.desc">Most popular</option><option value="vote_average.desc">Highest rated</option><option value="first_air_date.desc">Newest</option></select></label><button type="button" class="subtle-button" id="discoverResetBtn">Reset filters</button></div>
+        <div class="discover-results-heading"><div><div class="eyebrow">THE ANIME CATALOGUE</div><h2 id="discoverResultsTitle">Popular anime</h2><p id="discoverResultsMeta" role="status">Open Discover to load the catalogue.</p></div></div><div class="discover-grid" id="discoverGrid" aria-live="polite"></div><div class="discover-empty" id="discoverEmpty" hidden>No anime found. Try another title or adjust your filters.</div><div class="discover-pagination"><button type="button" class="subtle-button" id="discoverLoadMoreBtn">Load more anime</button></div>
+      </section>
       <section class="stats-grid" aria-label="Collection statistics">
         <button type="button" class="stat-card stat-card-action" data-view="all" aria-label="Open your full library"><span class="stat-icon purple">▦</span><div><small>TOTAL TITLES</small><strong id="statTotal">0</strong></div><span class="stat-foot">IN YOUR LIBRARY</span></button>
         <button type="button" class="stat-card stat-card-action" data-view="watching" aria-label="Open currently watching anime"><span class="stat-icon blue">◷</span><div><small>WATCHING</small><strong id="statWatching">0</strong></div><span class="stat-foot">CURRENTLY FOLLOWING</span></button>
@@ -158,6 +164,7 @@
     <button data-view="watchlist"><span>＋</span><small>Watchlist</small></button>
     <button data-view="completed"><span>✓</span><small>Completed</small></button>
     <button data-view="all"><span>▦</span><small>Library</small></button>
+    <button data-view="discover"><span>⌕</span><small>Discover</small></button>
   </nav>
 
   <dialog id="animeDetailsDialog" class="anime-details-dialog" aria-labelledby="animeDetailsTitle"><div id="animeDetailsContent"></div></dialog>

@@ -128,6 +128,59 @@ const SUPABASE_URL = 'https://gswuhgedweyeutuhnezv.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Xq5vozu1hLfFNshVhgsUuQ_WAeQ6wfe';
 const cloud = cloudClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
+let currentProfile = null;
+const profileStatus = message => { const el=$('profileStatus'); if(el) el.textContent=message; };
+async function loadMyProfile() {
+  if(!cloudUser) return;
+  profileStatus('Loading profile…');
+  const {data,error}=await cloud.from('profiles').select('username,display_name,bio,avatar_url,is_public,collection_public').eq('id',cloudUser.id).maybeSingle();
+  if(error) throw error;
+  if(!data) throw new Error('Profile record not found. Please contact support.');
+  currentProfile=data;
+  $('profileUsername').value=data.username||'';
+  $('profileDisplayName').value=data.display_name||'';
+  $('profileAvatar').value=data.avatar_url||'';
+  $('profileBio').value=data.bio||'';
+  $('profilePublic').checked=!!data.is_public;
+  $('collectionPublic').checked=!!data.collection_public;
+  $('collectionPublic').disabled=!data.is_public;
+  const share=$('profileShare');
+  share.hidden=!data.is_public;
+  $('profileShareUrl').textContent=location.origin+location.pathname+'?profile='+encodeURIComponent(data.username);
+  profileStatus('Profile loaded.');
+}
+$('openProfileBtn').addEventListener('click',async()=>{
+  $('profileEditor').hidden=false;
+  try{await loadMyProfile();}catch(e){profileStatus('Could not load profile: '+e.message);}
+});
+$('closeProfileBtn').addEventListener('click',()=>{$('profileEditor').hidden=true;});
+$('profilePublic').addEventListener('change',()=>{$('collectionPublic').disabled=!$('profilePublic').checked;if(!$('profilePublic').checked)$('collectionPublic').checked=false;});
+$('profileForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!cloudUser)return;
+  const username=$('profileUsername').value.trim().toLowerCase();
+  const display_name=$('profileDisplayName').value.trim();
+  const bio=$('profileBio').value.trim();
+  const avatar_url=$('profileAvatar').value.trim();
+  const is_public=$('profilePublic').checked;
+  const collection_public=is_public&&$('collectionPublic').checked;
+  $('saveProfileBtn').disabled=true;profileStatus('Saving profile…');
+  try{
+    const {data,error}=await cloud.from('profiles').update({username,display_name,bio,avatar_url,is_public,collection_public}).eq('id',cloudUser.id).select('username,display_name,bio,avatar_url,is_public,collection_public').single();
+    if(error)throw error;
+    currentProfile=data;
+    const share=$('profileShare');share.hidden=!data.is_public;
+    $('profileShareUrl').textContent=location.origin+location.pathname+'?profile='+encodeURIComponent(data.username);
+    profileStatus('Profile saved successfully.');
+  }catch(error){profileStatus(error.code==='23505'?'That username is already taken. Please choose another.':'Could not save profile: '+error.message);}
+  finally{$('saveProfileBtn').disabled=false;}
+});
+$('copyProfileLinkBtn').addEventListener('click',async()=>{
+  const value=$('profileShareUrl').textContent;
+  try{await navigator.clipboard.writeText(value);profileStatus('Profile link copied.');}
+  catch{profileStatus('Copy unavailable. Select and copy the profile link above.');}
+});
+
 async function searchTmdb(query) {
   const clean = String(query || '').trim();
   if (clean.length < 2) { $('catalogueSearchStatus').textContent = 'Enter at least 2 characters.'; return; }
@@ -679,10 +732,12 @@ async function handleAuthSession(session) {
     if (workspace === 'live') { anime = []; currentView = 'home'; render(); }
     setSyncStatus(workspace === 'test' ? 'TEST MODE · local-only · cloud sync disabled' : 'Signed out · private collection hidden');
     setAuthMessage('Sign in or create an account to access your private collection.');
+    $('profileEditor').hidden=true; currentProfile=null;
     ownerRoleActive=false; ownerUsersCache=[]; $('ownerPanel').hidden=true;
     return;
   }
   setAuthMessage('Signed in as ' + cloudUser.email);
+  try { await loadMyProfile(); } catch(profileError) { console.error('Anime Hub profile:',profileError); }
   try { await refreshOwnerDashboard(); } catch (roleError) { console.error('Anime Hub Owner dashboard:', roleError); }
   if (workspace === 'test') { setSyncStatus('TEST MODE · cloud sync disabled; live data is protected', 'busy'); return; }
   anime = [];

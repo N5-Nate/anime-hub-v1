@@ -1,4 +1,4 @@
-const CACHE = 'anime-hub-v16';
+const CACHE = 'anime-hub-v17';
 const FILES = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './assets/icon.svg'];
 
 self.addEventListener('install', event => {

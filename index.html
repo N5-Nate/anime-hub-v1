@@ -53,7 +53,23 @@
           <label>Password<input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters"></label>
           <div class="auth-buttons"><button type="button" class="primary-button" id="signInBtn">Sign in</button><button type="button" class="subtle-button" id="signUpBtn">Create account</button></div>
         </form>
-        <div class="auth-signed-in" id="authSignedIn" hidden><span id="signedInEmail"></span><button type="button" class="subtle-button" id="signOutBtn">Sign out</button></div>
+        <div class="auth-signed-in" id="authSignedIn" hidden><span id="signedInEmail"></span><button type="button" class="subtle-button" id="openProfileBtn">My profile</button><button type="button" class="subtle-button" id="signOutBtn">Sign out</button></div>
+        <section class="profile-editor" id="profileEditor" hidden>
+          <div class="profile-editor-heading"><div><div class="eyebrow">YOUR ANIME HUB IDENTITY</div><h3>Edit your profile</h3><p>Choose how other Anime Hub users see you.</p></div><button type="button" class="subtle-button" id="closeProfileBtn">Close</button></div>
+          <form id="profileForm" class="profile-form">
+            <label>Username <span>Used in your profile link</span><input id="profileUsername" required minlength="3" maxlength="20" pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{2,19}" autocomplete="username" placeholder="your-username"></label>
+            <label>Display name<input id="profileDisplayName" required maxlength="40" placeholder="Your display name"></label>
+            <label>Avatar image URL <span>Optional · use a direct image link</span><input id="profileAvatar" type="url" maxlength="500" placeholder="https://..."></label>
+            <label>Bio <span>Up to 160 characters</span><textarea id="profileBio" maxlength="160" rows="3" placeholder="A little about your anime tastes…"></textarea></label>
+            <div class="profile-privacy">
+              <label class="profile-toggle"><input id="profilePublic" type="checkbox"> Make my profile public</label>
+              <label class="profile-toggle"><input id="collectionPublic" type="checkbox"> Show my anime collection publicly</label>
+              <p>Your collection can only be public when your profile is public. Your email and private account details are never shown.</p>
+            </div>
+            <div class="profile-form-actions"><button type="submit" class="primary-button" id="saveProfileBtn">Save profile</button><span id="profileStatus" role="status"></span></div>
+          </form>
+          <div class="profile-share" id="profileShare" hidden><span id="profileShareUrl"></span><button type="button" class="subtle-button" id="copyProfileLinkBtn">Copy profile link</button></div>
+        </section>
         <div class="sync-status" id="syncStatus" role="status">Local collection · not signed in</div>
       </section>
 

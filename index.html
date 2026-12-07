@@ -65,7 +65,8 @@
           <div class="developer-list-title"><div><h3 id="userManagementTitle">User Management</h3><p class="owner-hint">Registered Anime Hub accounts and their access levels.</p></div><span class="owner-count" id="accountCount">0 ACCOUNTS</span></div>
           <div class="user-directory-tools"><input id="userSearch" type="search" placeholder="Search by email or role…" aria-label="Search registered accounts"><button type="button" class="subtle-button" id="refreshUsersBtn">Refresh accounts</button></div>
           <div class="user-directory" id="userDirectory"><p class="owner-muted">Loading account directory…</p></div>
-          <p class="owner-hint">Account creation and last sign-in times are provided by Supabase. The Owner account is protected from role changes.</p>
+          <section class="user-activity-panel" id="userActivityPanel" hidden aria-live="polite"><div class="developer-list-title"><h3>Recent account activity</h3><button type="button" class="subtle-button" id="closeActivityBtn">Close</button></div><div class="user-activity-content" id="userActivityContent"></div></section>
+          <p class="owner-hint">Suspension blocks collection access. Deletion permanently removes the account and linked collection data. The Owner account is protected.</p>
         </section>
         <div class="owner-status" id="ownerStatus" role="status">Checking Owner permissions…</div>
       </section>

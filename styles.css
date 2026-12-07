@@ -40,3 +40,18 @@
 .role-owner{background:#443354;color:#e1c8ff}.role-developer{background:#263b4a;color:#a9d8ff}.role-user{background:#2a3c34;color:#a8e2c4}
 .user-account-meta{display:grid;gap:4px;text-align:right;color:var(--muted);font-size:9px}
 @media(max-width:700px){.user-directory-tools{flex-direction:column}.user-directory-tools button{width:100%}.user-account-row{grid-template-columns:1fr;gap:8px}.user-account-meta{text-align:left}}
+
+
+/* Owner account controls */
+.role-active{background:#234d43;color:#8ce5c2}.role-suspended{background:#59313a;color:#ffb4bd}
+.user-account-row{grid-template-columns:minmax(0,1fr) minmax(190px,auto)}
+.user-account-actions{grid-column:1/-1;display:flex;gap:7px;flex-wrap:wrap;align-items:center;padding-top:8px;border-top:1px solid var(--line)}
+.danger-button{border:1px solid #75404b;background:#321d27;color:#ffb8c1;border-radius:7px;padding:8px 11px;font-size:10px}
+.danger-button:hover{background:#4a2632;border-color:#b85b6a}
+.owner-protected{font-size:9px;color:var(--green)}
+.user-activity-panel{margin-top:14px;padding:13px;background:#171321;border:1px solid var(--line);border-radius:9px}
+.user-activity-panel[hidden]{display:none}
+.user-activity-content{display:grid;gap:7px;margin-top:10px}
+.activity-event{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:6px;background:#211c2e;font-size:10px}
+.activity-event span{color:var(--muted);text-align:right}
+@media(max-width:700px){.user-account-actions{display:grid;grid-template-columns:1fr 1fr}.user-account-actions button{width:100%}.user-account-actions button:first-child{grid-column:1/-1}.activity-event{align-items:flex-start;flex-direction:column}.activity-event span{text-align:left}}

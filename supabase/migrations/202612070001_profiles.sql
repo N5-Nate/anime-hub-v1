@@ -64,18 +64,11 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
-declare
-  requested_name text;
 begin
-  requested_name := lower(regexp_replace(coalesce(new.raw_user_meta_data->>'username', ''), '[^a-z0-9_-]', '', 'g'));
-  if length(requested_name) < 3 or length(requested_name) > 20 then
-    requested_name := 'user-' || substr(replace(new.id::text, '-', ''), 1, 8);
-  end if;
-
   insert into public.profiles (id, username, display_name)
   values (
     new.id,
-    requested_name,
+    'user-' || substr(replace(new.id::text, '-', ''), 1, 8),
     coalesce(nullif(left(trim(new.raw_user_meta_data->>'display_name'), 40), ''), 'Anime Fan')
   )
   on conflict (id) do nothing;

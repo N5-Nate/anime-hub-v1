@@ -294,8 +294,11 @@ async function viewUserActivity(userId, email) {
       anime_updated: 'Updated anime',
       anime_removed: 'Removed anime'
     })[item.event_type] || item.event_type;
+    const details = item.details && typeof item.details === 'object' ? item.details : {};
+    const animeTitle = details.anime_title || details.title || '';
+    if (animeTitle) label.textContent += ': ' + String(animeTitle);
     const date = document.createElement('span');
-    date.textContent = formatAccountDate(item.occurred_at);
+    date.textContent = formatAccountDate(item.occurred_at || item.created_at);
     line.append(label, date);
     content.append(line);
   });
@@ -376,14 +379,16 @@ async function loadOwnerAnalytics() {
           row.className = 'owner-global-event';
           const heading = document.createElement('strong');
           const eventLabels = { sign_in:'Signed in', anime_added:'Added anime', anime_updated:'Updated anime', anime_removed:'Removed anime' };
-          heading.textContent = (item.email || 'Unknown account') + ' · ' + (eventLabels[item.event_type] || item.event_type);
+          const details = item.details && typeof item.details === 'object' ? item.details : {};
+          const animeTitle = details.anime_title || details.title || '';
+          const eventLabel = eventLabels[item.event_type] || item.event_type;
+          heading.textContent = (item.email || 'Unknown account') + ' · ' + eventLabel + (animeTitle ? ': ' + String(animeTitle) : '');
           const time = document.createElement('time');
           time.dateTime = item.created_at || '';
           time.textContent = formatAccountDate(item.created_at);
           row.append(heading, time);
-          const details = item.details && typeof item.details === 'object' ? item.details : {};
-          const description = details.title || details.anime_title || details.anime_id || details.description;
-          if (description) {
+          const description = details.description || details.anime_id;
+          if (description && !animeTitle) {
             const extra = document.createElement('p');
             extra.textContent = 'Anime: ' + String(description);
             row.append(extra);

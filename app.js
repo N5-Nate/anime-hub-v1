@@ -118,7 +118,8 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 
 
 // Supabase cloud accounts and collection sync
-function startCloud() {
+async function startCloud() {
+  if (cloudClient) return;
   if (!window.supabase || !window.supabase.createClient) {
     const status = document.getElementById('syncStatus');
     if (status) status.textContent = 'Cloud sign-in is unavailable right now. Your local collection still works.';
@@ -127,6 +128,52 @@ function startCloud() {
 const SUPABASE_URL = 'https://gswuhgedweyeutuhnezv.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Xq5vozu1hLfFNshVhgsUuQ_WAeQ6wfe';
 const cloud = cloudClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+const requestedPublicProfile = new URLSearchParams(location.search).get('profile');
+if(requestedPublicProfile) {
+  document.querySelector('.app-shell').hidden = true;
+  const mobileNav = document.querySelector('.mobile-nav');
+  if (mobileNav) mobileNav.hidden = true;
+  $('publicProfilePage').hidden = false;
+  async function loadPublicProfile() {
+    const status = $('publicProfileStatus');
+    try {
+      const {data,error} = await cloud.rpc('get_public_anime_profile',{p_username:requestedPublicProfile});
+      if(error) throw error;
+      if(!data) {
+        status.innerHTML = '<div class="public-profile-empty"><div class="eyebrow">PROFILE UNAVAILABLE</div><h1>This profile cannot be found</h1><p>It may not exist, or its owner may have made it private.</p></div>';
+        return;
+      }
+      const avatar = /^https?:\/\//i.test(data.avatar_url||'') ? data.avatar_url : '';
+      const displayName = esc(data.display_name||data.username||'Anime Fan');
+      const username = esc(data.username||requestedPublicProfile);
+      const bio = esc(data.bio||'');
+      const animeList = Array.isArray(data.anime) ? data.anime : [];
+      const hero = $('publicProfileHero');
+      hero.innerHTML = '<div class="public-profile-identity">'+(avatar?'<img class="public-profile-avatar" src="'+esc(avatar)+'" alt="">':'<div class="public-profile-avatar public-profile-avatar-fallback">✦</div>')+'<div class="public-profile-names"><div class="eyebrow">ANIME HUB MEMBER</div><h1>'+displayName+'</h1><p>@'+username+'</p></div></div>'+(bio?'<p class="public-profile-bio">'+bio+'</p>':'')+'<div class="public-profile-stats"><div><strong>'+animeList.length+'</strong><span>ANIME SHARED</span></div><div><strong>'+animeList.filter(a=>a.status==='completed').length+'</strong><span>COMPLETED</span></div><div><strong>'+animeList.filter(a=>a.status==='watching').length+'</strong><span>WATCHING</span></div><div><strong>'+animeList.filter(a=>a.favourite).length+'</strong><span>FAVOURITES</span></div></div>';
+      if(data.collection_public) {
+        $('publicCollectionSection').hidden=false;
+        $('publicCollectionTitle').textContent=displayName+"'s collection";
+        $('publicCollectionSummary').textContent=animeList.length ? 'A look at the anime in this collection.' : 'This collection is public but does not have any anime in it yet.';
+        $('publicAnimeGrid').innerHTML=animeList.length?animeList.map(renderPublicAnimeCard).join(''):'<div class="public-profile-empty">No anime to show yet.</div>';
+      }
+    } catch(error) {
+      console.error('Public Anime Hub profile:',error);
+      status.innerHTML='<div class="public-profile-empty"><div class="eyebrow">COULD NOT LOAD PROFILE</div><h1>Something went wrong</h1><p>Please refresh the page and try again.</p></div>';
+    }
+  }
+  function renderPublicAnimeCard(item) {
+    const title=esc(item.title||'Untitled anime');
+    const poster=/^https?:\/\//i.test(item.poster||'')?'<img loading="lazy" src="'+esc(item.poster)+'" alt="'+title+' poster" onerror="this.style.display=\'none\'">':'<div class="poster-placeholder">'+title.slice(0,2).toUpperCase()+'</div>';
+    const watched=Array.isArray(item.watchedEpisodes)?item.watchedEpisodes.length:0;
+    const guideTotal=item.episodeGuide?.seasons?.reduce((n,s)=>n+(Array.isArray(s.episodes)?s.episodes.length:0),0)||0;
+    const progress=guideTotal?watched+' / '+guideTotal+' episodes':(item.episode?'Episode '+Number(item.episode):'');
+    return '<article class="anime-card public-anime-card"><div class="poster">'+poster+'<span class="status-tag">'+esc(statusName(item.status))+'</span>'+(item.favourite?'<span class="favourite">♥</span>':'')+'</div><div class="card-info"><h3 title="'+title+'">'+title+'</h3><div class="card-meta"><span>'+esc(item.status==='watchlist'?(item.priority||'Plan to watch'):progress||statusName(item.status))+'</span></div></div></article>';
+  }
+  loadPublicProfile();
+  return;
+}
+
 
 let currentProfile = null;
 let selectedProfileAvatar = null;

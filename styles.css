@@ -129,3 +129,11 @@
 #signedInUsername{color:#f0e8fa;font-size:11px;font-weight:700;white-space:nowrap}
 #signedInEmail{color:var(--muted);font-size:9px;white-space:nowrap}
 @media(max-width:700px){.signed-in-identity{flex:1}.auth-signed-in{gap:9px}#signedInAvatar{width:32px;height:32px}}
+
+
+/* Sidebar account identity */
+.profile-chip{min-width:0}
+.sidebar-profile-avatar,.profile-chip-fallback{width:34px;height:34px;flex:none;border-radius:50%;object-fit:cover;border:1px solid #8e61e8}
+.profile-chip-copy{display:grid;gap:3px;min-width:0}
+#sidebarProfileUsername{display:block;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f0e8fa;font-size:11px}
+.profile-chip-copy small{font-size:9px;color:var(--muted)}

@@ -49,6 +49,12 @@ if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.s
 
 
 // Supabase cloud accounts and collection sync
+function startCloud() {
+  if (!window.supabase || !window.supabase.createClient) {
+    const status = document.getElementById('syncStatus');
+    if (status) status.textContent = 'Cloud sign-in is unavailable right now. Your local collection still works.';
+    return;
+  }
 const SUPABASE_URL = 'https://gswuhgedweyeutuhnezv.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Xq5vozu1hLfFNshVhgsUuQ_WAeQ6wfe';
 const cloud = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -178,3 +184,7 @@ cloud.auth.getSession().then(({ data, error }) => {
   if (error) setSyncStatus('Authentication error: ' + error.message, 'error');
   else if (data.session) handleAuthSession(data.session);
 });
+
+}
+window.addEventListener('animehub-supabase-ready', startCloud);
+if (window.supabase && window.supabase.createClient) startCloud();

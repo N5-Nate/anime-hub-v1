@@ -62,6 +62,7 @@ const cloud = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KE
 let cloudUser = null;
 let cloudSyncTimer = null;
 let cloudSyncRunning = false;
+let cloudSyncPending = false;
 
 function setSyncStatus(message, state='') {
   const el = $('syncStatus');
@@ -78,13 +79,11 @@ cloudPersistHook = () => {
   }
 };
 async function syncCollectionToCloud() {
-  if (!cloudUser || cloudSyncRunning) return;
+  if (!cloudUser) return;
+  if (cloudSyncRunning) { cloudSyncPending = true; return; }
   cloudSyncRunning = true;
   setSyncStatus('Syncing your collection…', 'busy');
   try {
-    const { data: existing, error: readError } = await cloud.from('anime_entries')
-      .select('id').eq('user_id', cloudUser.id);
-    if (readError) throw readError;
     // Never delete remote rows during a routine sync: a partial local collection
     // must not erase a previously saved cloud collection.
     if (anime.length) {
@@ -110,6 +109,11 @@ async function syncCollectionToCloud() {
     setSyncStatus('Sync issue: ' + (error.message || 'Please try again'), 'error');
   } finally {
     cloudSyncRunning = false;
+    if (cloudSyncPending) {
+      cloudSyncPending = false;
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(syncCollectionToCloud, 250);
+    }
   }
 }
 async function loadCloudCollection(user) {

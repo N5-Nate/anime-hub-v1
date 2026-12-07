@@ -1,6 +1,7 @@
 const LIVE_KEY='anime-hub-library-v1';
 const TEST_KEY='anime-hub-test-library-v1';
 let workspace='live';
+let activeCloudUser=null;
 let cloudPersistHook=null;
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const starter = [
@@ -28,7 +29,7 @@ const $=id=>document.getElementById(id);
 function normalize(a){a={...a};a.seasons=Array.isArray(a.seasons)&&a.seasons.length?a.seasons:[{number:1,episode:Number(a.episode)||0,total:Number(a.total)||0}];a.currentSeason=Number(a.currentSeason)||a.seasons[0].number||1;const active=a.seasons.find(s=>Number(s.number)===a.currentSeason)||a.seasons[0];a.episode=Number(active.episode)||0;a.total=Number(active.total)||0;return a;}
 function load(key=LIVE_KEY,includeStarter=true){try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(!Array.isArray(saved))return includeStarter?starter.map(normalize):[];const merged=saved.map(normalize);if(includeStarter){const names=new Set(merged.map(a=>slug(a.title)));starter.forEach(s=>{if(!names.has(slug(s.title)))merged.push(normalize(s));});}return merged;}catch{return includeStarter?starter.map(normalize):[];}}
 function persist(){localStorage.setItem(workspace==='test'?TEST_KEY:LIVE_KEY,JSON.stringify(anime));render();if(workspace==='live'&&cloudPersistHook)cloudPersistHook();}
-function switchWorkspace(){const next=workspace==='live'?'test':'live';if(next==='live'&&!confirm('Return to your REAL collection? Your test collection will remain safely separate.'))return;if(next==='test'&&!confirm('Enter isolated TEST MODE? Changes here will not be saved to your real collection or cloud account.'))return;workspace=next;anime=load(workspace==='test'?TEST_KEY:LIVE_KEY,workspace==='live');currentView='home';$('workspaceBtn').textContent=workspace==='test'?'↩ Return to live collection':'🧪 Test Mode';$('workspaceBanner').hidden=workspace!=='test';render();if(workspace==='live'&&cloudUser){loadCloudCollection(cloudUser).catch(error=>setSyncStatus('Could not reload cloud collection: '+(error.message||'Please try again'),'error'));}else if(workspace==='test')setSyncStatus('TEST MODE · local-only · cloud sync disabled','busy');else setSyncStatus(cloudUser?'Returning to live cloud collection…':'Local collection · not signed in');toast(workspace==='test'?'Test workspace opened':'Live collection restored');}
+function switchWorkspace(){const next=workspace==='live'?'test':'live';if(next==='live'&&!confirm('Return to your REAL collection? Your test collection will remain safely separate.'))return;if(next==='test'&&!confirm('Enter isolated TEST MODE? Changes here will not be saved to your real collection or cloud account.'))return;workspace=next;anime=load(workspace==='test'?TEST_KEY:LIVE_KEY,workspace==='live');currentView='home';$('workspaceBtn').textContent=workspace==='test'?'↩ Return to live collection':'🧪 Test Mode';$('workspaceBanner').hidden=workspace!=='test';render();if(workspace==='live'&&activeCloudUser){loadCloudCollection(activeCloudUser).catch(error=>setSyncStatus('Could not reload cloud collection: '+(error.message||'Please try again'),'error'));}else if(workspace==='test')setSyncStatus('TEST MODE · local-only · cloud sync disabled','busy');else setSyncStatus(activeCloudUser?'Returning to live cloud collection…':'Local collection · not signed in');toast(workspace==='test'?'Test workspace opened':'Live collection restored');}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function statusName(s){return ({watching:'WATCHING',watchlist:'PLAN TO WATCH',completed:'COMPLETED',paused:'ON HOLD',dropped:'DROPPED',interested:'INTERESTED'})[s]||String(s).toUpperCase();}
 function activeSeason(a){return a.seasons.find(s=>Number(s.number)===Number(a.currentSeason))||a.seasons[0]||{number:1,episode:0,total:0};}
@@ -120,10 +121,12 @@ async function syncCollectionToCloud() {
   }
 }
 async function loadCloudCollection(user) {
+  if (workspace !== 'live') return;
   setSyncStatus('Checking your cloud collection…', 'busy');
   const { data, error } = await cloud.from('anime_entries')
     .select('id,data').eq('user_id', user.id);
   if (error) throw error;
+  if (workspace !== 'live') return;
   if (data && data.length) {
     // Merge cloud entries with this device's entries. Cloud wins for matching IDs;
     // local-only entries are retained so signing in cannot silently discard them.
@@ -141,6 +144,7 @@ async function loadCloudCollection(user) {
 }
 async function handleAuthSession(session) {
   cloudUser = session?.user || null;
+  activeCloudUser = cloudUser;
   const signedIn = !!cloudUser;
   $('authForm').hidden = signedIn;
   $('authSignedIn').hidden = !signedIn;

@@ -56,6 +56,13 @@
         <div class="auth-signed-in" id="authSignedIn" hidden><span id="signedInEmail"></span><button type="button" class="subtle-button" id="signOutBtn">Sign out</button></div>
         <div class="sync-status" id="syncStatus" role="status">Local collection · not signed in</div>
       </section>
+
+      <section class="owner-panel" id="ownerPanel" hidden>
+        <div class="owner-heading"><div><div class="eyebrow">PRIVATE ADMINISTRATION</div><h2>Owner dashboard</h2><p>Manage who can help develop Anime Hub. Only your Owner account can make these changes.</p></div><span class="owner-badge">✦ OWNER</span></div>
+        <div class="owner-tools"><label for="developerSelect">Choose a registered user</label><div class="owner-action-row"><select id="developerSelect"><option value="">Loading registered users…</option></select><button type="button" class="primary-button" id="grantDeveloperBtn">Make Developer</button></div><p class="owner-hint">Only existing registered accounts can be appointed. Your Owner account cannot be changed here.</p></div>
+        <div class="developer-list-wrap"><div class="developer-list-title"><h3>Current Developers</h3><button type="button" class="subtle-button" id="refreshRolesBtn">Refresh list</button></div><div id="developerList" class="developer-list"><p class="owner-muted">Loading permissions…</p></div></div>
+        <div class="owner-status" id="ownerStatus" role="status">Checking Owner permissions…</div>
+      </section>
       <section class="welcome" id="welcome">
         <div class="welcome-copy">
           <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL ANIME DATABASE</div>

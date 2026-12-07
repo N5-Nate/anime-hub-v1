@@ -28,6 +28,7 @@ const starter = [
 ['Oshi no Ko','watching'],['My Teen Romantic Comedy SNAFU','interested']
 ].map(([title,status,priority=''])=>({id:'seed-'+slug(title),title,status,priority,episode:title==='Oshi no Ko'?2:0,total:0,seasons:[{number:1,episode:title==='Oshi no Ko'?2:0,total:0}],currentSeason:1,poster:'',note:'',favourite:['Alya Sometimes Hides Her Feelings in Russian','The Fragrant Flower Blooms with Dignity','The Angel Next Door Spoils Me Rotten'].includes(title),anilistId:null}));
 let anime=[],currentView='home',metadataBusy=false;
+let selectedCatalogueItem=null;
 const $=id=>document.getElementById(id);
 function normalize(a){a={...a};a.seasons=Array.isArray(a.seasons)&&a.seasons.length?a.seasons:[{number:1,episode:Number(a.episode)||0,total:Number(a.total)||0}];a.currentSeason=Number(a.currentSeason)||a.seasons[0].number||1;const active=a.seasons.find(s=>Number(s.number)===a.currentSeason)||a.seasons[0];a.episode=Number(active.episode)||0;a.total=Number(active.total)||0;return a;}
 function load(key=LIVE_KEY,includeStarter=true){try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(!Array.isArray(saved))return includeStarter?starter.map(normalize):[];const merged=saved.map(normalize);if(includeStarter){const names=new Set(merged.map(a=>slug(a.title)));starter.forEach(s=>{if(!names.has(slug(s.title)))merged.push(normalize(s));});}return merged;}catch{return includeStarter?starter.map(normalize):[];}}
@@ -42,12 +43,12 @@ function grid(id,items){$(id).innerHTML=items.length?items.map(card).join(''):'<
 function render(){const watching=anime.filter(a=>a.status==='watching'),watchlist=anime.filter(a=>a.status==='watchlist'),completed=anime.filter(a=>a.status==='completed'),favs=anime.filter(a=>a.favourite);$('statTotal').textContent=anime.length;$('statWatching').textContent=watching.length;$('statCompleted').textContent=completed.length;$('statFavourites').textContent=favs.length;grid('continueGrid',watching.slice(0,4));grid('watchlistGrid',watchlist.slice(0,4));let list=anime;if(currentView==='watching')list=watching;if(currentView==='watchlist')list=watchlist;if(currentView==='completed')list=completed;if(currentView==='favourites')list=favs;if(currentView==='interested')list=anime.filter(a=>a.status==='interested');if(currentView==='all'||currentView==='home'){const q=$('searchInput').value.toLowerCase(),f=$('statusFilter').value;list=anime.filter(a=>a.title.toLowerCase().includes(q)&&(f==='all'||a.status===f));}$('allGrid').innerHTML=list.length?list.map(card).join(''):'';$('emptyState').hidden=!!list.length;$('libraryTitle').textContent=({all:'All anime',watching:'Currently watching',watchlist:'Your watchlist',completed:'Completed anime',favourites:'Your favourites',interested:'Interested anime'})[currentView]||'Your library';$('librarySection').style.display=currentView==='home'?'none':'block';$('continueSection').style.display=currentView==='home'?'block':'none';document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===currentView));$('pageCrumb').textContent=currentView.toUpperCase();}
 function view(v){currentView=v;render();if(v!=='home')$('librarySection').scrollIntoView({behavior:'smooth',block:'start'});else window.scrollTo({top:0,behavior:'smooth'});}
 function seasonText(a){return a.seasons.map(s=>'S'+s.number+':'+s.episode+'/'+(s.total||'?')).join('\n');}
-function openForm(a){if(workspace==='live'&&!activeCloudUser){toast('Please sign in to manage your private collection');return;}$('animeForm').reset();$('animeId').value=a?.id||'';$('modalTitle').textContent=a?'Edit anime':'Add anime';$('animeTitle').value=a?.title||'';$('animeStatus').value=a?.status||'watching';$('animePriority').value=a?.priority||'';$('animeEpisode').value=a?.episode??0;$('animeTotal').value=a?.total||'';$('animePoster').value=a?.poster||'';$('animeNote').value=a?.note||'';$('animeFavourite').checked=!!a?.favourite;$('seasonData').value=a?seasonText(a):'S1:0/?';$('deleteAnimeBtn').hidden=!a;$('animeDialog').showModal();}
+function openForm(a){if(workspace==='live'&&!activeCloudUser){toast('Please sign in to manage your private collection');return;}$('animeForm').reset();$('animeId').value=a?.id||'';$('modalTitle').textContent=a?'Edit anime':'Add anime';$('animeTitle').value=a?.title||'';selectedCatalogueItem=a?.catalogue?.provider==='tmdb'?a.catalogue:null;$('catalogueResults').replaceChildren();$('catalogueSearchStatus').textContent=selectedCatalogueItem?'TMDB artwork linked · search again to replace it':'Search the catalogue to add official artwork and details';$('animeStatus').value=a?.status||'watching';$('animePriority').value=a?.priority||'';$('animeEpisode').value=a?.episode??0;$('animeTotal').value=a?.total||'';$('animePoster').value=a?.poster||'';$('animeNote').value=a?.note||'';$('animeFavourite').checked=!!a?.favourite;$('seasonData').value=a?seasonText(a):'S1:0/?';$('deleteAnimeBtn').hidden=!a;$('animeDialog').showModal();}
 function parseSeasons(text,episode,total){const rows=String(text||'').split(/\n|,/).map(x=>x.trim()).filter(Boolean),out=[];for(const row of rows){const m=row.match(/^S?(\d+)\s*:\s*(\d+)\s*\/\s*(\d+|\?)$/i);if(m)out.push({number:Number(m[1]),episode:Number(m[2]),total:m[3]==='?'?0:Number(m[3])});}if(!out.length)out.push({number:1,episode:Number(episode)||0,total:Number(total)||0});return out.sort((a,b)=>a.number-b.number);}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600);}
 document.addEventListener('click',e=>{const v=e.target.closest('[data-view]');if(v)view(v.dataset.view);const edit=e.target.closest('[data-edit]');if(edit)openForm(anime.find(a=>a.id===edit.dataset.edit));const ep=e.target.closest('[data-ep]');if(ep){const a=anime.find(x=>x.id===ep.dataset.ep),s=activeSeason(a);s.episode++;if(s.total&&s.episode>=s.total){s.episode=s.total;const next=a.seasons.find(x=>x.number===s.number+1);if(next){a.currentSeason=next.number;toast('Season complete — moved to next season');}else{a.status='completed';toast('Completed — well done!');}}a.episode=activeSeason(a).episode;a.total=activeSeason(a).total;persist();}});
 ['addTopBtn','emptyAddBtn'].forEach(id=>$(id).addEventListener('click',()=>openForm()));$('exploreBtn').addEventListener('click',()=>view('all'));
-$('animeForm').addEventListener('submit',e=>{e.preventDefault();const id=$('animeId').value,old=anime.find(x=>x.id===id),title=$('animeTitle').value.trim();if(!title)return;const draft={...(old||{}),title,aliases:old?.aliases||[],catalogue:old?.catalogue||null};const duplicate=findAnimeDuplicate(draft,id);if(duplicate){toast('Already in your collection: '+duplicate.title);return;}const seasons=parseSeasons($('seasonData').value,$('animeEpisode').value,$('animeTotal').value);const current=seasons.find(s=>s.number===Number(old?.currentSeason))||seasons[0];const a={...(old||{}),id:id||'a'+Date.now(),title,status:$('animeStatus').value,priority:$('animePriority').value,episode:current.episode,total:current.total,seasons,currentSeason:current.number,poster:$('animePoster').value.trim()||old?.poster||'',note:$('animeNote').value.trim(),favourite:$('animeFavourite').checked};if(id)anime=anime.map(x=>x.id===id?a:x);else anime.unshift(a);$('animeDialog').close();persist();toast(id?'Anime updated':'Anime added');});
+$('animeForm').addEventListener('submit',e=>{e.preventDefault();const id=$('animeId').value,old=anime.find(x=>x.id===id),title=$('animeTitle').value.trim();if(!title)return;const draft={...(old||{}),title,aliases:old?.aliases||[],catalogue:old?.catalogue||null};const duplicate=findAnimeDuplicate(draft,id);if(duplicate){toast('Already in your collection: '+duplicate.title);return;}const seasons=parseSeasons($('seasonData').value,$('animeEpisode').value,$('animeTotal').value);const current=seasons.find(s=>s.number===Number(old?.currentSeason))||seasons[0];const a={...(old||{}),id:id||'a'+Date.now(),title,status:$('animeStatus').value,priority:$('animePriority').value,episode:current.episode,total:current.total,seasons,currentSeason:current.number,poster:$('animePoster').value.trim()||(selectedCatalogueItem?.poster_path?'https://image.tmdb.org/t/p/w500'+selectedCatalogueItem.poster_path:'')||old?.poster||'',catalogue:selectedCatalogueItem?{...selectedCatalogueItem,provider:'tmdb'}:(old?.catalogue||null),note:$('animeNote').value.trim(),favourite:$('animeFavourite').checked};if(id)anime=anime.map(x=>x.id===id?a:x);else anime.unshift(a);$('animeDialog').close();persist();toast(id?'Anime updated':'Anime added');});
 $('deleteAnimeBtn').addEventListener('click',()=>{const id=$('animeId').value;if(confirm('Delete this anime from your collection?')){anime=anime.filter(a=>a.id!==id);$('animeDialog').close();persist();toast('Anime deleted');}});
 $('searchInput').addEventListener('input',render);$('statusFilter').addEventListener('change',render);$('exportBtn').addEventListener('click',exportData);$('shareBtn').addEventListener('click',()=>{exportData();toast('Backup exported. Cloud sync still needs setup.');});
 function exportData(){const blob=new Blob([JSON.stringify({app:'Anime Hub',version:2,workspace,anime},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=workspace==='test'?'anime-hub-test-collection.json':'anime-hub-collection.json';a.click();URL.revokeObjectURL(url);}
@@ -66,6 +67,104 @@ function startCloud() {
 const SUPABASE_URL = 'https://gswuhgedweyeutuhnezv.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Xq5vozu1hLfFNshVhgsUuQ_WAeQ6wfe';
 const cloud = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+async function searchTmdb(query) {
+  const clean = String(query || '').trim();
+  if (clean.length < 2) { $('catalogueSearchStatus').textContent = 'Enter at least 2 characters.'; return; }
+  $('catalogueSearchBtn').disabled = true;
+  $('catalogueSearchStatus').textContent = 'Searching the TMDB catalogue…';
+  $('catalogueResults').replaceChildren();
+  try {
+    const { data, error } = await cloud.functions.invoke('tmdb-search', { body: { query: clean } });
+    if (error) throw error;
+    const results = (data?.results || []).filter(item => Array.isArray(item.genre_ids) && item.genre_ids.includes(16));
+    if (!results.length) {
+      $('catalogueSearchStatus').textContent = 'No animation matches found. Try an alternate or English title.';
+      return;
+    }
+    $('catalogueSearchStatus').textContent = results.length + ' animation results · choose the correct title and artwork';
+    results.forEach(item => {
+      const card = document.createElement('article');
+      card.className = 'catalogue-result';
+      const poster = document.createElement('img');
+      poster.alt = '';
+      poster.loading = 'lazy';
+      poster.src = item.poster_path ? 'https://image.tmdb.org/t/p/w185' + item.poster_path : '';
+      if (!item.poster_path) poster.className = 'catalogue-no-poster';
+      const info = document.createElement('div');
+      info.className = 'catalogue-result-info';
+      const title = document.createElement('strong');
+      title.textContent = item.title || 'Untitled';
+      const meta = document.createElement('small');
+      meta.textContent = (item.media_type === 'movie' ? 'Movie' : 'Series') + (item.release_date ? ' · ' + item.release_date.slice(0,4) : '') + (item.vote_average ? ' · ★ ' + item.vote_average.toFixed(1) : '');
+      const overview = document.createElement('p');
+      overview.textContent = item.overview || 'No synopsis available.';
+      const choose = document.createElement('button');
+      choose.type = 'button';
+      choose.className = 'mini-button';
+      choose.textContent = 'Use this artwork';
+      choose.addEventListener('click', () => {
+        selectedCatalogueItem = {
+          provider:'tmdb', providerId:String(item.id), mediaType:item.media_type,
+          originalTitle:item.original_title || '', overview:item.overview || '',
+          poster_path:item.poster_path || null, backdrop_path:item.backdrop_path || null,
+          release_date:item.release_date || '', genre_ids:item.genre_ids || [],
+          vote_average:item.vote_average ?? null, aliases:[]
+        };
+        $('animeTitle').value = item.title || clean;
+        $('animePoster').value = item.poster_path ? 'https://image.tmdb.org/t/p/w500' + item.poster_path : '';
+        $('catalogueSearchStatus').textContent = 'Selected: ' + (item.title || clean) + ' · artwork will be saved with this anime';
+        $('catalogueResults').querySelectorAll('.catalogue-result').forEach(node => node.classList.remove('selected'));
+        card.classList.add('selected');
+      });
+      info.append(title, meta, overview, choose);
+      card.append(poster, info);
+      $('catalogueResults').append(card);
+    });
+  } catch (error) {
+    console.error('Anime Hub TMDB search:', error);
+    $('catalogueSearchStatus').textContent = 'Search failed: ' + (error.message || 'Please try again.');
+  } finally {
+    $('catalogueSearchBtn').disabled = false;
+  }
+}
+
+$('catalogueSearchBtn').addEventListener('click', () => searchTmdb($('animeTitle').value));
+$('animeTitle').addEventListener('input', () => {
+  if (selectedCatalogueItem && titleKey($('animeTitle').value) !== titleKey(selectedCatalogueItem.title || '')) selectedCatalogueItem = null;
+});
+$('findArtworkBtn').addEventListener('click', async () => {
+  if (!cloudUser) { toast('Sign in to enrich your collection.'); return; }
+  const missing = anime.filter(item => !item.poster).slice(0, 40);
+  if (!missing.length) { toast('Every anime currently has artwork.'); return; }
+  const button = $('findArtworkBtn');
+  button.disabled = true;
+  let updated = 0;
+  try {
+    for (const entry of missing) {
+      setSyncStatus('Finding artwork · ' + (updated + 1) + ' of ' + missing.length, 'busy');
+      const { data, error } = await cloud.functions.invoke('tmdb-search', { body: { query: entry.title } });
+      if (error) throw error;
+      const results = (data?.results || []).filter(item => Array.isArray(item.genre_ids) && item.genre_ids.includes(16));
+      const key = titleKey(entry.title);
+      const match = results.find(item => titleKey(item.title) === key) || results.find(item => titleKey(item.original_title) === key);
+      if (match?.poster_path) {
+        entry.poster = 'https://image.tmdb.org/t/p/w500' + match.poster_path;
+        entry.catalogue = {provider:'tmdb',providerId:String(match.id),mediaType:match.media_type,originalTitle:match.original_title||'',overview:match.overview||'',poster_path:match.poster_path,backdrop_path:match.backdrop_path||null,release_date:match.release_date||'',genre_ids:match.genre_ids||[],vote_average:match.vote_average??null,aliases:[]};
+        updated++;
+      }
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    if (updated) persist();
+    toast('Artwork added to ' + updated + ' of ' + missing.length + ' anime.');
+    setSyncStatus('Artwork enrichment complete · ' + updated + ' updated', 'ok');
+  } catch (error) {
+    console.error('Anime Hub artwork enrichment:', error);
+    toast('Artwork search stopped: ' + (error.message || 'Please try again.'));
+  } finally {
+    button.disabled = false;
+  }
+});
 let cloudUser = null;
 let cloudSyncTimer = null;
 let cloudSyncRunning = false;

@@ -475,8 +475,15 @@ if(requestedPublicProfile) {
       const bio = esc(data.bio||'');
       const animeList = Array.isArray(data.anime) ? data.anime : [];
       publicAnimeCollection=animeList;
+      const themeKey=['midnight','sakura','ocean','ember'].includes(data.theme_key)?data.theme_key:'midnight';
+      const completedCount=animeList.filter(a=>a.status==='completed').length;
+      const watchingCount=animeList.filter(a=>a.status==='watching').length;
+      const watchlistCount=animeList.filter(a=>a.status==='watchlist').length;
+      const favouriteCount=animeList.filter(a=>a.favourite).length;
+      const episodeCount=animeList.reduce((sum,a)=>sum+(Array.isArray(a.watchedEpisodes)?a.watchedEpisodes.length:(Array.isArray(a.seasons)?a.seasons.reduce((n,s)=>n+Number(s.episode||0),0):Number(a.episode||0))),0);
       const hero = $('publicProfileHero');
-      hero.innerHTML = '<div class="public-profile-identity">'+(avatar?'<img class="public-profile-avatar" src="'+esc(avatar)+'" alt="">':'<div class="public-profile-avatar public-profile-avatar-fallback">✦</div>')+'<div class="public-profile-names"><div class="eyebrow">ANIME HUB MEMBER</div><h1>'+displayName+'</h1><p>@'+username+'</p></div></div>'+(bio?'<p class="public-profile-bio">'+bio+'</p>':'')+'<div class="public-profile-stats"><div><strong>'+animeList.length+'</strong><span>ANIME SHARED</span></div><div><strong>'+animeList.filter(a=>a.status==='completed').length+'</strong><span>COMPLETED</span></div><div><strong>'+animeList.filter(a=>a.status==='watching').length+'</strong><span>WATCHING</span></div><div><strong>'+animeList.filter(a=>a.favourite).length+'</strong><span>FAVOURITES</span></div></div>';
+      hero.className='public-profile-hero theme-'+themeKey;
+      hero.innerHTML = '<div class="public-profile-identity">'+(avatar?'<img class="public-profile-avatar" src="'+esc(avatar)+'" alt="">':'<div class="public-profile-avatar public-profile-avatar-fallback">✦</div>')+'<div class="public-profile-names"><div class="eyebrow">ANIME HUB MEMBER</div><h1>'+displayName+'</h1><p>@'+username+'</p></div></div>'+(bio?'<p class="public-profile-bio">'+bio+'</p>':'')+'<div class="public-profile-stats"><div><strong>'+animeList.length+'</strong><span>IN COLLECTION</span></div><div><strong>'+watchingCount+'</strong><span>WATCHING</span></div><div><strong>'+completedCount+'</strong><span>COMPLETED</span></div><div><strong>'+watchlistCount+'</strong><span>WATCHLIST</span></div><div><strong>'+favouriteCount+'</strong><span>FAVOURITES</span></div><div><strong>'+episodeCount.toLocaleString()+'</strong><span>EPISODES WATCHED</span></div></div>';
       if(data.collection_public) {
         $('publicCollectionSection').hidden=false;
         $('publicCollectionTitle').textContent=displayName+"'s collection";
@@ -532,7 +539,7 @@ function updateSignedInProfile(data) {
 async function loadMyProfile() {
   if(!cloudUser) return;
   profileStatus('Loading profile…');
-  const {data,error}=await cloud.from('profiles').select('username,display_name,bio,avatar_url,is_public,collection_public').eq('id',cloudUser.id).maybeSingle();
+  const {data,error}=await cloud.from('profiles').select('username,display_name,bio,avatar_url,is_public,collection_public,theme_key').eq('id',cloudUser.id).maybeSingle();
   if(error) throw error;
   if(!data) throw new Error('Profile record not found. Please contact support.');
   currentProfile=data;
@@ -541,6 +548,7 @@ async function loadMyProfile() {
   $('profileUsername').value=data.username||'';
   $('profileDisplayName').value=data.display_name||'';
   $('profileBio').value=data.bio||'';
+  document.querySelectorAll('input[name="profileTheme"]').forEach(input=>input.checked=input.value===(data.theme_key||'midnight'));
   $('profileAvatarFile').value='';
   showProfileAvatar(data.avatar_url||'');
   $('profilePublic').checked=!!data.is_public;
@@ -581,6 +589,7 @@ $('profileForm').addEventListener('submit',async e=>{
   const username=$('profileUsername').value.trim().toLowerCase();
   const display_name=$('profileDisplayName').value.trim();
   const bio=$('profileBio').value.trim();
+  const theme_key=document.querySelector('input[name="profileTheme"]:checked')?.value||'midnight';
   const is_public=$('profilePublic').checked;
   const collection_public=is_public&&$('collectionPublic').checked;
   if(!/^[a-z0-9][a-z0-9_-]{2,19}$/.test(username)){profileStatus('Username must be 3–20 characters and use letters, numbers, hyphens or underscores.');return;}
@@ -600,7 +609,7 @@ $('profileForm').addEventListener('submit',async e=>{
       avatar_url=publicUrl.publicUrl;
     }
     profileStatus('Saving profile…');
-    const {data,error}=await cloud.from('profiles').update({username,display_name,bio,avatar_url,is_public,collection_public}).eq('id',cloudUser.id).select('username,display_name,bio,avatar_url,is_public,collection_public').single();
+    const {data,error}=await cloud.from('profiles').update({username,display_name,bio,avatar_url,is_public,collection_public,theme_key}).eq('id',cloudUser.id).select('username,display_name,bio,avatar_url,is_public,collection_public,theme_key').single();
     if(error)throw error;
     currentProfile=data;updateSignedInProfile(data);selectedProfileAvatar=null;$('profileAvatarFile').value='';showProfileAvatar(data.avatar_url||'');
     const share=$('profileShare');share.hidden=!data.is_public;

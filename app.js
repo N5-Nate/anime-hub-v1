@@ -5,6 +5,32 @@ let activeCloudUser=null;
 let cloudPersistHook=null;
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function titleKey(value){return String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');}
+const knownAnimeAliases = {
+  "im getting married to a girl in my class": ["I'm Getting Married to a Girl I Hate in My Class"],
+  "tune into the midnight heart": ["Tune In to the Midnight Heart", "Mayonaka Heart Tune"],
+  "frieren beyond journeys end": ["Frieren: Beyond Journey's End", "Sousou no Frieren"]
+};
+function artworkSearchTerms(entry){
+  const base=[entry?.title,...(Array.isArray(entry?.aliases)?entry.aliases:[]),...(Array.isArray(entry?.catalogue?.aliases)?entry.catalogue.aliases:[])].filter(Boolean);
+  for(const value of [...base]) base.push(...(knownAnimeAliases[titleKey(value)]||[]));
+  return [...new Map(base.map(value=>[titleKey(value),String(value).trim()])).values()].filter(Boolean).slice(0,5);
+}
+function scoreArtworkMatch(entry, item){
+  const wanted=artworkSearchTerms(entry).map(titleKey).filter(Boolean);
+  const found=[item?.title,item?.original_title].map(titleKey).filter(Boolean);
+  let best=0;
+  for(const a of wanted) for(const b of found){
+    if(a===b) best=Math.max(best,100);
+    else if(a.length>5&&b.length>5&&(a.startsWith(b)||b.startsWith(a))) best=Math.max(best,94);
+    const at=a.split(' ').filter(Boolean), bt=b.split(' ').filter(Boolean);
+    if(at.length<2||bt.length<2) continue;
+    const overlap=at.filter(token=>bt.includes(token)).length;
+    const shorter=Math.min(at.length,bt.length), longer=Math.max(at.length,bt.length);
+    const coverage=overlap/shorter, balance=shorter/longer;
+    if(coverage>=0.9&&balance>=0.7) best=Math.max(best,78+coverage*12+balance*5);
+  }
+  return best;
+}
 function animeIdentityKeys(item){return [...new Set([item?.title,...(Array.isArray(item?.aliases)?item.aliases:[]),...(Array.isArray(item?.catalogue?.aliases)?item.catalogue.aliases:[])].map(titleKey).filter(Boolean))];}
 function findAnimeDuplicate(candidate,excludingId=''){const keys=new Set(animeIdentityKeys(candidate));return anime.find(existing=>existing.id!==excludingId&&(existing.catalogue?.providerId&&candidate.catalogue?.providerId&&existing.catalogue.providerId===candidate.catalogue.providerId&&existing.catalogue.provider===candidate.catalogue.provider||animeIdentityKeys(existing).some(key=>keys.has(key))));}
 const starter = [
@@ -75,9 +101,17 @@ async function searchTmdb(query) {
   $('catalogueSearchStatus').textContent = 'Searching the TMDB catalogue…';
   $('catalogueResults').replaceChildren();
   try {
-    const { data, error } = await cloud.functions.invoke('tmdb-search', { body: { query: clean } });
-    if (error) throw error;
-    const results = (data?.results || []).filter(item => Array.isArray(item.genre_ids) && item.genre_ids.includes(16));
+    const searchTerms = artworkSearchTerms({title:clean});
+    const combined = new Map();
+    for (const term of searchTerms) {
+      const { data, error } = await cloud.functions.invoke('tmdb-search', { body: { query: term } });
+      if (error) throw error;
+      (data?.results || []).forEach(item => combined.set(String(item.media_type)+':'+String(item.id), item));
+    }
+    const results = [...combined.values()].filter(item =>
+      (Array.isArray(item.genre_ids) && item.genre_ids.includes(16)) ||
+      item.original_language === 'ja' || (Array.isArray(item.origin_country) && item.origin_country.includes('JP'))
+    ).sort((a,b)=>scoreArtworkMatch({title:clean},b)-scoreArtworkMatch({title:clean},a));
     if (!results.length) {
       $('catalogueSearchStatus').textContent = 'No animation matches found. Try an alternate or English title.';
       return;
@@ -144,28 +178,19 @@ $('findArtworkBtn').addEventListener('click', async () => {
   try {
     for (const entry of missing) {
       setSyncStatus('Finding artwork · checking ' + (checked + 1) + ' of ' + missing.length, 'busy');
-      const { data, error } = await cloud.functions.invoke('tmdb-search', { body: { query: entry.title } });
-      if (error) throw error;
-      const results = (data?.results || []).filter(item => Array.isArray(item.genre_ids) && item.genre_ids.includes(16));
-      const key = titleKey(entry.title);
-      const exact = results.find(item => titleKey(item.title) === key || titleKey(item.original_title) === key);
-      let match = exact;
-      if (!match) {
-        const tokens = key.split(' ').filter(Boolean);
-        const scored = results.map(item => {
-          const names = [item.title, item.original_title].map(titleKey).filter(Boolean);
-          let score = 0;
-          for (const name of names) {
-            if (name.startsWith(key) || key.startsWith(name)) score = Math.max(score, 90);
-            const candidateTokens = new Set(name.split(' ').filter(Boolean));
-            const overlap = tokens.filter(token => candidateTokens.has(token)).length;
-            const coverage = tokens.length ? overlap / tokens.length : 0;
-            if (tokens.length >= 2 && coverage >= 0.8) score = Math.max(score, 70 + coverage * 20);
-          }
-          return { item, score };
-        }).filter(result => result.score >= 70).sort((a, b) => b.score - a.score);
-        match = scored[0]?.item || null;
+      const combined = new Map();
+      for (const term of artworkSearchTerms(entry)) {
+        const { data, error } = await cloud.functions.invoke('tmdb-search', { body: { query: term } });
+        if (error) throw error;
+        (data?.results || []).forEach(item => combined.set(String(item.media_type)+':'+String(item.id), item));
       }
+      const results = [...combined.values()].filter(item =>
+        (Array.isArray(item.genre_ids) && item.genre_ids.includes(16)) ||
+        item.original_language === 'ja' || (Array.isArray(item.origin_country) && item.origin_country.includes('JP'))
+      );
+      const match = results.map(item=>({item,score:scoreArtworkMatch(entry,item)}))
+        .filter(result=>result.score>=90)
+        .sort((a,b)=>b.score-a.score)[0]?.item || null;
       if (match?.poster_path) {
         entry.poster = 'https://image.tmdb.org/t/p/w500' + match.poster_path;
         entry.catalogue = {provider:'tmdb',providerId:String(match.id),mediaType:match.media_type,originalTitle:match.original_title||'',overview:match.overview||'',poster_path:match.poster_path,backdrop_path:match.backdrop_path||null,release_date:match.release_date||'',genre_ids:match.genre_ids||[],vote_average:match.vote_average??null,aliases:[]};

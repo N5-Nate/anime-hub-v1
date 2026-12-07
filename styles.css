@@ -137,3 +137,6 @@
 .profile-chip-copy{display:grid;gap:3px;min-width:0}
 #sidebarProfileUsername{display:block;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f0e8fa;font-size:11px}
 .profile-chip-copy small{font-size:9px;color:var(--muted)}
+
+/* Hide the sidebar initial when a profile photo is available */
+.profile-chip-fallback[hidden]{display:none!important}

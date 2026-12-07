@@ -28,15 +28,16 @@ Deno.serve(async (req: Request) => {
   try {
     const url = new URL(req.url);
     let query = url.searchParams.get("query") ?? "";
+    let action = "search";
+    let mediaType = "tv";
+    let tmdbId = 0;
 
     if (req.method === "POST") {
       const body = await req.json().catch(() => ({}));
       if (typeof body?.query === "string") query = body.query;
-    }
-
-    query = query.trim().replace(/\s+/g, " ").slice(0, 100);
-    if (query.length < 2) {
-      return jsonResponse({ error: "Enter at least 2 characters." }, 400);
+      if (typeof body?.action === "string") action = body.action;
+      if (typeof body?.media_type === "string") mediaType = body.media_type;
+      if (Number.isInteger(body?.id)) tmdbId = body.id;
     }
 
     const token = Deno.env.get("TMDB_READ_ACCESS_TOKEN");
@@ -44,6 +45,47 @@ Deno.serve(async (req: Request) => {
       console.error("Missing TMDB_READ_ACCESS_TOKEN secret");
       return jsonResponse({ error: "Anime search is not configured yet." }, 503);
     }
+
+    if (action === "details") {
+      if (mediaType !== "tv" || !Number.isInteger(tmdbId) || tmdbId <= 0) {
+        return jsonResponse({ error: "A valid TV catalogue ID is required." }, 400);
+      }
+      const headers = { Authorization: `Bearer ${token}`, Accept: "application/json" };
+      const detailResponse = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}?language=en-US`, { headers });
+      if (!detailResponse.ok) return jsonResponse({ error: "Could not load this anime's season information." }, 502);
+      const detail = await detailResponse.json();
+      const seasonList = (Array.isArray(detail.seasons) ? detail.seasons : [])
+        .filter((season: any) => Number(season.season_number) > 0)
+        .slice(0, 30);
+      const seasons = await Promise.all(seasonList.map(async (season: any) => {
+        const seasonResponse = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}/season/${season.season_number}?language=en-US`, { headers });
+        if (!seasonResponse.ok) return { number: season.season_number, name: season.name ?? `Season ${season.season_number}`, episodes: [] };
+        const payload = await seasonResponse.json();
+        return {
+          number: season.season_number,
+          name: season.name ?? `Season ${season.season_number}`,
+          episodes: (Array.isArray(payload.episodes) ? payload.episodes : []).slice(0, 100).map((episode: any) => ({
+            id: episode.id,
+            number: episode.episode_number,
+            name: episode.name ?? `Episode ${episode.episode_number}`,
+            overview: episode.overview ?? "",
+            air_date: episode.air_date ?? "",
+            still_path: episode.still_path ?? null
+          }))
+        };
+      }));
+      return jsonResponse({
+        id: tmdbId,
+        name: detail.name ?? "",
+        number_of_seasons: detail.number_of_seasons ?? seasons.length,
+        number_of_episodes: detail.number_of_episodes ?? seasons.reduce((n: number, season: any) => n + season.episodes.length, 0),
+        seasons
+      });
+    }
+
+    if (action !== "search") return jsonResponse({ error: "Unknown catalogue action." }, 400);
+    query = query.trim().replace(/\\s+/g, " ").slice(0, 100);
+    if (query.length < 2) return jsonResponse({ error: "Enter at least 2 characters." }, 400);
 
     const tmdbUrl = new URL("https://api.themoviedb.org/3/search/multi");
     tmdbUrl.searchParams.set("query", query);

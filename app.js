@@ -1,4 +1,6 @@
-const KEY='anime-hub-library-v1';
+const LIVE_KEY='anime-hub-library-v1';
+const TEST_KEY='anime-hub-test-library-v1';
+let workspace='live';
 let cloudPersistHook=null;
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const starter = [
@@ -21,11 +23,12 @@ const starter = [
 ['Overgeared','watchlist'],['Tune Into the Midnight Heart','watchlist'],
 ['Oshi no Ko','watching'],['My Teen Romantic Comedy SNAFU','interested']
 ].map(([title,status,priority=''])=>({id:'seed-'+slug(title),title,status,priority,episode:title==='Oshi no Ko'?2:0,total:0,seasons:[{number:1,episode:title==='Oshi no Ko'?2:0,total:0}],currentSeason:1,poster:'',note:'',favourite:['Alya Sometimes Hides Her Feelings in Russian','The Fragrant Flower Blooms with Dignity','The Angel Next Door Spoils Me Rotten'].includes(title),anilistId:null}));
-let anime=load(),currentView='home',metadataBusy=false;
+let anime=load(LIVE_KEY,true),currentView='home',metadataBusy=false;
 const $=id=>document.getElementById(id);
 function normalize(a){a={...a};a.seasons=Array.isArray(a.seasons)&&a.seasons.length?a.seasons:[{number:1,episode:Number(a.episode)||0,total:Number(a.total)||0}];a.currentSeason=Number(a.currentSeason)||a.seasons[0].number||1;const active=a.seasons.find(s=>Number(s.number)===a.currentSeason)||a.seasons[0];a.episode=Number(active.episode)||0;a.total=Number(active.total)||0;return a;}
-function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(!Array.isArray(saved))return starter.map(normalize);const merged=saved.map(normalize);const names=new Set(merged.map(a=>slug(a.title)));starter.forEach(s=>{if(!names.has(slug(s.title)))merged.push(normalize(s));});return merged;}catch{return starter.map(normalize);}}
-function persist(){localStorage.setItem(KEY,JSON.stringify(anime));render();if(cloudPersistHook)cloudPersistHook();}
+function load(key=LIVE_KEY,includeStarter=true){try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(!Array.isArray(saved))return includeStarter?starter.map(normalize):[];const merged=saved.map(normalize);if(includeStarter){const names=new Set(merged.map(a=>slug(a.title)));starter.forEach(s=>{if(!names.has(slug(s.title)))merged.push(normalize(s));});}return merged;}catch{return includeStarter?starter.map(normalize):[];}}
+function persist(){localStorage.setItem(workspace==='test'?TEST_KEY:LIVE_KEY,JSON.stringify(anime));render();if(workspace==='live'&&cloudPersistHook)cloudPersistHook();}
+function switchWorkspace(){const next=workspace==='live'?'test':'live';if(next==='live'&&!confirm('Return to your REAL collection? Your test collection will remain safely separate.'))return;if(next==='test'&&!confirm('Enter isolated TEST MODE? Changes here will not be saved to your real collection or cloud account.'))return;workspace=next;anime=load(workspace==='test'?TEST_KEY:LIVE_KEY,workspace==='live');currentView='home';$('workspaceBtn').textContent=workspace==='test'?'↩ Return to live collection':'🧪 Test Mode';$('workspaceBanner').hidden=workspace!=='test';render();if(workspace==='live'&&cloudUser){loadCloudCollection(cloudUser).catch(error=>setSyncStatus('Could not reload cloud collection: '+(error.message||'Please try again'),'error'));}else if(workspace==='test')setSyncStatus('TEST MODE · local-only · cloud sync disabled','busy');else setSyncStatus(cloudUser?'Returning to live cloud collection…':'Local collection · not signed in');toast(workspace==='test'?'Test workspace opened':'Live collection restored');}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function statusName(s){return ({watching:'WATCHING',watchlist:'PLAN TO WATCH',completed:'COMPLETED',paused:'ON HOLD',dropped:'DROPPED',interested:'INTERESTED'})[s]||String(s).toUpperCase();}
 function activeSeason(a){return a.seasons.find(s=>Number(s.number)===Number(a.currentSeason))||a.seasons[0]||{number:1,episode:0,total:0};}
@@ -42,10 +45,10 @@ document.addEventListener('click',e=>{const v=e.target.closest('[data-view]');if
 $('animeForm').addEventListener('submit',e=>{e.preventDefault();const id=$('animeId').value,old=anime.find(x=>x.id===id);const seasons=parseSeasons($('seasonData').value,$('animeEpisode').value,$('animeTotal').value);const current=seasons.find(s=>s.number===Number(old?.currentSeason))||seasons[0];const a={...(old||{}),id:id||'a'+Date.now(),title:$('animeTitle').value.trim(),status:$('animeStatus').value,priority:$('animePriority').value,episode:current.episode,total:current.total,seasons,currentSeason:current.number,poster:$('animePoster').value.trim()||old?.poster||'',note:$('animeNote').value.trim(),favourite:$('animeFavourite').checked};if(!a.title)return;if(id)anime=anime.map(x=>x.id===id?a:x);else anime.unshift(a);$('animeDialog').close();persist();toast(id?'Anime updated':'Anime added');});
 $('deleteAnimeBtn').addEventListener('click',()=>{const id=$('animeId').value;if(confirm('Delete this anime from your collection?')){anime=anime.filter(a=>a.id!==id);$('animeDialog').close();persist();toast('Anime deleted');}});
 $('searchInput').addEventListener('input',render);$('statusFilter').addEventListener('change',render);$('exportBtn').addEventListener('click',exportData);$('shareBtn').addEventListener('click',()=>{exportData();toast('Backup exported. Cloud sync still needs setup.');});
-function exportData(){const blob=new Blob([JSON.stringify({app:'Anime Hub',version:2,anime},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='anime-hub-collection.json';a.click();URL.revokeObjectURL(url);}
+function exportData(){const blob=new Blob([JSON.stringify({app:'Anime Hub',version:2,workspace,anime},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=workspace==='test'?'anime-hub-test-collection.json':'anime-hub-collection.json';a.click();URL.revokeObjectURL(url);}
 $('importInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text()),incoming=Array.isArray(data)?data:data.anime;if(!Array.isArray(incoming))throw Error();anime=incoming.map(normalize);persist();toast('Collection imported');}catch{toast('That file is not a valid Anime Hub export');}e.target.value='';});
 async function fetchArtwork(a){if(a.poster||a.anilistId)return false;const query='query ($search:String) { Media(search:$search,type:ANIME) { id title { english romaji } coverImage { extraLarge large } episodes season seasonYear } }';try{const res=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables:{search:a.title}})});if(!res.ok)return false;const data=await res.json(),m=data?.data?.Media;if(!m)return false;a.anilistId=m.id;a.poster=m.coverImage?.extraLarge||m.coverImage?.large||'';if(!activeSeason(a).total&&m.episodes&&a.seasons.length===1)a.seasons[0].total=m.episodes;a.episode=activeSeason(a).episode;a.total=activeSeason(a).total;return true;}catch{return false;}}
-async function enrichArtwork(){if(metadataBusy)return;metadataBusy=true;let changed=0;for(const a of anime){if(!a.poster&&!a.anilistId){if(await fetchArtwork(a))changed++;await new Promise(r=>setTimeout(r,1100));}}metadataBusy=false;if(changed){localStorage.setItem(KEY,JSON.stringify(anime));render();toast('Anime artwork updated ('+changed+')');}}
+async function enrichArtwork(){if(metadataBusy)return;metadataBusy=true;let changed=0;for(const a of anime){if(!a.poster&&!a.anilistId){if(await fetchArtwork(a))changed++;await new Promise(r=>setTimeout(r,1100));}}metadataBusy=false;if(changed){localStorage.setItem(workspace==='test'?TEST_KEY:LIVE_KEY,JSON.stringify(anime));render();toast('Anime artwork updated ('+changed+')');}}
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});render();setTimeout(enrichArtwork,1200);
 
 
@@ -73,13 +76,13 @@ function setAuthMessage(message) {
   if (el) el.textContent = message;
 }
 cloudPersistHook = () => {
-  if (cloudUser) {
+  if (cloudUser && workspace === 'live') {
     clearTimeout(cloudSyncTimer);
     cloudSyncTimer = setTimeout(syncCollectionToCloud, 500);
   }
 };
 async function syncCollectionToCloud() {
-  if (!cloudUser) return;
+  if (!cloudUser || workspace !== 'live') return;
   if (cloudSyncRunning) { cloudSyncPending = true; return; }
   cloudSyncRunning = true;
   setSyncStatus('Syncing your collection…', 'busy');
@@ -127,7 +130,7 @@ async function loadCloudCollection(user) {
     const merged = new Map(anime.map(item => [String(item.id), normalize(item)]));
     data.forEach(row => { if (row && row.data) merged.set(String(row.id), normalize(row.data)); });
     anime = Array.from(merged.values());
-    localStorage.setItem(KEY, JSON.stringify(anime));
+    localStorage.setItem(LIVE_KEY, JSON.stringify(anime));
     render();
     await syncCollectionToCloud();
     setSyncStatus('Cloud collection loaded and verified (' + anime.length + ' anime)', 'ok');
@@ -148,6 +151,7 @@ async function handleAuthSession(session) {
     return;
   }
   setAuthMessage('Signed in as ' + cloudUser.email);
+  if (workspace === 'test') { setSyncStatus('TEST MODE · cloud sync disabled; live data is protected', 'busy'); return; }
   try {
     await loadCloudCollection(cloudUser);
   } catch (error) {
@@ -179,6 +183,7 @@ async function authenticate(mode) {
     $('signUpBtn').disabled = false;
   }
 }
+$('workspaceBtn').addEventListener('click', switchWorkspace);
 $('signInBtn').addEventListener('click', () => authenticate('signin'));
 $('signUpBtn').addEventListener('click', () => authenticate('signup'));
 $('authForm').addEventListener('submit', e => { e.preventDefault(); authenticate('signin'); });

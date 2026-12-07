@@ -77,20 +77,25 @@ document.addEventListener('click',e=>{const v=e.target.closest('[data-view]');if
 document.querySelectorAll('[data-close-anime]').forEach(button=>button.addEventListener('click',()=>{$('animeDialog').close();}));
 function saveAnime(e){
   if(e)e.preventDefault();
-  const id=$('animeId').value,old=anime.find(x=>x.id===id),title=$('animeTitle').value.trim();
-  if(!title){toast('Please enter an anime title');return;}
-  const draft={...(old||{}),title,aliases:old?.aliases||[],catalogue:selectedCatalogueItem?{...selectedCatalogueItem,provider:'tmdb'}:(old?.catalogue||null)};
-  const duplicate=findAnimeDuplicate(draft,id);
-  if(duplicate){toast('Already in your collection: '+duplicate.title);return;}
-  const seasons=parseSeasons($('seasonData').value,$('animeEpisode').value,$('animeTotal').value);
-  const current=seasons.find(s=>s.number===Number(old?.currentSeason))||seasons[0];
-  const a={...(old||{}),id:id||'a'+Date.now(),title,status:$('animeStatus').value,priority:$('animePriority').value,episode:current.episode,total:current.total,seasons,currentSeason:current.number,poster:$('animePoster').value.trim()||(selectedCatalogueItem?.poster_path?'https://image.tmdb.org/t/p/w500'+selectedCatalogueItem.poster_path:'')||old?.poster||'',catalogue:selectedCatalogueItem?{...selectedCatalogueItem,provider:'tmdb'}:(old?.catalogue||null),note:$('animeNote').value.trim(),favourite:$('animeFavourite').checked};
-  if(id)anime=anime.map(x=>x.id===id?a:x);else anime.unshift(a);
-  try{persist();$('animeDialog').close();toast(id?'Anime updated':'Anime added');}
-  catch(error){if(id)anime=anime.map(x=>x.id===id?old:x);else anime=anime.filter(x=>x.id!==a.id);toast('Could not save: '+(error?.message||'Please try again'));}
+  try{
+    const id=$('animeId').value,old=anime.find(x=>x.id===id),title=$('animeTitle').value.trim();
+    if(!title){toast('Please enter an anime title');return;}
+    const draft={...(old||{}),title,aliases:old?.aliases||[],catalogue:selectedCatalogueItem?{...selectedCatalogueItem,provider:'tmdb'}:(old?.catalogue||null)};
+    const duplicate=findAnimeDuplicate(draft,id);
+    if(duplicate){toast('Already in your collection: '+duplicate.title);return;}
+    const seasons=parseSeasons($('seasonData').value,$('animeEpisode').value,$('animeTotal').value);
+    const current=seasons.find(s=>s.number===Number(old?.currentSeason))||seasons[0];
+    const a={...(old||{}),id:id||'a'+Date.now(),title,status:$('animeStatus').value,priority:$('animePriority').value,episode:current.episode,total:current.total,seasons,currentSeason:current.number,poster:$('animePoster').value.trim()||(selectedCatalogueItem?.poster_path?'https://image.tmdb.org/t/p/w500'+selectedCatalogueItem.poster_path:'')||old?.poster||'',catalogue:selectedCatalogueItem?{...selectedCatalogueItem,provider:'tmdb'}:(old?.catalogue||null),note:$('animeNote').value.trim(),favourite:$('animeFavourite').checked};
+    if(id)anime=anime.map(x=>x.id===id?a:x);else anime.unshift(a);
+    persist();
+    $('animeDialog').close();
+    toast(id?'Anime updated':'Anime added');
+  }catch(error){
+    console.error('Anime Hub save failed',error);
+    toast('Save failed: '+(error?.message||'check your connection and try again'));
+  }
 }
 $('animeForm').addEventListener('submit',saveAnime);
-$('saveAnimeBtn').addEventListener('click',saveAnime);
 $('deleteAnimeBtn').addEventListener('click',()=>{const id=$('animeId').value;if(confirm('Delete this anime from your collection?')){anime=anime.filter(a=>a.id!==id);$('animeDialog').close();persist();toast('Anime deleted');}});
 $('searchInput').addEventListener('input',render);$('statusFilter').addEventListener('change',render);$('exportBtn').addEventListener('click',exportData);$('shareBtn').addEventListener('click',()=>{exportData();toast('Backup exported. Cloud sync still needs setup.');});
 function exportData(){const blob=new Blob([JSON.stringify({app:'Anime Hub',version:2,workspace,anime},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=workspace==='test'?'anime-hub-test-collection.json':'anime-hub-collection.json';a.click();URL.revokeObjectURL(url);}

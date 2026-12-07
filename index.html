@@ -61,6 +61,12 @@
         <div class="owner-heading"><div><div class="eyebrow">PRIVATE ADMINISTRATION</div><h2>Owner dashboard</h2><p>Manage who can help develop Anime Hub. Only your Owner account can make these changes.</p></div><span class="owner-badge">✦ OWNER</span></div>
         <div class="owner-tools"><label for="developerSelect">Choose a registered user</label><div class="owner-action-row"><select id="developerSelect"><option value="">Loading registered users…</option></select><button type="button" class="primary-button" id="grantDeveloperBtn">Make Developer</button></div><p class="owner-hint">Only existing registered accounts can be appointed. Your Owner account cannot be changed here.</p></div>
         <div class="developer-list-wrap"><div class="developer-list-title"><h3>Current Developers</h3><button type="button" class="subtle-button" id="refreshRolesBtn">Refresh list</button></div><div id="developerList" class="developer-list"><p class="owner-muted">Loading permissions…</p></div></div>
+        <section class="user-management" aria-labelledby="userManagementTitle">
+          <div class="developer-list-title"><div><h3 id="userManagementTitle">User Management</h3><p class="owner-hint">Registered Anime Hub accounts and their access levels.</p></div><span class="owner-count" id="accountCount">0 ACCOUNTS</span></div>
+          <div class="user-directory-tools"><input id="userSearch" type="search" placeholder="Search by email or role…" aria-label="Search registered accounts"><button type="button" class="subtle-button" id="refreshUsersBtn">Refresh accounts</button></div>
+          <div class="user-directory" id="userDirectory"><p class="owner-muted">Loading account directory…</p></div>
+          <p class="owner-hint">Account creation and last sign-in times are provided by Supabase. The Owner account is protected from role changes.</p>
+        </section>
         <div class="owner-status" id="ownerStatus" role="status">Checking Owner permissions…</div>
       </section>
       <section class="welcome" id="welcome">

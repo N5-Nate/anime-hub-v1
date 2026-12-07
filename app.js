@@ -163,31 +163,110 @@ async function refreshOwnerDashboard() {
   panel.hidden = !ownerRoleActive;
   if (ownerRoleActive) await loadOwnerUsers();
 }
+function formatAccountDate(value) {
+  if (!value) return 'Never';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+}
+function renderUserDirectory() {
+  const directory = $('userDirectory');
+  if (!directory) return;
+  const query = ($('userSearch')?.value || '').trim().toLowerCase();
+  const filtered = ownerUsersCache.filter(u =>
+    String(u.email || '').toLowerCase().includes(query) ||
+    String(u.role || 'user').toLowerCase().includes(query)
+  );
+  $('accountCount').textContent = ownerUsersCache.length + (ownerUsersCache.length === 1 ? ' ACCOUNT' : ' ACCOUNTS');
+  directory.replaceChildren();
+  if (!filtered.length) {
+    const p = document.createElement('p');
+    p.className = 'owner-muted';
+    p.textContent = query ? 'No accounts match that search.' : 'No registered accounts found.';
+    directory.append(p);
+    return;
+  }
+  filtered.forEach(u => {
+    const row = document.createElement('article');
+    row.className = 'user-account-row';
+    const main = document.createElement('div');
+    main.className = 'user-account-main';
+    const email = document.createElement('div');
+    email.className = 'developer-email';
+    email.textContent = u.email || 'Email unavailable';
+    const role = document.createElement('span');
+    role.className = 'account-role role-' + (u.role || 'user');
+    role.textContent = (u.role || 'user').toUpperCase();
+    main.append(email, role);
+    const meta = document.createElement('div');
+    meta.className = 'user-account-meta';
+    const created = document.createElement('span');
+    created.textContent = 'Joined: ' + formatAccountDate(u.created_at);
+    const last = document.createElement('span');
+    last.textContent = 'Last sign-in: ' + formatAccountDate(u.last_sign_in_at);
+    meta.append(created, last);
+    row.append(main, meta);
+    directory.append(row);
+  });
+}
 async function loadOwnerUsers() {
   if (!ownerRoleActive) return;
   setOwnerStatus('Loading registered accounts and permissions…', '');
   const { data, error } = await cloud.rpc('anime_hub_owner_list_users');
-  if (error) { setOwnerStatus('Could not load users: ' + error.message + '. Check that the Owner dashboard SQL has been run.', 'error'); return; }
+  if (error) {
+    setOwnerStatus('Could not load users: ' + error.message + '. Run the updated User Management SQL.', 'error');
+    return;
+  }
   ownerUsersCache = Array.isArray(data) ? data : [];
   const select = $('developerSelect');
   const eligible = ownerUsersCache.filter(u => u.role === 'user');
   select.replaceChildren();
   if (!eligible.length) {
-    const option=document.createElement('option'); option.value=''; option.textContent='No ordinary users available'; select.append(option);
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = 'No ordinary users available';
+    select.append(option);
   } else {
-    const first=document.createElement('option'); first.value=''; first.textContent='Select a user…'; select.append(first);
-    eligible.forEach(u=>{const option=document.createElement('option');option.value=u.user_id;option.textContent=u.email;select.append(option);});
+    const first = document.createElement('option');
+    first.value = '';
+    first.textContent = 'Select a user…';
+    select.append(first);
+    eligible.forEach(u => {
+      const option = document.createElement('option');
+      option.value = u.user_id;
+      option.textContent = u.email;
+      select.append(option);
+    });
   }
-  const list=$('developerList');
-  const developers=ownerUsersCache.filter(u=>u.role==='developer');
+  const list = $('developerList');
+  const developers = ownerUsersCache.filter(u => u.role === 'developer');
   list.replaceChildren();
-  if (!developers.length) { const p=document.createElement('p');p.className='owner-muted';p.textContent='No Developers appointed yet.';list.append(p); }
-  developers.forEach(u=>{
-    const row=document.createElement('div');row.className='developer-row';
-    const info=document.createElement('div');const email=document.createElement('div');email.className='developer-email';email.textContent=u.email;const role=document.createElement('div');role.className='developer-role';role.textContent='DEVELOPER';info.append(email,role);
-    const button=document.createElement('button');button.type='button';button.className='subtle-button';button.textContent='Revoke';button.addEventListener('click',()=>revokeDeveloper(u.user_id,u.email));row.append(info,button);list.append(row);
+  if (!developers.length) {
+    const p = document.createElement('p');
+    p.className = 'owner-muted';
+    p.textContent = 'No Developers appointed yet.';
+    list.append(p);
+  }
+  developers.forEach(u => {
+    const row = document.createElement('div');
+    row.className = 'developer-row';
+    const info = document.createElement('div');
+    const email = document.createElement('div');
+    email.className = 'developer-email';
+    email.textContent = u.email;
+    const role = document.createElement('div');
+    role.className = 'developer-role';
+    role.textContent = 'DEVELOPER';
+    info.append(email, role);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'subtle-button';
+    button.textContent = 'Revoke';
+    button.addEventListener('click', () => revokeDeveloper(u.user_id, u.email));
+    row.append(info, button);
+    list.append(row);
   });
-  setOwnerStatus('Owner permissions verified · '+ownerUsersCache.length+' registered accounts found', 'ok');
+  renderUserDirectory();
+  setOwnerStatus('Owner permissions verified · ' + ownerUsersCache.length + ' registered accounts found', 'ok');
 }
 async function grantDeveloper() {
   const id=$('developerSelect').value;
@@ -208,6 +287,8 @@ async function revokeDeveloper(id,email) {
 }
 $('grantDeveloperBtn').addEventListener('click',grantDeveloper);
 $('refreshRolesBtn').addEventListener('click',loadOwnerUsers);
+$('refreshUsersBtn').addEventListener('click', loadOwnerUsers);
+$('userSearch').addEventListener('input', renderUserDirectory);
 
 async function handleAuthSession(session) {
   cloudUser = session?.user || null;

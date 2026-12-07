@@ -304,68 +304,93 @@ async function loadOwnerAnalytics() {
   if (!ownerRoleActive) return;
   const grid = $('ownerStatGrid');
   const feed = $('ownerGlobalActivity');
-  if (grid) grid.textContent = 'Loading statistics…';
-  if (feed) feed.textContent = 'Loading recent activity…';
-  const [statsResult, activityResult] = await Promise.all([
-    cloud.rpc('anime_hub_owner_statistics'),
-    cloud.rpc('anime_hub_owner_recent_activity', { p_limit: 50 })
+  if (grid) grid.textContent = 'Connecting to statistics service…';
+  if (feed) feed.textContent = 'Connecting to activity service…';
+
+  const withTimeout = (promise, label) => Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(label + ' timed out after 15 seconds')), 15000))
   ]);
-  if (statsResult.error) {
-    if (grid) grid.textContent = 'Could not load statistics: ' + statsResult.error.message;
-  } else if (grid) {
-    const stats = Array.isArray(statsResult.data) ? statsResult.data[0] : statsResult.data;
-    const cards = [
-      ['TOTAL ACCOUNTS', stats?.total_accounts],
-      ['ACTIVE ACCOUNTS', stats?.active_accounts],
-      ['SUSPENDED', stats?.suspended_accounts],
-      ['ACTIVE IN 7 DAYS', stats?.active_last_7_days],
-      ['OWNERS', stats?.owner_accounts],
-      ['DEVELOPERS', stats?.developer_accounts],
-      ['ORDINARY USERS', stats?.ordinary_users],
-      ['SIGN-INS · 7 DAYS', stats?.sign_ins_last_7_days],
-      ['ANIME CHANGES · 7 DAYS', stats?.anime_changes_last_7_days],
-      ['ANIME ENTRIES', stats?.total_anime_entries],
-      ['ACTIVITY EVENTS', stats?.total_activity_events]
-    ];
-    grid.replaceChildren();
-    cards.forEach(([label, value]) => {
-      const card = document.createElement('article');
-      card.className = 'owner-stat-card';
-      const small = document.createElement('small');
-      small.textContent = label;
-      const number = document.createElement('strong');
-      number.textContent = Number(value ?? 0).toLocaleString();
-      card.append(small, number);
-      grid.append(card);
-    });
-  }
-  if (activityResult.error) {
-    if (feed) feed.textContent = 'Could not load platform activity: ' + activityResult.error.message;
-  } else if (feed) {
-    feed.replaceChildren();
-    const events = activityResult.data || [];
-    if (!events.length) {
-      feed.textContent = 'No platform activity has been recorded yet.';
-    } else {
-      events.forEach(item => {
-        const row = document.createElement('article');
-        row.className = 'owner-global-event';
-        const heading = document.createElement('strong');
-        const eventLabels = { sign_in:'Signed in', anime_added:'Added anime', anime_updated:'Updated anime', anime_removed:'Removed anime' };
-        heading.textContent = (item.email || 'Unknown account') + ' · ' + (eventLabels[item.event_type] || item.event_type);
-        const time = document.createElement('time');
-        time.dateTime = item.created_at || '';
-        time.textContent = formatAccountDate(item.created_at);
-        row.append(heading, time);
-        const details = item.details && typeof item.details === 'object' ? item.details : {};
-        const description = details.title || details.anime_title || details.anime_id || details.description;
-        if (description) {
-          const extra = document.createElement('p');
-          extra.textContent = 'Anime: ' + String(description);
-          row.append(extra);
-        }
-        feed.append(row);
+
+  const statsRequest = withTimeout(
+    cloud.rpc('anime_hub_owner_statistics'),
+    'Statistics request'
+  ).then(result => ({ result }), error => ({ error }));
+
+  const activityRequest = withTimeout(
+    cloud.rpc('anime_hub_owner_recent_activity', { p_limit: 50 }),
+    'Platform activity request'
+  ).then(result => ({ result }), error => ({ error }));
+
+  const [statsOutcome, activityOutcome] = await Promise.all([statsRequest, activityRequest]);
+
+  if (statsOutcome.error) {
+    if (grid) grid.textContent = 'Statistics error: ' + statsOutcome.error.message;
+  } else {
+    const statsResult = statsOutcome.result;
+    if (statsResult.error) {
+      if (grid) grid.textContent = 'Statistics error: ' + statsResult.error.message;
+    } else if (grid) {
+      const stats = Array.isArray(statsResult.data) ? statsResult.data[0] : statsResult.data;
+      const cards = [
+        ['TOTAL ACCOUNTS', stats?.total_accounts],
+        ['ACTIVE ACCOUNTS', stats?.active_accounts],
+        ['SUSPENDED', stats?.suspended_accounts],
+        ['ACTIVE IN 7 DAYS', stats?.active_last_7_days],
+        ['OWNERS', stats?.owner_accounts],
+        ['DEVELOPERS', stats?.developer_accounts],
+        ['ORDINARY USERS', stats?.ordinary_users],
+        ['SIGN-INS · 7 DAYS', stats?.sign_ins_last_7_days],
+        ['ANIME CHANGES · 7 DAYS', stats?.anime_changes_last_7_days],
+        ['ANIME ENTRIES', stats?.total_anime_entries],
+        ['ACTIVITY EVENTS', stats?.total_activity_events]
+      ];
+      grid.replaceChildren();
+      cards.forEach(([label, value]) => {
+        const card = document.createElement('article');
+        card.className = 'owner-stat-card';
+        const small = document.createElement('small');
+        small.textContent = label;
+        const number = document.createElement('strong');
+        number.textContent = Number(value ?? 0).toLocaleString();
+        card.append(small, number);
+        grid.append(card);
       });
+    }
+  }
+
+  if (activityOutcome.error) {
+    if (feed) feed.textContent = 'Platform activity error: ' + activityOutcome.error.message;
+  } else {
+    const activityResult = activityOutcome.result;
+    if (activityResult.error) {
+      if (feed) feed.textContent = 'Platform activity error: ' + activityResult.error.message;
+    } else if (feed) {
+      feed.replaceChildren();
+      const events = activityResult.data || [];
+      if (!events.length) {
+        feed.textContent = 'No platform activity has been recorded yet.';
+      } else {
+        events.forEach(item => {
+          const row = document.createElement('article');
+          row.className = 'owner-global-event';
+          const heading = document.createElement('strong');
+          const eventLabels = { sign_in:'Signed in', anime_added:'Added anime', anime_updated:'Updated anime', anime_removed:'Removed anime' };
+          heading.textContent = (item.email || 'Unknown account') + ' · ' + (eventLabels[item.event_type] || item.event_type);
+          const time = document.createElement('time');
+          time.dateTime = item.created_at || '';
+          time.textContent = formatAccountDate(item.created_at);
+          row.append(heading, time);
+          const details = item.details && typeof item.details === 'object' ? item.details : {};
+          const description = details.title || details.anime_title || details.anime_id || details.description;
+          if (description) {
+            const extra = document.createElement('p');
+            extra.textContent = 'Anime: ' + String(description);
+            row.append(extra);
+          }
+          feed.append(row);
+        });
+      }
     }
   }
 }

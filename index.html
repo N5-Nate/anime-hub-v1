@@ -130,7 +130,7 @@
   </nav>
 
   <dialog id="animeDialog">
-    <form method="dialog" id="animeForm">
+    <form id="animeForm">
       <div class="modal-head"><div><div class="eyebrow">COLLECTION MANAGEMENT</div><h2 id="modalTitle">Add anime</h2></div><button type="button" class="close-button" data-close-anime aria-label="Close">×</button></div>
       <input type="hidden" id="animeId">
       <label>Anime title<input id="animeTitle" required maxlength="100" placeholder="e.g. Frieren: Beyond Journey's End"></label><div class="catalogue-search-tools"><button type="button" class="subtle-button" id="catalogueSearchBtn">⌕ Search anime catalogue</button><span id="catalogueSearchStatus" role="status">Search TMDB for matching anime artwork and details.</span></div><div class="catalogue-results" id="catalogueResults" aria-live="polite"></div>
@@ -139,11 +139,11 @@
       <label>Season progress <small style="color:#9b91aa">(one per line: S1: 4/12 · use ? if total unknown)</small><textarea id="seasonData" rows="4" placeholder="S1: 4/12&#10;S2: 0/?"></textarea></label><label>Poster image URL <input id="animePoster" type="url" placeholder="Choose artwork from catalogue or paste an image URL"></label>
       <label>Short note <textarea id="animeNote" rows="2" placeholder="Thoughts, season details, where to watch..."></textarea></label>
       <label class="check-label"><input type="checkbox" id="animeFavourite"> Mark as favourite</label>
-      <div class="modal-actions"><button type="button" class="subtle-button" id="deleteAnimeBtn" hidden>Delete</button><span></span><button type="button" class="subtle-button" data-close-anime>Cancel</button><button class="primary-button" id="saveAnimeBtn" type="submit">Save anime</button></div>
+      <div class="modal-actions"><button type="button" class="subtle-button" id="deleteAnimeBtn" hidden>Delete</button><span></span><button type="button" class="subtle-button" data-close-anime>Cancel</button><button class="primary-button" id="saveAnimeBtn" type="button">Save anime</button></div>
     </form>
   </dialog>
   <div class="toast" id="toast" role="status"></div>
   <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.dispatchEvent(new Event('animehub-supabase-ready'))" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';this.onload=function(){window.dispatchEvent(new Event('animehub-supabase-ready'))};"></script>
-  <script src="./app.js?v=anime-dialog-close-2"></script>
+  <script src="./app.js?v=anime-save-fix-1"></script>
 </body>
 </html>

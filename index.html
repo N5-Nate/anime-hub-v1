@@ -44,6 +44,16 @@
         </div>
       </header>
 
+      <section class="auth-panel" id="authPanel">
+        <div class="auth-copy"><div class="eyebrow">CLOUD COLLECTION</div><h2>Keep your anime in sync</h2><p id="authMessage">Sign in or create an account to access your collection on any device.</p></div>
+        <form id="authForm" class="auth-form">
+          <label>Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+          <label>Password<input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters"></label>
+          <div class="auth-buttons"><button type="button" class="primary-button" id="signInBtn">Sign in</button><button type="button" class="subtle-button" id="signUpBtn">Create account</button></div>
+        </form>
+        <div class="auth-signed-in" id="authSignedIn" hidden><span id="signedInEmail"></span><button type="button" class="subtle-button" id="signOutBtn">Sign out</button></div>
+        <div class="sync-status" id="syncStatus" role="status">Local collection · not signed in</div>
+      </section>
       <section class="welcome" id="welcome">
         <div class="welcome-copy">
           <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL ANIME DATABASE</div>
@@ -108,6 +118,7 @@
     </form>
   </dialog>
   <div class="toast" id="toast" role="status"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
 </body>
 </html>

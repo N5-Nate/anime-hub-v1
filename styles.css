@@ -15,3 +15,5 @@
 .auth-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}.auth-form label{display:block;color:#bcb3ca;font-size:9px}.auth-form input{display:block;width:100%;margin-top:5px;padding:9px;background:#110f19;border:1px solid #393147;border-radius:7px;color:#f4effb;font-size:10px}
 .auth-buttons{grid-column:1/-1;display:flex;gap:8px}.auth-buttons button{flex:1}.auth-signed-in{display:flex;align-items:center;justify-content:flex-end;gap:12px;font-size:10px;color:#cfc3df}.sync-status{grid-column:1/-1;font-size:9px;color:var(--muted);text-align:right}.sync-status[data-state="ok"]{color:var(--green)}.sync-status[data-state="error"]{color:#ff9caa}
 @media(max-width:700px){.auth-panel{grid-template-columns:1fr;gap:12px;padding:15px}.auth-form{grid-template-columns:1fr}.auth-buttons{grid-column:auto}.auth-signed-in{justify-content:space-between}.sync-status{text-align:left}}
+
+.auth-form[hidden]{display:none}

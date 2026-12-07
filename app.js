@@ -87,20 +87,22 @@ document.querySelectorAll('[data-close-anime]').forEach(button=>button.addEventL
 function saveAnime(e){
   if(e)e.preventDefault();
   try{
-    const id=$('animeId').value,title=$('animeTitle').value.trim(),old=anime.find(x=>x.id===id)||anime.find(x=>titleKey(x.title)===titleKey(title));
+    const id=$('animeId').value,title=$('animeTitle').value.trim();
     if(!title){toast('Please enter an anime title');return;}
+    let old=anime.find(x=>x.id===id)||anime.find(x=>titleKey(x.title)===titleKey(title));
     const draft={...(old||{}),title,aliases:old?.aliases||[],catalogue:selectedCatalogueItem?{...selectedCatalogueItem,provider:'tmdb'}:(old?.catalogue||null)};
     const duplicate=findAnimeDuplicate(draft,old?.id||id);
-    if(!old&&duplicate){toast('Already in your collection: '+duplicate.title);return;}
+    // If an older/imported record has a different ID, edit that record instead of treating it as a new anime.
+    if(!old&&duplicate)old=duplicate;
     let seasons=parseSeasons($('seasonData').value,$('animeEpisode').value,$('animeTotal').value);
     let current=seasons.find(s=>s.number===Number(old?.currentSeason))||seasons[0];
     let status=$('animeStatus').value;
     if(editorEpisodeGuide?.seasons?.length){const allEpisodes=editorEpisodeGuide.seasons.flatMap(s=>(s.episodes||[]).map(ep=>({season:Number(s.number),episode:Number(ep.number)})));seasons=editorEpisodeGuide.seasons.map(s=>({number:Number(s.number),episode:(s.episodes||[]).filter(ep=>editorWatchedEpisodes.has(s.number+':'+ep.number)).length,total:(s.episodes||[]).length}));const next=seasons.find(s=>s.episode<s.total)||seasons[seasons.length-1];current=next||seasons[0];if(allEpisodes.length&&editorWatchedEpisodes.size>=allEpisodes.length)status='completed';}
-    const a={...(old||{}),id:id||'a'+Date.now(),title,status,priority:$('animePriority').value,episode:current.episode,total:current.total,seasons,currentSeason:current.number,episodeGuide:editorEpisodeGuide||old?.episodeGuide||null,watchedEpisodes:editorEpisodeGuide?Array.from(editorWatchedEpisodes):(old?.watchedEpisodes||[]),poster:$('animePoster').value.trim()||(selectedCatalogueItem?.poster_path?'https://image.tmdb.org/t/p/w500'+selectedCatalogueItem.poster_path:'')||old?.poster||'',catalogue:selectedCatalogueItem?{...selectedCatalogueItem,provider:'tmdb'}:(old?.catalogue||null),note:$('animeNote').value.trim(),favourite:$('animeFavourite').checked};
-    if(id)anime=anime.map(x=>x.id===id?a:x);else anime.unshift(a);
+    const a={...(old||{}),id:old?.id||id||'a'+Date.now(),title,status,priority:$('animePriority').value,episode:current.episode,total:current.total,seasons,currentSeason:current.number,episodeGuide:editorEpisodeGuide||old?.episodeGuide||null,watchedEpisodes:editorEpisodeGuide?Array.from(editorWatchedEpisodes):(old?.watchedEpisodes||[]),poster:$('animePoster').value.trim()||(selectedCatalogueItem?.poster_path?'https://image.tmdb.org/t/p/w500'+selectedCatalogueItem.poster_path:'')||old?.poster||'',catalogue:selectedCatalogueItem?{...selectedCatalogueItem,provider:'tmdb'}:(old?.catalogue||null),note:$('animeNote').value.trim(),favourite:$('animeFavourite').checked};
+    if(old)anime=anime.map(x=>x.id===old.id?a:x);else anime.unshift(a);
     persist();
     $('animeDialog').close();
-    toast(id?'Anime updated':'Anime added');
+    toast(old?'Anime updated':'Anime added');
   }catch(error){
     console.error('Anime Hub save failed',error);
     toast('Save failed: '+(error?.message||'check your connection and try again'));

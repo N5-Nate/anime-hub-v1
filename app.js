@@ -140,11 +140,21 @@ function showProfileAvatar(url) {
 function updateSignedInProfile(data) {
   const username=$('signedInUsername');
   const avatar=$('signedInAvatar');
+  const sidebarUsername=$('sidebarProfileUsername');
+  const sidebarAvatar=$('sidebarProfileAvatar');
+  const fallback=$('sidebarAvatarFallback');
+  const accountName=data?.username ? '@'+data.username : 'Your account';
   if(username) username.textContent=data?.username ? '@'+data.username : 'Your profile';
   if(avatar){
     if(data?.avatar_url){avatar.src=data.avatar_url;avatar.hidden=false;}
     else{avatar.removeAttribute('src');avatar.hidden=true;}
   }
+  if(sidebarUsername) sidebarUsername.textContent=accountName;
+  if(sidebarAvatar){
+    if(data?.avatar_url){sidebarAvatar.src=data.avatar_url;sidebarAvatar.hidden=false;}
+    else{sidebarAvatar.removeAttribute('src');sidebarAvatar.hidden=true;}
+  }
+  if(fallback) fallback.hidden=!!data?.avatar_url;
 }
 async function loadMyProfile() {
   if(!cloudUser) return;

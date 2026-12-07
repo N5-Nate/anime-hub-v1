@@ -58,6 +58,7 @@ let anime=[],currentView='home',metadataBusy=false;
 let publicAnimeCollection=[];
 let detailEpisodeGuide=null;
 let detailSelectedSeason=1;
+let detailEpisodeReadOnly=true;
 let selectedCatalogueItem=null;
 let editorEpisodeGuide=null;
 let editorWatchedEpisodes=new Set();
@@ -86,6 +87,24 @@ function detailProgress(item){
   const total=Number(record.total??item?.total)||0;
   return {season,episode,total};
 }
+function detailWatchedSet(item,guide){
+  if(Array.isArray(item.watchedEpisodes))return new Set(item.watchedEpisodes);
+  const set=new Set();
+  for(const season of guide?.seasons||[]){
+    const saved=(item.seasons||[]).find(s=>Number(s.number)===Number(season.number));
+    const count=Number(saved?.episode)||0;
+    (season.episodes||[]).forEach(ep=>{if(Number(ep.number)<=count)set.add(Number(season.number)+':'+Number(ep.number));});
+  }
+  return set;
+}
+function renderDetailProgressSummary(item){
+  const grid=$('detailProgressGrid');
+  if(!grid)return;
+  const guide=detailEpisodeGuide,all=(guide?.seasons||[]).flatMap(s=>(s.episodes||[]).map(ep=>({season:Number(s.number),episode:Number(ep.number)})));
+  const watched=detailWatchedSet(item,guide),done=watched.size,next=all.find(ep=>!watched.has(ep.season+':'+ep.episode));
+  const pos=item.status==='completed'?'Completed':next?'Season '+next.season+' · Episode '+next.episode:'Not started';
+  grid.innerHTML='<div><small>STATUS</small><strong>'+esc(statusName(item.status))+'</strong></div><div><small>CURRENT POSITION</small><strong>'+esc(pos)+'</strong></div><div><small>WATCHED</small><strong>'+(all.length?done+' / '+all.length+' episodes':(detailProgress(item).episode+' episodes'))+'</strong></div>';
+}
 function renderDetailEpisodeList(){
   const select=$('detailSeasonSelect'),list=$('detailEpisodeList'),status=$('detailEpisodeStatus');
   const seasons=detailEpisodeGuide?.seasons||[];
@@ -93,20 +112,40 @@ function renderDetailEpisodeList(){
   select.innerHTML=seasons.map(s=>'<option value="'+Number(s.number)+'" '+(Number(s.number)===Number(detailSelectedSeason)?'selected':'')+'>'+esc(s.name||('Season '+s.number))+'</option>').join('');
   const chosen=seasons.find(s=>Number(s.number)===Number(detailSelectedSeason))||seasons[0];
   detailSelectedSeason=Number(chosen.number);
-  const item=window.__animeHubDetailItem||{};
-  const progress=detailProgress(item);
-  const watched=Array.isArray(item.watchedEpisodes)?item.watchedEpisodes:[];
-  const episodes=chosen.episodes||[];
-  const total=seasons.reduce((n,s)=>n+(s.episodes||[]).length,0);
-  const done=watched.length||seasons.reduce((n,s)=>n+Math.min(Number(s.number)===progress.season?progress.episode:((item.seasons||[]).find(x=>Number(x.number)===Number(s.number))?.episode||0),(s.episodes||[]).length),0);
-  status.textContent=done+' of '+total+' episodes watched'+(total?' · '+Math.round(done/total*100)+'% complete':'');
+  const item=window.__animeHubDetailItem||{},watched=detailWatchedSet(item,detailEpisodeGuide);
+  const all=seasons.flatMap(s=>(s.episodes||[]).map(ep=>({season:Number(s.number),episode:Number(ep.number)})));
+  const next=all.find(ep=>!watched.has(ep.season+':'+ep.episode));
+  const episodes=chosen.episodes||[],total=all.length,done=watched.size;
+  status.textContent=done+' of '+total+' episodes watched'+(total?' · '+Math.round(done/total*100)+'% complete':'')+(next?' · Next: S'+next.season+' E'+next.episode:'');
   list.innerHTML=episodes.length?episodes.map(ep=>{
-    const key=chosen.number+':'+ep.number;
-    const isWatched=watched.length?watched.includes(key):(Number(chosen.number)<progress.season||(Number(chosen.number)===progress.season&&Number(ep.number)<=progress.episode));
-    const isCurrent=!isWatched&&Number(chosen.number)===progress.season&&Number(ep.number)===progress.episode+1&&item.status==='watching';
-    return '<article class="detail-episode '+(isWatched?'is-watched':'')+(isCurrent?' is-current':'')+'"><span class="detail-episode-mark">'+(isWatched?'✓':isCurrent?'▶':'○')+'</span><div class="detail-episode-copy"><strong>Episode '+Number(ep.number)+': '+esc(ep.name||('Episode '+ep.number))+'</strong>'+(ep.air_date?'<small>'+esc(ep.air_date)+'</small>':'')+(ep.overview?'<p>'+esc(ep.overview)+'</p>':'')+'</div><span class="detail-episode-state">'+(isWatched?'Watched':isCurrent?'Next episode':'Not watched')+'</span></article>';
+    const key=chosen.number+':'+ep.number,isWatched=watched.has(key),isCurrent=!!next&&next.season===Number(chosen.number)&&next.episode===Number(ep.number);
+    const content='<span class="detail-episode-mark">'+(isWatched?'✓':isCurrent?'▶':'○')+'</span><span class="detail-episode-copy"><strong>Episode '+Number(ep.number)+': '+esc(ep.name||('Episode '+ep.number))+'</strong>'+(ep.air_date?'<small>'+esc(ep.air_date)+'</small>':'')+(ep.overview?'<p>'+esc(ep.overview)+'</p>':'')+'</span><span class="detail-episode-state">'+(isWatched?'Watched':isCurrent?'Current episode':'Mark watched')+'</span>';
+    return detailEpisodeReadOnly?'<article class="detail-episode '+(isWatched?'is-watched':'')+(isCurrent?' is-current':'')+'">'+content+'</article>':'<button type="button" class="detail-episode detail-episode-button '+(isWatched?'is-watched':'')+(isCurrent?' is-current':'')+'" data-detail-toggle-episode="'+key+'" aria-pressed="'+isWatched+'">'+content+'</button>';
   }).join(''):'<p class="detail-empty">No episodes are listed for this season.</p>';
+  renderDetailProgressSummary(item);
 }
+function toggleDetailEpisode(key){
+  if(detailEpisodeReadOnly||!detailEpisodeGuide?.seasons?.length)return;
+  const source=window.__animeHubDetailItem||{},target=anime.find(a=>String(a.id)===String(source.id));
+  if(!target){toast('This anime is not in your editable collection');return;}
+  const watched=detailWatchedSet(target,detailEpisodeGuide);
+  if(watched.has(key))watched.delete(key);else watched.add(key);
+  const all=(detailEpisodeGuide.seasons||[]).flatMap(s=>(s.episodes||[]).map(ep=>({season:Number(s.number),episode:Number(ep.number)})));
+  const next=all.find(ep=>!watched.has(ep.season+':'+ep.episode));
+  const seasons=detailEpisodeGuide.seasons.map(s=>{
+    const eps=(s.episodes||[]).map(ep=>Number(ep.number));
+    let contiguous=0;
+    for(const number of eps){if(watched.has(Number(s.number)+':'+number))contiguous++;else break;}
+    return {number:Number(s.number),episode:contiguous,total:eps.length};
+  });
+  const current=next?seasons.find(s=>s.number===next.season):seasons[seasons.length-1];
+  Object.assign(target,{episodeGuide:detailEpisodeGuide,watchedEpisodes:Array.from(watched),seasons,currentSeason:current?.number||1,episode:current?.episode||0,total:current?.total||0,status:!next&&all.length?'completed':(watched.size?'watching':target.status==='completed'?'watching':target.status)});
+  window.__animeHubDetailItem=target;
+  persist();
+  renderDetailEpisodeList();
+  toast(!next&&all.length?'All episodes watched · marked completed':watched.has(key)?'Episode marked watched':'Episode marked unwatched');
+}
+
 async function openAnimeDetails(item,options={}){
   if(!item)return;
   if(!item.catalogue?.providerId&&cloudClient){
@@ -126,7 +165,9 @@ async function openAnimeDetails(item,options={}){
     }catch(error){console.warn('Automatic anime detail lookup failed:',error);}
   }
   window.__animeHubDetailItem=item;
+  detailEpisodeReadOnly=!!options.readOnly;
   detailEpisodeGuide=item.episodeGuide||null;
+  detailSelectedSeason=Number(item.currentSeason)||Number(item.seasons?.[0]?.number)||1;
   const catalogue=item.catalogue||{};
   const title=esc(item.title||catalogue.title||'Anime details');
   const poster=/^https?:\/\//i.test(item.poster||'')?item.poster:(catalogue.poster_path?'https://image.tmdb.org/t/p/w500'+catalogue.poster_path:'');
@@ -144,7 +185,7 @@ async function openAnimeDetails(item,options={}){
     '</div>'+
     '<section class="anime-detail-section"><h3>About this anime</h3><p id="animeDetailSynopsis">'+esc(catalogue.overview||'A synopsis has not been added to this entry yet.')+'</p></section>'+
     '<section class="anime-detail-section" id="animeTrailerSection"><h3>Trailer</h3><div id="animeTrailerContent" class="anime-trailer-content"><p class="detail-empty">Checking for an official trailer…</p></div></section>'+
-    '<section class="anime-detail-section"><h3>'+ (options.owner?esc(options.owner)+'’s progress':'Your progress')+'</h3><div class="detail-progress-grid"><div><small>STATUS</small><strong>'+esc(statusName(item.status))+'</strong></div><div><small>CURRENT POSITION</small><strong>'+(item.status==='completed'?'Completed':item.status==='watchlist'||progress.episode===0?'Season '+progress.season+' · Not started':'Season '+progress.season+' · Episode '+progress.episode)+'</strong></div><div><small>WATCHED</small><strong>'+(guideTotal?(watchedCount||progress.episode)+' / '+guideTotal+' episodes':(progress.episode+(progress.total?' / '+progress.total:''))+' episodes')+'</strong></div></div>'+(item.note&&!options.readOnly?'<p class="detail-personal-note"><b>Personal note:</b> '+esc(item.note)+'</p>':'')+'</section>'+
+    '<section class="anime-detail-section"><h3>'+ (options.owner?esc(options.owner)+'’s progress':'Your progress')+'</h3><div class="detail-progress-grid" id="detailProgressGrid"><div><small>STATUS</small><strong>'+esc(statusName(item.status))+'</strong></div><div><small>CURRENT POSITION</small><strong>'+(item.status==='completed'?'Completed':item.status==='watchlist'||progress.episode===0?'Season '+progress.season+' · Not started':'Season '+progress.season+' · Episode '+progress.episode)+'</strong></div><div><small>WATCHED</small><strong>'+(guideTotal?(watchedCount||progress.episode)+' / '+guideTotal+' episodes':(progress.episode+(progress.total?' / '+progress.total:''))+' episodes')+'</strong></div></div>'+(item.note&&!options.readOnly?'<p class="detail-personal-note"><b>Personal note:</b> '+esc(item.note)+'</p>':'')+'</section>'+
     '<section class="anime-detail-section"><div class="detail-section-heading"><div><h3>Seasons & episodes</h3><p id="detailEpisodeStatus">Loading episode guide…</p></div><select id="detailSeasonSelect" aria-label="Choose season"></select></div><div id="detailEpisodeList" class="detail-episode-list"><p class="detail-empty">Preparing episode guide…</p></div></section>'+
     '<div class="anime-detail-actions">'+(options.readOnly?'':'<button type="button" class="primary-button" id="detailEditButton">Edit my entry</button>')+'<button type="button" class="subtle-button" id="closeAnimeDetails">Close</button></div>';
   $('animeDetailsDialog').showModal();
@@ -189,6 +230,7 @@ async function openAnimeDetails(item,options={}){
   renderDetailEpisodeList();
 }
 $('detailSeasonSelect')?.addEventListener('change',e=>{detailSelectedSeason=Number(e.target.value)||1;renderDetailEpisodeList();});
+$('detailEpisodeList')?.addEventListener('click',e=>{const button=e.target.closest('[data-detail-toggle-episode]');if(!button)return;e.preventDefault();toggleDetailEpisode(button.getAttribute('data-detail-toggle-episode'));});
 
 function card(a){const s=activeSeason(a),guide=a.episodeGuide,watched=Array.isArray(a.watchedEpisodes)?a.watchedEpisodes:[],allEpisodes=guide?.seasons?.flatMap(x=>x.episodes||[])||[],total=allEpisodes.length,done=watched.length,pct=total?Math.min(100,Math.round(done/total*100)):(s.total?Math.min(100,Math.round(s.episode/s.total*100)):0);const progressLabel=total?done+' / '+total+' eps':('S'+s.number+' · EP '+s.episode+(s.total?' / '+s.total:''));const poster=a.poster?'<img loading="lazy" src="'+esc(a.poster)+'" alt="'+esc(a.title)+' poster" onerror="this.style.display=\'none\'">':'<div class="poster-placeholder">'+esc(a.title.slice(0,2).toUpperCase())+'</div>';return '<article class="anime-card anime-card-clickable" data-details="'+esc(a.id)+'" tabindex="0" role="button" aria-label="View details for '+esc(a.title)+'"><div class="poster">'+poster+'<span class="status-tag">'+statusName(a.status)+'</span>'+(a.favourite?'<span class="favourite">♥</span>':'')+'</div><div class="card-info"><h3 title="'+esc(a.title)+'">'+esc(a.title)+'</h3><div class="card-meta"><span>'+(a.status==='watchlist'?(a.priority||'Unranked'):a.status==='interested'?'Interested':progressLabel)+'</span><span>'+(total||s.total?pct+'%':'')+'</span></div>'+(a.status!=='watchlist'&&a.status!=='interested'?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="card-actions"><button class="mini-button" data-edit="'+a.id+'">Edit</button>'+(a.status==='watching'?'<button class="mini-button" data-ep="'+a.id+'">+ Episode</button>':'')+'</div></div></article>';}
 function grid(id,items){$(id).innerHTML=items.length?items.map(card).join(''):'<div class="muted-empty">Nothing here yet.</div>';}

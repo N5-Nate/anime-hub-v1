@@ -78,6 +78,8 @@ Deno.serve(async (req: Request) => {
         release_date: item.release_date ?? item.first_air_date ?? "",
         genre_ids: Array.isArray(item.genre_ids) ? item.genre_ids : [],
         vote_average: typeof item.vote_average === "number" ? item.vote_average : null,
+        original_language: item.original_language ?? "",
+        origin_country: Array.isArray(item.origin_country) ? item.origin_country : [],
       }));
 
     return jsonResponse({

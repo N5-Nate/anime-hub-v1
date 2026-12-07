@@ -17,3 +17,7 @@
 @media(max-width:700px){.auth-panel{grid-template-columns:1fr;gap:12px;padding:15px}.auth-form{grid-template-columns:1fr}.auth-buttons{grid-column:auto}.auth-signed-in{justify-content:space-between}.sync-status{text-align:left}}
 
 .auth-form[hidden]{display:none}
+
+
+/* Isolated developer test workspace */
+.workspace-banner{margin-top:14px;padding:12px 15px;border:1px solid #9b713c;background:#332719;border-radius:9px;color:#ffe0a6;display:flex;gap:10px;align-items:center;font-size:10px;line-height:1.5}.workspace-banner[hidden]{display:none}.workspace-banner strong{white-space:nowrap;letter-spacing:.7px}.workspace-banner span{color:#e4cda9}@media(max-width:700px){.top-actions{gap:5px}#workspaceBtn{font-size:9px;padding:8px 9px;white-space:nowrap}.workspace-banner{display:block}.workspace-banner strong{display:block;margin-bottom:4px}}

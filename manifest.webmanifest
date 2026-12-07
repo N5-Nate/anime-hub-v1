@@ -1,0 +1,16 @@
+{
+  "name": "Anime Hub",
+  "short_name": "Anime Hub",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#100e18",
+  "theme_color": "#100e18",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

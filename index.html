@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100e18">
+  <meta name="description" content="Anime Hub — your anime, your universe.">
+  <title>Anime Hub</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Anime Hub home">
+        <span class="brand-mark">A<span>H</span></span>
+        <span><b>ANIME</b><small>HUB</small></span>
+      </a>
+      <div class="side-label">LIBRARY</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="home"><span>⌂</span> Overview</button>
+        <button class="nav-item" data-view="watching"><span>◷</span> Currently Watching</button>
+        <button class="nav-item" data-view="watchlist"><span>＋</span> Watchlist</button>
+        <button class="nav-item" data-view="completed"><span>✓</span> Completed</button>
+        <button class="nav-item" data-view="favourites"><span>♡</span> Favourites</button>
+        <button class="nav-item" data-view="all"><span>▦</span> All Anime</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="profile-chip"><div class="avatar">N</div><div><b>My Anime Hub</b><small>Personal collection</small></div></div>
+        <button class="text-button" id="exportBtn">⇩ Export collection</button>
+        <label class="text-button import-label">⇧ Import collection<input type="file" id="importInput" accept="application/json"></label>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-brand" data-view="home"><span class="brand-mark">A<span>H</span></span> ANIME HUB</button>
+        <div class="breadcrumb">MY COLLECTION <span>/</span> <b id="pageCrumb">OVERVIEW</b></div>
+        <div class="top-actions">
+          <span class="private-pill"><i></i> PRIVATE MODE</span>
+          <button class="icon-button" id="shareBtn" title="Share collection" aria-label="Share collection">↗</button>
+          <button class="primary-button" id="addTopBtn">＋ <span>Add anime</span></button>
+        </div>
+      </header>
+
+      <section class="welcome" id="welcome">
+        <div class="welcome-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL ANIME DATABASE</div>
+          <h1>Your anime.<br><em>Your universe.</em></h1>
+          <p>Keep track of every story, every episode and every world you discover.</p>
+          <button class="primary-button large" id="exploreBtn">Explore my library <span>→</span></button>
+        </div>
+        <div class="welcome-art" aria-hidden="true">
+          <div class="orb orb-one"></div><div class="orb orb-two"></div>
+          <div class="art-ring"></div><div class="art-kanji">アニメ</div>
+          <div class="art-caption">A WORLD<br>OF STORIES</div>
+          <div class="art-star">✦</div>
+        </div>
+        <div class="welcome-bottom"><span>01 — YOUR COLLECTION</span><span>BUILT FOR THE LOVE OF ANIME</span></div>
+      </section>
+
+      <section class="stats-grid" aria-label="Collection statistics">
+        <article class="stat-card"><span class="stat-icon purple">▦</span><div><small>TOTAL TITLES</small><strong id="statTotal">0</strong></div><span class="stat-foot">IN YOUR LIBRARY</span></article>
+        <article class="stat-card"><span class="stat-icon blue">◷</span><div><small>WATCHING</small><strong id="statWatching">0</strong></div><span class="stat-foot">CURRENTLY FOLLOWING</span></article>
+        <article class="stat-card"><span class="stat-icon green">✓</span><div><small>COMPLETED</small><strong id="statCompleted">0</strong></div><span class="stat-foot">STORIES FINISHED</span></article>
+        <article class="stat-card"><span class="stat-icon pink">♡</span><div><small>FAVOURITES</small><strong id="statFavourites">0</strong></div><span class="stat-foot">PERSONAL HIGHLIGHTS</span></article>
+      </section>
+
+      <section class="content-section" id="continueSection">
+        <div class="section-heading"><div><div class="eyebrow">PICK UP WHERE YOU LEFT OFF</div><h2>Continue watching <span>↗</span></h2></div><button class="subtle-button" data-view="watching">View all →</button></div>
+        <div class="anime-grid" id="continueGrid"></div>
+      </section>
+
+      <section class="content-section">
+        <div class="section-heading"><div><div class="eyebrow">THE NEXT CHAPTER</div><h2>On your watchlist</h2></div><button class="subtle-button" data-view="watchlist">View all →</button></div>
+        <div class="anime-grid" id="watchlistGrid"></div>
+      </section>
+
+      <section class="content-section library-section" id="librarySection">
+        <div class="section-heading"><div><div class="eyebrow">EVERY STORY IN ONE PLACE</div><h2 id="libraryTitle">Your library</h2></div><div class="library-tools"><input id="searchInput" type="search" placeholder="Search anime..."><select id="statusFilter" aria-label="Filter by status"><option value="all">All statuses</option><option value="watching">Watching</option><option value="watchlist">Watchlist</option><option value="completed">Completed</option></select></div></div>
+        <div class="anime-grid" id="allGrid"></div>
+        <div class="empty-state" id="emptyState" hidden><div>✦</div><h3>Your next favourite starts here.</h3><p>Add an anime to begin building your collection.</p><button class="primary-button" id="emptyAddBtn">＋ Add your first anime</button></div>
+      </section>
+      <footer>ANIME HUB <span>—</span> YOUR ANIME, YOUR UNIVERSE <span class="footer-right">PERSONAL COLLECTION · V1.0</span></footer>
+    </main>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button class="active" data-view="home"><span>⌂</span><small>Home</small></button>
+    <button data-view="watching"><span>◷</span><small>Watching</small></button>
+    <button data-view="watchlist"><span>＋</span><small>Watchlist</small></button>
+    <button data-view="completed"><span>✓</span><small>Completed</small></button>
+    <button data-view="all"><span>▦</span><small>Library</small></button>
+  </nav>
+
+  <dialog id="animeDialog">
+    <form method="dialog" id="animeForm">
+      <div class="modal-head"><div><div class="eyebrow">COLLECTION MANAGEMENT</div><h2 id="modalTitle">Add anime</h2></div><button class="close-button" value="cancel" aria-label="Close">×</button></div>
+      <input type="hidden" id="animeId">
+      <label>Anime title<input id="animeTitle" required maxlength="100" placeholder="e.g. Frieren: Beyond Journey's End"></label>
+      <div class="form-row"><label>Status<select id="animeStatus"><option value="watching">Currently watching</option><option value="watchlist">Plan to watch</option><option value="completed">Completed</option><option value="paused">On hold</option><option value="dropped">Dropped</option></select></label><label>Priority<select id="animePriority"><option value="">Unranked</option><option>Must Watch</option><option>Definitely Watch</option><option>Maybe Later</option></select></label></div>
+      <div class="form-row"><label>Current episode<input id="animeEpisode" type="number" min="0" value="0"></label><label>Total episodes<input id="animeTotal" type="number" min="0" placeholder="Unknown"></label></div>
+      <label>Poster image URL <input id="animePoster" type="url" placeholder="https://..."></label>
+      <label>Short note <textarea id="animeNote" rows="2" placeholder="Thoughts, season details, where to watch..."></textarea></label>
+      <label class="check-label"><input type="checkbox" id="animeFavourite"> Mark as favourite</label>
+      <div class="modal-actions"><button type="button" class="subtle-button" id="deleteAnimeBtn" hidden>Delete</button><span></span><button class="subtle-button" value="cancel">Cancel</button><button class="primary-button" id="saveAnimeBtn" value="default">Save anime</button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

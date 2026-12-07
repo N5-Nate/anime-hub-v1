@@ -89,3 +89,24 @@
 
 /* Season and episode tracker */
 .episode-tracker{margin:16px 0;padding:14px;background:#14111e;border:1px solid #40354f;border-radius:10px}.episode-tracker-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.episode-tracker-head h3{margin:0;color:#f2ebfb;font:700 13px Manrope}.episode-tracker-head p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.4}.episode-tracker-status{margin:12px 0;color:#bba8d8;font-size:10px}.episode-season-label{display:block!important;margin:10px 0!important}.episode-season-label select{display:block;width:100%;margin-top:5px;padding:9px;background:#110f19;border:1px solid #393147;border-radius:7px;color:#f4effb}.episode-tracker-list{display:grid;gap:6px;max-height:330px;overflow:auto}.episode-row{display:flex;align-items:center;gap:9px;width:100%;padding:9px;background:#1d1928;border:1px solid #393147;border-radius:7px;color:#eee8f5;text-align:left}.episode-row.watched{border-color:#477e68;background:#17271f}.episode-check{width:22px;height:22px;display:grid;place-items:center;flex:none;border-radius:50%;background:#30283d;color:#c9b5e6;font-size:13px}.episode-row.watched .episode-check{background:#286344;color:white}.episode-copy{display:grid;gap:3px;min-width:0;flex:1}.episode-copy strong{font-size:10px;line-height:1.35}.episode-copy small{font-size:9px;color:var(--muted)}.episode-state{font-size:9px;color:#a99ab9;white-space:nowrap}.episode-row.watched .episode-state{color:#9bd6b4}.episode-empty{font-size:10px;color:var(--muted)}.manual-progress{margin:12px 0;color:#bcb3ca;font-size:10px}.manual-progress summary{cursor:pointer;color:#bca6da}.manual-progress .form-row{margin-top:8px}@media(max-width:520px){.episode-tracker-head{align-items:flex-start;flex-direction:column}.episode-tracker-head button{width:100%}.episode-state{font-size:8px}}
+
+/* User profile editor */
+.profile-editor{margin:14px 0;padding:18px;background:var(--panel,#191522);border:1px solid #49375e;border-radius:12px}
+.profile-editor[hidden]{display:none}
+.profile-editor-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.profile-editor-heading h3{margin:5px 0;color:#f1eafa;font:700 18px Manrope}
+.profile-editor-heading p{margin:0;color:var(--muted);font-size:11px}
+.profile-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.profile-form>label{display:grid;gap:6px;color:#e9e1f2;font-size:11px}
+.profile-form>label span{color:var(--muted);font-size:9px}
+.profile-form input:not([type=checkbox]),.profile-form textarea{width:100%;box-sizing:border-box;background:#110f19;border:1px solid #393147;border-radius:7px;color:#f4effb;padding:10px;font:inherit}
+.profile-form textarea{resize:vertical}
+.profile-privacy{grid-column:1/-1;display:grid;gap:10px;padding:12px;background:#14111e;border:1px solid var(--line);border-radius:8px}
+.profile-toggle{display:flex;align-items:center;gap:9px;color:#eee8f5;font-size:11px}
+.profile-privacy p{margin:0;color:var(--muted);font-size:9px;line-height:1.5}
+.profile-form-actions{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#profileStatus{color:#bba8d8;font-size:10px}
+.profile-share{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.profile-share[hidden]{display:none}
+#profileShareUrl{color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+@media(max-width:600px){.profile-form{grid-template-columns:1fr}.profile-editor-heading{align-items:flex-start}.profile-form-actions>*{width:100%}.auth-signed-in{flex-wrap:wrap}}

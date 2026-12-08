@@ -494,6 +494,11 @@ function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show')
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;if(e.target.closest('button,a,input,select,textarea'))return;const card=e.target.closest('[data-details],[data-public-details]');if(!card)return;e.preventDefault();if(card.hasAttribute('data-public-details'))openAnimeDetails(publicAnimeCollection[Number(card.dataset.publicDetails)],{readOnly:true,owner:'This member'});else openAnimeDetails(anime.find(a=>String(a.id)===card.dataset.details),{readOnly:false});});
 document.addEventListener('click',e=>{const v=e.target.closest('[data-view]');if(v)view(v.dataset.view);const edit=e.target.closest('[data-edit]');if(edit){openForm(anime.find(a=>a.id===edit.dataset.edit));return;}const publicDetails=e.target.closest('[data-public-details]');if(publicDetails){openAnimeDetails(publicAnimeCollection[Number(publicDetails.dataset.publicDetails)],{readOnly:true,owner:'This member'});return;}const details=e.target.closest('[data-details]');if(details&&!e.target.closest('button')){openAnimeDetails(anime.find(a=>String(a.id)===details.dataset.details),{readOnly:false});return;}const ep=e.target.closest('[data-ep]');if(ep){const a=anime.find(x=>x.id===ep.dataset.ep);if(Array.isArray(a.watchedEpisodes)&&a.episodeGuide?.seasons?.length){const next=a.episodeGuide.seasons.flatMap(s=>(s.episodes||[]).map(item=>({season:Number(s.number),episode:Number(item.number)}))).find(item=>!a.watchedEpisodes.includes(item.season+':'+item.episode));if(next){a.watchedEpisodes.push(next.season+':'+next.episode);a.seasons=a.episodeGuide.seasons.map(s=>({number:Number(s.number),episode:(s.episodes||[]).filter(item=>a.watchedEpisodes.includes(s.number+':'+item.number)).length,total:(s.episodes||[]).length}));const current=a.seasons.find(s=>s.number===next.season);a.currentSeason=current.number;a.episode=current.episode;a.total=current.total;const all=a.episodeGuide.seasons.flatMap(s=>s.episodes||[]).length;if(a.watchedEpisodes.length>=all){a.status='completed';toast('Completed — well done!');}else toast('Episode marked watched');}else toast('All available episodes are already watched');}else{const s=activeSeason(a);s.episode++;if(s.total&&s.episode>=s.total){s.episode=s.total;const next=a.seasons.find(x=>x.number===s.number+1);if(next){a.currentSeason=next.number;toast('Season complete — moved to next season');}else{a.status='completed';toast('Completed — well done!');}}a.episode=activeSeason(a).episode;a.total=activeSeason(a).total;}persist();}});
 ['addTopBtn','emptyAddBtn'].forEach(id=>$(id).addEventListener('click',()=>openForm()));$('emptyDiscoverBtn').addEventListener('click',()=>view('discover'));$('exploreBtn').addEventListener('click',()=>view(activeCloudUser?'all':'discover'));
+document.querySelectorAll('[data-landing-action]').forEach(button=>button.addEventListener('click',()=>{
+  const action=button.dataset.landingAction;
+  if(action==='explore'){publicLandingVisible=false;view('discover');}
+  else openLandingAuth(action);
+}));
 document.querySelectorAll('[data-close-anime]').forEach(button=>button.addEventListener('click',()=>{$('animeDialog').close();}));
 function saveAnime(e){
   if(e)e.preventDefault();
@@ -1904,11 +1909,7 @@ async function authenticate(mode) {
   }
 }
 $('workspaceBtn').addEventListener('click', switchWorkspace);
-document.querySelectorAll('[data-landing-action]').forEach(button=>button.addEventListener('click',()=>{
-  const action=button.dataset.landingAction;
-  if(action==='explore'){publicLandingVisible=false;view('discover');}
-  else openLandingAuth(action);
-}));
+
 $('guestSignInBtn').addEventListener('click', () => { $('authPanel').hidden=false; $('guestSignInBtn').hidden=true; $('authPanel').scrollIntoView({behavior:'smooth',block:'center'}); $('authEmail').focus({preventScroll:true}); });
 $('signInBtn').addEventListener('click', () => authenticate('signin'));
 $('signUpBtn').addEventListener('click', () => authenticate('signup'));

@@ -63,7 +63,7 @@ const starter = [
 ['Oshi no Ko','watching'],['My Teen Romantic Comedy SNAFU','interested']
 ].map(([title,status,priority=''])=>({id:'seed-'+slug(title),title,status,priority,episode:title==='Oshi no Ko'?2:0,total:0,seasons:[{number:1,episode:title==='Oshi no Ko'?2:0,total:0}],currentSeason:1,poster:'',note:'',favourite:['Alya Sometimes Hides Her Feelings in Russian','The Fragrant Flower Blooms with Dignity','The Angel Next Door Spoils Me Rotten'].includes(title),anilistId:null}));
 const requestedHomeView=new URLSearchParams(location.search).get('view');
-let anime=[],currentView=['home','watching','watchlist','completed','all','discover'].includes(requestedHomeView)?requestedHomeView:'home',metadataBusy=false;
+let anime=[],currentView=['home','watching','watchlist','completed','all','discover'].includes(requestedHomeView)?requestedHomeView:'discover',metadataBusy=false;
 let discoverPage=1,discoverLoading=false,discoverHasMore=true,discoverItems=[],discoverRequestToken=0;
 let publicAnimeCollection=[];
 let detailEpisodeGuide=null;
@@ -443,7 +443,7 @@ function discoverCatalogueItem(item){
 function promptGuestSignIn(message='Sign in or create a free account to save anime and track your progress.'){
   setAuthMessage(message);
   const panel=$('authPanel');
-  if(panel){panel.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('authEmail')?.focus({preventScroll:true}),350);}
+  if(panel){panel.hidden=false;if($('guestSignInBtn'))$('guestSignInBtn').hidden=true;panel.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('authEmail')?.focus({preventScroll:true}),350);}
 }
 function renderDiscover(){
   const grid=$('discoverGrid');grid.replaceChildren();
@@ -491,6 +491,15 @@ $('importInput').addEventListener('change',async e=>{const f=e.target.files[0];i
 // Legacy AniList artwork requests are disabled. New catalogue providers will be connected through the Anime Hub search system.
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});render();
 
+
+// Keep the mobile navigation active on both the main app and public profiles.
+document.addEventListener('click', event => {
+  const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+  const link = target?.closest('.mobile-nav a[href]');
+  if (!link) return;
+  event.preventDefault();
+  window.location.assign(link.href);
+}, true);
 
 // Supabase cloud accounts and collection sync
 async function startCloud() {
@@ -1574,6 +1583,8 @@ async function handleAuthSession(session) {
   cloudUser = session?.user || null;
   activeCloudUser = cloudUser;
   const signedIn = !!cloudUser;
+  $('authPanel').hidden = !signedIn;
+  $('guestSignInBtn').hidden = signedIn;
   $('authForm').hidden = signedIn;
   $('authSignedIn').hidden = !signedIn;
   if (signedIn) $('emailConfirmationPanel').hidden = true;
@@ -1685,6 +1696,7 @@ async function authenticate(mode) {
   }
 }
 $('workspaceBtn').addEventListener('click', switchWorkspace);
+$('guestSignInBtn').addEventListener('click', () => { $('authPanel').hidden=false; $('guestSignInBtn').hidden=true; $('authPanel').scrollIntoView({behavior:'smooth',block:'center'}); $('authEmail').focus({preventScroll:true}); });
 $('signInBtn').addEventListener('click', () => authenticate('signin'));
 $('signUpBtn').addEventListener('click', () => authenticate('signup'));
 $('authForm').addEventListener('submit', e => { e.preventDefault(); authenticate('signin'); });

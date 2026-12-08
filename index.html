@@ -11,7 +11,52 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <div class="app-shell">
+  <section class="public-landing" id="publicLanding" hidden aria-labelledby="publicLandingTitle">
+  <header class="public-landing-header">
+    <a class="brand public-landing-brand" href="./" aria-label="Anime Hub home">
+      <span class="brand-mark">A<span>H</span></span>
+      <span><b>ANIME</b><small>HUB</small></span>
+    </a>
+    <nav class="public-landing-nav" aria-label="Welcome navigation">
+      <button type="button" data-landing-action="explore">Discover anime</button>
+      <button type="button" class="landing-signin-link" data-landing-action="signin">Sign in</button>
+      <button type="button" class="primary-button" data-landing-action="signup">Create account</button>
+    </nav>
+  </header>
+  <main class="public-landing-main">
+    <section class="public-landing-hero">
+      <div class="public-landing-copy">
+        <div class="eyebrow"><span class="eyebrow-line"></span> A HOME FOR EVERY ANIME FAN</div>
+        <h1 id="publicLandingTitle">Your anime.<br><em>Your universe.</em></h1>
+        <p class="public-landing-lead">Discover your next favourite, keep track of every episode and bring all the stories you love together in one place.</p>
+        <div class="public-landing-actions">
+          <button type="button" class="primary-button large" data-landing-action="explore">Explore anime <span>→</span></button>
+          <button type="button" class="subtle-button landing-create-button" data-landing-action="signup">Create a free account</button>
+        </div>
+        <div class="public-landing-reassurance"><span>✦</span> Browse and discover freely — no account needed.</div>
+      </div>
+      <div class="public-landing-art" aria-hidden="true">
+        <div class="landing-art-glow"></div><div class="landing-art-orbit landing-art-orbit-one"></div><div class="landing-art-orbit landing-art-orbit-two"></div>
+        <div class="landing-art-core"><span>アニメ</span><small>YOUR WORLD OF STORIES</small></div>
+        <div class="landing-art-chip landing-art-chip-top"><b>01</b><span>DISCOVER</span></div>
+        <div class="landing-art-chip landing-art-chip-right"><b>02</b><span>TRACK</span></div>
+        <div class="landing-art-chip landing-art-chip-bottom"><b>03</b><span>COLLECT</span></div>
+        <span class="landing-art-star landing-art-star-one">✦</span><span class="landing-art-star landing-art-star-two">✧</span>
+      </div>
+    </section>
+    <section class="public-landing-features" aria-label="What you can do with Anime Hub">
+      <article class="landing-feature"><span class="landing-feature-icon">⌕</span><div><h2>Discover</h2><p>Explore anime, search for titles and find your next obsession.</p></div></article>
+      <article class="landing-feature"><span class="landing-feature-icon">◷</span><div><h2>Keep track</h2><p>Follow your progress, episode by episode, season by season.</p></div></article>
+      <article class="landing-feature"><span class="landing-feature-icon">▦</span><div><h2>Build your collection</h2><p>Organise what you're watching, what you've finished and what's next.</p></div></article>
+    </section>
+    <section class="public-landing-bottom">
+      <div><span class="eyebrow">START YOUR ANIME JOURNEY</span><h2>Your next favourite is out there.</h2><p>Start exploring today. Create an account whenever you're ready to sync your collection across devices.</p></div>
+      <button type="button" class="primary-button" data-landing-action="explore">Start exploring <span>→</span></button>
+    </section>
+  </main>
+  <footer class="public-landing-footer">ANIME HUB <span>—</span> YOUR ANIME, YOUR UNIVERSE</footer>
+</section>
+<div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="#" aria-label="Anime Hub home">
         <span class="brand-mark">A<span>H</span></span>

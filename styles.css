@@ -455,3 +455,29 @@ dialog{border-color:color-mix(in srgb,var(--hub-accent),var(--line) 55%);backgro
 .auth-recovery-message{margin:10px 0 0!important;min-height:1em;color:var(--muted);font-size:10px}
 .auth-recovery button:disabled{opacity:.55;cursor:wait}
 @media(max-width:700px){.auth-recovery{padding:13px}.auth-recovery form{grid-template-columns:1fr}.auth-recovery-actions{grid-column:auto}.auth-recovery-actions button{width:100%}}
+
+/* First-time discovery onboarding */
+.discovery-onboarding-backdrop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:18px;background:#08060dcc;backdrop-filter:blur(9px)}
+.discovery-onboarding{width:min(720px,100%);max-height:min(90vh,820px);overflow:auto;padding:clamp(22px,5vw,38px);border:1px solid color-mix(in srgb,var(--hub-accent),var(--line) 45%);border-radius:18px;background:var(--panel);box-shadow:0 25px 100px #0009}
+.discovery-onboarding h2{max-width:570px;margin:13px 0 9px;font:800 clamp(25px,4vw,35px)/1.13 Manrope,sans-serif;letter-spacing:-.8px}
+.discovery-onboarding-intro,.discovery-onboarding-genres>p{max-width:560px;color:var(--muted);font-size:12px;line-height:1.65}
+.discovery-onboarding-choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}
+.discovery-onboarding-choice{display:grid;gap:9px;min-height:190px;padding:19px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);cursor:pointer;transition:border-color .2s,transform .2s}
+.discovery-onboarding-choice:hover{border-color:var(--hub-accent);transform:translateY(-2px)}
+.onboarding-choice-icon{color:var(--hub-accent);font-size:24px}
+.discovery-onboarding-choice strong{font:700 15px Manrope,sans-serif}
+.discovery-onboarding-choice small{color:var(--muted);font-size:11px;line-height:1.5}
+.onboarding-choice-action{align-self:end;color:var(--hub-accent);font-size:11px;font-weight:800}
+.discovery-onboarding-genres{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+.discovery-onboarding-genres h3{margin:0;font:700 17px Manrope,sans-serif}
+.onboarding-genre-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}
+.onboarding-genre-grid label{margin:0;cursor:pointer}
+.onboarding-genre-grid input{position:absolute;opacity:0;pointer-events:none}
+.onboarding-genre-grid span{display:block;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--muted);font-size:11px}
+.onboarding-genre-grid input:checked+span{border-color:var(--hub-accent);background:var(--hub-accent-soft);color:var(--text)}
+.onboarding-genre-actions,.empty-state-actions{display:flex;gap:9px;flex-wrap:wrap}
+.discovery-onboarding-status{min-height:1em;margin:12px 0 0;color:var(--muted);font-size:11px}
+.discovery-onboarding button:disabled{opacity:.6;cursor:wait}
+.empty-state-actions{justify-content:center;margin-top:17px}
+.empty-state-actions button{margin:0}
+@media(max-width:560px){.discovery-onboarding-choices{grid-template-columns:1fr}.discovery-onboarding-choice{min-height:0}.onboarding-genre-grid{grid-template-columns:1fr}.onboarding-genre-actions{display:grid;grid-template-columns:1fr 1fr}.onboarding-genre-actions button{width:100%}}

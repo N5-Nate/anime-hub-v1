@@ -6,6 +6,12 @@ let cloudPersistHook=null;
 let cloudClient=null;
 let detailFilms=[];
 let detailSpecials=[];
+const HUB_THEMES = ['midnight','sakura','ocean','ember'];
+function applyHubTheme(theme='midnight') {
+  const safeTheme = HUB_THEMES.includes(theme) ? theme : 'midnight';
+  document.documentElement.dataset.hubTheme = safeTheme;
+  return safeTheme;
+}
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function titleKey(value){return String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');}
 const knownAnimeAliases = {
@@ -701,6 +707,7 @@ async function loadMyProfile() {
   if(error) throw error;
   if(!data) throw new Error('Profile record not found. Please contact support.');
   currentProfile=data;
+  applyHubTheme(data.theme_key);
   updateSignedInProfile(data);
   selectedProfileAvatar=null;
   $('profileUsername').value=data.username||'';
@@ -784,7 +791,7 @@ $('profileForm').addEventListener('submit',async e=>{
     profileStatus('Saving profile…');
     const {data,error}=await cloud.from('profiles').update({username,display_name,bio,avatar_url,banner_url,banner_position_x:Math.round(profileBannerPositionX),banner_position_y:Math.round(profileBannerPositionY),banner_zoom:profileBannerZoom,featured_anime,collection_sections,is_public,collection_public,theme_key}).eq('id',cloudUser.id).select('username,display_name,bio,avatar_url,banner_url,banner_position_x,banner_position_y,banner_zoom,featured_anime,collection_sections,is_public,collection_public,theme_key').single();
     if(error)throw error;
-    currentProfile=data;updateSignedInProfile(data);selectedProfileAvatar=null;selectedProfileBanner=null;clearProfileBanner=false;$('profileAvatarFile').value='';$('profileBannerFile').value='';showProfileAvatar(data.avatar_url||'');showProfileBanner(data.banner_url||'');
+    currentProfile=data;applyHubTheme(data.theme_key);updateSignedInProfile(data);selectedProfileAvatar=null;selectedProfileBanner=null;clearProfileBanner=false;$('profileAvatarFile').value='';$('profileBannerFile').value='';showProfileAvatar(data.avatar_url||'');showProfileBanner(data.banner_url||'');
     const share=$('profileShare');share.hidden=!data.is_public;
     $('profileShareUrl').textContent=location.origin+location.pathname+'?profile='+encodeURIComponent(data.username);
     profileStatus('Profile saved successfully.');
@@ -1362,7 +1369,7 @@ async function handleAuthSession(session) {
     if (workspace === 'live') { anime = []; currentView = 'home'; render(); }
     setSyncStatus(workspace === 'test' ? 'TEST MODE · local-only · cloud sync disabled' : 'Signed out · private collection hidden');
     setAuthMessage('Sign in or create an account to access your private collection.');
-    $('profileEditor').hidden=true; currentProfile=null; updateSignedInProfile(null);
+    $('profileEditor').hidden=true; currentProfile=null; applyHubTheme('midnight'); updateSignedInProfile(null);
     ownerRoleActive=false; ownerUsersCache=[]; $('ownerPanel').hidden=true; updateWorkspaceAccess();
     return;
   }

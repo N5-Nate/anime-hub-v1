@@ -799,10 +799,40 @@ $('profileForm').addEventListener('submit',async e=>{
     profileStatus(error.code==='23505'?'That username is already taken. Please choose another.':error.message?.includes('is_profile_username_available')?'Username checking is not set up yet. Please run the latest profile SQL update.':'Could not save profile: '+error.message);
   }finally{$('saveProfileBtn').disabled=false;}
 });
-$('copyProfileLinkBtn').addEventListener('click',async()=>{
-  const value=$('profileShareUrl').textContent;
-  try{await navigator.clipboard.writeText(value);profileStatus('Profile link copied.');}
-  catch{profileStatus('Copy unavailable. Select and copy the profile link above.');}
+async function copyPublicProfileLink(){
+  const value=$('profileShareUrl').textContent.trim();
+  if(!value){profileStatus('Save a public username before sharing your profile.');return false;}
+  try{
+    if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(value);
+    else {
+      const field=document.createElement('textarea');
+      field.value=value;field.setAttribute('readonly','');field.style.position='fixed';field.style.opacity='0';
+      document.body.appendChild(field);field.select();
+      const copied=document.execCommand('copy');field.remove();
+      if(!copied)throw new Error('Clipboard unavailable');
+    }
+    $('profileShareStatus').textContent='Link copied — ready to share.';
+    profileStatus('Profile link copied.');
+    return true;
+  }catch{
+    $('profileShareStatus').textContent='Copy is unavailable here. Select the link above and copy it manually.';
+    profileStatus('Copy unavailable. Select and copy the profile link above.');
+    return false;
+  }
+}
+$('copyProfileLinkBtn').addEventListener('click',copyPublicProfileLink);
+$('shareProfileBtn').addEventListener('click',async()=>{
+  const url=$('profileShareUrl').textContent.trim();
+  if(!url){profileStatus('Save a public username before sharing your profile.');return;}
+  const title=(currentProfile?.display_name||currentProfile?.username||'My')+' on Anime Hub';
+  const shareData={title,text:'Check out my anime profile on Anime Hub.',url};
+  $('profileShareStatus').textContent='';
+  if(typeof navigator.share==='function'){
+    try{await navigator.share(shareData);$('profileShareStatus').textContent='Share sheet opened.';}
+    catch(error){if(error?.name!=='AbortError'){$('profileShareStatus').textContent='Sharing was unavailable. You can copy your profile link instead.';}}
+  }else{
+    await copyPublicProfileLink();
+  }
 });
 async function searchTmdb(query) {
   const clean = String(query || '').trim();

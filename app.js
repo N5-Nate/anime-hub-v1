@@ -731,7 +731,7 @@ async function loadMyProfile() {
 }
 async function saveDiscoveryOnboarding(genres){
   if(!cloudUser)throw new Error('Sign in to save your discovery preferences.');
-  const safeGenres=[...new Set((genres||[]).map(Number).filter(id=>[10759,35,18,10765,9648,10751,10762].includes(id)))];
+  const safeGenres=[...new Set((genres||[]).map(Number).filter(id=>[10759,35,18,10765,9648,10751,10762,10749,80,10766,10768,37].includes(id)))];
   const {data,error}=await cloud.from('profiles').update({onboarding_completed:true,discovery_genres:safeGenres}).eq('id',cloudUser.id).select('onboarding_completed,discovery_genres').single();
   if(error)throw error;
   currentProfile={...currentProfile,...data};
@@ -760,10 +760,15 @@ async function maybeShowDiscoveryOnboarding(){
         <h3>What kind of anime do you enjoy?</h3><p>Choose as many as you like. You can change these filters whenever you explore.</p>
         <div class="onboarding-genre-grid">
           <label><input type="checkbox" value="10759"><span>Action & Adventure</span></label>
+          <label><input type="checkbox" value="10749"><span>Romance</span></label>
           <label><input type="checkbox" value="35"><span>Comedy</span></label>
           <label><input type="checkbox" value="18"><span>Drama</span></label>
           <label><input type="checkbox" value="10765"><span>Fantasy & Sci-Fi</span></label>
           <label><input type="checkbox" value="9648"><span>Mystery</span></label>
+          <label><input type="checkbox" value="80"><span>Crime</span></label>
+          <label><input type="checkbox" value="10766"><span>Soap / Melodrama</span></label>
+          <label><input type="checkbox" value="10768"><span>War & Politics</span></label>
+          <label><input type="checkbox" value="37"><span>Western</span></label>
           <label><input type="checkbox" value="10751"><span>Family</span></label>
           <label><input type="checkbox" value="10762"><span>Kids</span></label>
         </div>

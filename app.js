@@ -1811,8 +1811,11 @@ async function handleAuthSession(session) {
   cloudUser = session?.user || null;
   activeCloudUser = cloudUser;
   const signedIn = !!cloudUser;
+  // Read the live route, not the initial page-load route. Auth can finish
+  // after a guest has already navigated from the landing page to Discover.
+  const activeRouteView = new URLSearchParams(location.search).get('view');
   if(signedIn){publicLandingVisible=false;publicLandingManuallyDismissed=false;landingAuthRequested=false;}
-  else if((!requestedHomeView||requestedHomeView==='home')&&!publicLandingManuallyDismissed){currentView='home';publicLandingVisible=true;}
+  else if((!activeRouteView||activeRouteView==='home')&&!publicLandingManuallyDismissed){currentView='home';publicLandingVisible=true;}
   else publicLandingVisible=false;
   updateSessionWayfinding(signedIn);
   syncPublicLanding();
@@ -1831,7 +1834,7 @@ async function handleAuthSession(session) {
     return;
   }
   if (!signedIn) {
-    if (!requestedHomeView || requestedHomeView==='home') { currentView='home'; publicLandingVisible=!publicLandingManuallyDismissed; }
+    if (!activeRouteView || activeRouteView==='home') { currentView='home'; publicLandingVisible=!publicLandingManuallyDismissed; }
     else publicLandingVisible=false;
     syncPublicLanding();
     clearTimeout(cloudSyncTimer);

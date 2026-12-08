@@ -541,7 +541,12 @@ function renderDiscover(){
   const grid=$('discoverGrid');grid.replaceChildren();
   for(const item of discoverItems){
     const card=document.createElement('article');card.className='discover-card';
-    const poster=document.createElement('img');poster.loading='lazy';poster.alt=(item.title||'Anime')+' poster';poster.src=item.poster_path?'https://image.tmdb.org/t/p/w342'+item.poster_path:'';if(!item.poster_path)poster.className='discover-no-poster';
+    const poster=document.createElement('div');poster.className='discover-poster-frame';
+    const showPosterFallback=()=>{poster.replaceChildren();const fallback=document.createElement('div');fallback.className='discover-no-poster';fallback.textContent='✦';poster.append(fallback);};
+    if(item.poster_path){
+      const image=document.createElement('img');image.loading='lazy';image.alt=(item.title||'Anime')+' poster';image.src='https://image.tmdb.org/t/p/w342'+item.poster_path;
+      image.addEventListener('error',showPosterFallback,{once:true});poster.append(image);
+    }else showPosterFallback();
     const body=document.createElement('div');body.className='discover-card-body';
     const title=document.createElement('h3');title.textContent=item.title||'Untitled anime';
     const meta=document.createElement('div');meta.className='discover-card-meta';meta.textContent=(item.release_date||'').slice(0,4)+' · '+(item.vote_average?'★ '+Number(item.vote_average).toFixed(1):'Not rated');

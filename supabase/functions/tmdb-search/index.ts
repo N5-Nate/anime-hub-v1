@@ -30,20 +30,76 @@ Deno.serve(async (req: Request) => {
     let query = url.searchParams.get("query") ?? "";
     let action = "search";
     let mediaType = "tv";
-    let tmdbId = 0;
+    let tmdbId = 0;\n    let genreId = "";\n    let year = "";\n    let sort = "popularity.desc";\n    let page = 1;
 
     if (req.method === "POST") {
       const body = await req.json().catch(() => ({}));
       if (typeof body?.query === "string") query = body.query;
       if (typeof body?.action === "string") action = body.action;
       if (typeof body?.media_type === "string") mediaType = body.media_type;
-      if (Number.isInteger(body?.id)) tmdbId = body.id;
+      if (Number.isInteger(body?.id)) tmdbId = body.id;\n      if (typeof body?.genre === "string") genreId = body.genre;\n      if (typeof body?.year === "string") year = body.year;\n      if (typeof body?.sort === "string") sort = body.sort;\n      if (Number.isInteger(body?.page)) page = body.page;
     }
 
     const token = Deno.env.get("TMDB_READ_ACCESS_TOKEN");
     if (!token) {
       console.error("Missing TMDB_READ_ACCESS_TOKEN secret");
       return jsonResponse({ error: "Anime search is not configured yet." }, 503);
+    }
+
+    if (action === "discover") {
+      query = query.trim().replace(/\\s+/g, " ").slice(0, 100);
+      page = Math.max(1, Math.min(500, Number.isInteger(page) ? page : 1));
+      const allowedSorts = ["popularity.desc", "vote_average.desc", "first_air_date.desc"];
+      if (!allowedSorts.includes(sort)) sort = "popularity.desc";
+      if (genreId && !/^(10759|35|18|10765|9648|10751|10762)$/.test(genreId)) genreId = "";
+      if (year && !/^\\d{4}$/.test(year)) year = "";
+      const endpoint = query ? "search/tv" : "discover/tv";
+      const tmdbUrl = new URL("https://api.themoviedb.org/3/" + endpoint);
+      tmdbUrl.searchParams.set("language", "en-US");
+      tmdbUrl.searchParams.set("page", String(page));
+      if (query) {
+        tmdbUrl.searchParams.set("query", query);
+        tmdbUrl.searchParams.set("include_adult", "false");
+      } else {
+        tmdbUrl.searchParams.set("with_original_language", "ja");
+        tmdbUrl.searchParams.set("with_genres", genreId ? "16," + genreId : "16");
+        tmdbUrl.searchParams.set("sort_by", sort);
+        tmdbUrl.searchParams.set("vote_count.gte", "100");
+        if (year) tmdbUrl.searchParams.set("first_air_date_year", year);
+      }
+      const response = await fetch(tmdbUrl, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }
+      });
+      if (!response.ok) {
+        console.error("TMDB anime discovery failed:", response.status);
+        return jsonResponse({ error: "Anime recommendations are temporarily unavailable." }, 502);
+      }
+      const payload = await response.json();
+      let results = (Array.isArray(payload.results) ? payload.results : [])
+        .filter((item: any) => !query || (Array.isArray(item.genre_ids) && item.genre_ids.includes(16)))
+        .map((item: any) => ({
+          id: item.id,
+          media_type: "tv",
+          title: item.name ?? item.original_name ?? "",
+          original_title: item.original_name ?? "",
+          overview: item.overview ?? "",
+          poster_path: item.poster_path ?? null,
+          backdrop_path: item.backdrop_path ?? null,
+          release_date: item.first_air_date ?? "",
+          genre_ids: Array.isArray(item.genre_ids) ? item.genre_ids : [],
+          vote_average: typeof item.vote_average === "number" ? item.vote_average : null,
+          vote_count: typeof item.vote_count === "number" ? item.vote_count : 0,
+          original_language: item.original_language ?? "",
+          origin_country: Array.isArray(item.origin_country) ? item.origin_country : []
+        }));
+      if (query && genreId) results = results.filter((item: any) => item.genre_ids.includes(Number(genreId)));
+      if (query && year) results = results.filter((item: any) => (item.release_date || "").startsWith(year));
+      if (query && sort === "vote_average.desc") results.sort((a: any, b: any) => b.vote_average - a.vote_average);
+      else if (query && sort === "first_air_date.desc") results.sort((a: any, b: any) => (b.release_date || "").localeCompare(a.release_date || ""));
+      return jsonResponse({
+        query, page: payload.page ?? page, total_results: payload.total_results ?? results.length,
+        has_more: (payload.page ?? page) < (payload.total_pages ?? page), results
+      });
     }
 
     if (action === "details" && mediaType === "movie") {

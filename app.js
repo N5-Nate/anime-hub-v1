@@ -707,6 +707,7 @@ async function loadMyProfile() {
   if(error) throw error;
   if(!data) throw new Error('Profile record not found. Please contact support.');
   currentProfile=data;
+  if(Array.isArray(data.discovery_genres)&&data.discovery_genres.length&&!$('discoverGenre').value){$('discoverGenre').value=String(data.discovery_genres[0]);$('discoverSort').value='vote_average.desc';}
   applyHubTheme(data.theme_key);
   updateSignedInProfile(data);
   selectedProfileAvatar=null;

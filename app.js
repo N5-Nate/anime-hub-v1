@@ -541,11 +541,11 @@ async function loadDiscover(reset=false){
 function addCatalogueEntry(item){
   const hasCatalogueId=!!item.catalogue?.providerId||!!(item.id&&!String(item.id).startsWith('franchise-'));
   const catalogue=item.catalogue?.provider==='tmdb'?item.catalogue:(hasCatalogueId?{provider:'tmdb',providerId:String(item.id),mediaType:item.media_type==='movie'?'movie':'tv',title:item.title||item.name,originalTitle:item.original_title||'',overview:item.overview||'',poster_path:item.poster_path||null,backdrop_path:item.backdrop_path||null,release_date:item.release_date||'',genre_ids:item.genre_ids||[],vote_average:item.vote_average??null,aliases:[]}:null);
-  const candidate={title:item.title||item.name||catalogue.title,catalogue};
+  const candidate={title:item.title||item.name||catalogue?.title,catalogue};
   const existing=findAnimeDuplicate(candidate);
   if(existing){toast('That anime is already in your library.');return null;}
   const title=candidate.title||'Untitled anime';
-  const entry=normalize({id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),title,status:'watchlist',priority:'',episode:0,total:0,seasons:[{number:1,episode:0,total:0}],currentSeason:1,poster:item.poster||(catalogue.poster_path?'https://image.tmdb.org/t/p/w500'+catalogue.poster_path:''),note:'',favourite:false,catalogue});
+  const entry=normalize({id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),title,status:'watchlist',priority:'',episode:0,total:0,seasons:[{number:1,episode:0,total:0}],currentSeason:1,poster:item.poster||(catalogue?.poster_path?'https://image.tmdb.org/t/p/w500'+catalogue.poster_path:''),note:'',favourite:false,catalogue});
   anime.push(entry);persist();toast(title+' added to your watchlist'+(!activeCloudUser?' · saved on this device only. Sign in later to transfer it to your account.':'.'));
   return entry;
 }

@@ -697,7 +697,7 @@ if(requestedPublicProfile) {
     const rating=Number(item.catalogue?.vote_average||item.rating)>0?'★ '+Number(item.catalogue?.vote_average||item.rating).toFixed(1):'';
     const personalRating=Number(item.personalRating)>0?'★ '+Number(item.personalRating).toFixed(1)+'/5':'';
     const genres=animeGenreNames(item).slice(0,3).join(' · ');
-    return '<article class="anime-card public-anime-card anime-card-clickable" data-public-details="'+publicAnimeCollection.indexOf(item)+'" tabindex="0" role="button" aria-label="View details for '+title+'"><div class="poster">'+poster+'<span class="status-tag">'+esc(statusName(item.status))+'</span>'+(item.favourite?'<span class="favourite">♥</span>':'')+'</div><div class="card-info"><h3 title="'+title+'">'+title+'</h3><div class="card-meta"><span>'+esc(item.status==='watchlist'?(item.priority||'Plan to watch'):progress||statusName(item.status))+'</span>'+(rating?'<span class="public-anime-rating">'+esc(rating)+'</span>':'')+(personalRating?'<span class="public-anime-rating personal-card-rating" title="Member rating">'+esc(personalRating)+'</span>':'')+'</div>'+(genres?'<small class="public-anime-genres">'+esc(genres)+'</small>':'')+'</div></article>';
+    return '<article class="anime-card public-anime-card anime-card-clickable" data-public-details="'+publicAnimeCollection.indexOf(item)+'" data-public-title="'+title+'" tabindex="0" role="button" aria-label="View details for '+title+'"><div class="poster">'+poster+'<span class="status-tag">'+esc(statusName(item.status))+'</span>'+(item.favourite?'<span class="favourite">♥</span>':'')+'</div><div class="card-info"><h3 title="'+title+'">'+title+'</h3><div class="card-meta"><span>'+esc(item.status==='watchlist'?(item.priority||'Plan to watch'):progress||statusName(item.status))+'</span>'+(rating?'<span class="public-anime-rating">'+esc(rating)+'</span>':'')+(personalRating?'<span class="public-anime-rating personal-card-rating" title="Member rating">'+esc(personalRating)+'</span>':'')+'</div>'+(genres?'<small class="public-anime-genres">'+esc(genres)+'</small>':'')+'</div></article>';
   }
   const publicProfileRoot=$('publicProfilePage');
   if(publicProfileRoot&&!publicProfileRoot.dataset.detailClicksBound){
@@ -705,7 +705,7 @@ if(requestedPublicProfile) {
     publicProfileRoot.addEventListener('click',event=>{
       const card=event.target instanceof Element?event.target.closest('[data-public-details]'):null;
       if(!card||!publicProfileRoot.contains(card))return;
-      const item=publicAnimeCollection[Number(card.dataset.publicDetails)];
+      const item=publicAnimeCollection[Number(card.dataset.publicDetails)]||publicAnimeCollection.find(entry=>titleKey(entry.title)===titleKey(card.dataset.publicTitle));
       if(!item)return;
       event.preventDefault();
       event.stopPropagation();
@@ -715,7 +715,7 @@ if(requestedPublicProfile) {
       if(event.key!=='Enter'&&event.key!==' ')return;
       const card=event.target instanceof Element?event.target.closest('[data-public-details]'):null;
       if(!card||!publicProfileRoot.contains(card))return;
-      const item=publicAnimeCollection[Number(card.dataset.publicDetails)];
+      const item=publicAnimeCollection[Number(card.dataset.publicDetails)]||publicAnimeCollection.find(entry=>titleKey(entry.title)===titleKey(card.dataset.publicTitle));
       if(!item)return;
       event.preventDefault();
       event.stopPropagation();

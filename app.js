@@ -607,6 +607,12 @@ async function loadFeaturedAnimeChoices(selectedIds=[]) {
   profileAnimeChoices=(data||[]).map(row=>({id:String(row.id),title:String(row.data?.title||'Untitled anime')})).sort((x,y)=>x.title.localeCompare(y.title));
   const selected=new Set(Array.isArray(selectedIds)?selectedIds.map(String):[]);
   container.innerHTML=profileAnimeChoices.length?profileAnimeChoices.map(item=>'<label class="profile-featured-choice"><input type="checkbox" value="'+esc(item.id)+'" '+(selected.has(item.id)?'checked':'')+'><span>'+esc(item.title)+'</span></label>').join(''):'<p class="profile-featured-empty">Add anime to your collection first, then you can feature up to 3 here.</p>';
+  updateFeaturedAnimeCount();
+}
+function updateFeaturedAnimeCount(){
+  const count=$('profileFeaturedChoices')?.querySelectorAll('input:checked').length||0;
+  const output=$('profileFeaturedCount');
+  if(output)output.textContent=count+' of 3 selected';
 }
 const PROFILE_SECTION_OPTIONS=[
   {key:'all',label:'All anime'},
@@ -660,6 +666,7 @@ $('profileFeaturedChoices').addEventListener('change',e=>{
   if(!e.target.matches('input[type="checkbox"]'))return;
   const checked=$('profileFeaturedChoices').querySelectorAll('input:checked');
   if(checked.length>3){e.target.checked=false;profileStatus('You can feature up to 3 anime.');}
+  updateFeaturedAnimeCount();
 });
 $('profileBannerFile').addEventListener('change',e=>{
   const file=e.target.files?.[0]||null;

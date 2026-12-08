@@ -42,7 +42,7 @@ function scoreArtworkMatch(entry, item){
   return best;
 }
 function animeIdentityKeys(item){return [...new Set([item?.title,...(Array.isArray(item?.aliases)?item.aliases:[]),...(Array.isArray(item?.catalogue?.aliases)?item.catalogue.aliases:[])].map(titleKey).filter(Boolean))];}
-function findAnimeDuplicate(candidate,excludingId=''){const keys=new Set(animeIdentityKeys(candidate));return anime.find(existing=>existing.id!==excludingId&&(existing.catalogue?.providerId&&candidate.catalogue?.providerId&&existing.catalogue.providerId===candidate.catalogue.providerId&&existing.catalogue.provider===candidate.catalogue.provider||animeIdentityKeys(existing).some(key=>keys.has(key))));}
+function findAnimeDuplicate(candidate,excludingId=''){const candidateProviderId=String(candidate?.catalogue?.providerId||'');const candidateProvider=String(candidate?.catalogue?.provider||'');const candidateMediaType=String(candidate?.catalogue?.mediaType||'');if(candidateProviderId){return anime.find(existing=>existing.id!==excludingId&&String(existing.catalogue?.providerId||'')===candidateProviderId&&String(existing.catalogue?.provider||'')===candidateProvider&&String(existing.catalogue?.mediaType||'')===candidateMediaType);}const keys=new Set(animeIdentityKeys(candidate));return anime.find(existing=>existing.id!==excludingId&&!existing.catalogue?.providerId&&animeIdentityKeys(existing).some(key=>keys.has(key)));}
 const starter = [
 ['Jujutsu Kaisen','completed'],['Dr. Stone','completed'],['Demon Slayer','completed'],['SPY×FAMILY','completed'],
 ['Alya Sometimes Hides Her Feelings in Russian','completed'],['The Fragrant Flower Blooms with Dignity','completed'],

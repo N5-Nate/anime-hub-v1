@@ -1356,6 +1356,7 @@ $('refreshActivityBtn').addEventListener('click', loadOwnerAnalytics);
 $('userSearch').addEventListener('input', renderUserDirectory);
 $('closeActivityBtn').addEventListener('click', () => { $('userActivityPanel').hidden = true; });
 
+let passwordRecoveryActive = false;
 async function handleAuthSession(session) {
   cloudUser = session?.user || null;
   activeCloudUser = cloudUser;
@@ -1363,6 +1364,14 @@ async function handleAuthSession(session) {
   $('authForm').hidden = signedIn;
   $('authSignedIn').hidden = !signedIn;
   $('signedInEmail').textContent = signedIn ? cloudUser.email : '';
+  if (passwordRecoveryActive && signedIn) {
+    $('authForm').hidden = true;
+    $('authSignedIn').hidden = true;
+    $('passwordRecoveryRequest').hidden = true;
+    $('passwordUpdatePanel').hidden = false;
+    setAuthMessage('Choose a new password for your Anime Hub account.');
+    return;
+  }
   if (!signedIn) {
     clearTimeout(cloudSyncTimer);
     cloudSyncPending = false;
@@ -1384,6 +1393,50 @@ async function handleAuthSession(session) {
   } catch (error) {
     console.error('Anime Hub cloud load:', error);
     setSyncStatus('Could not load cloud collection: ' + (error.message || 'Please try again'), 'error');
+  }
+}
+async function requestPasswordRecovery() {
+  const email = $('passwordRecoveryEmail').value.trim();
+  if (!email) { $('passwordRecoveryRequestMessage').textContent = 'Enter your account email address.'; return; }
+  const button = $('sendPasswordRecoveryBtn');
+  button.disabled = true;
+  $('passwordRecoveryRequestMessage').textContent = 'Sending recovery email…';
+  try {
+    const redirectUrl = new URL('./', window.location.href);
+    redirectUrl.search = '';
+    redirectUrl.hash = '';
+    const { error } = await cloud.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl.toString() });
+    if (error) throw error;
+    $('passwordRecoveryRequestMessage').textContent = 'If an account exists for that email, a password-reset link will be sent. Check your inbox and spam folder.';
+  } catch (error) {
+    console.error('Anime Hub password recovery request:', error);
+    $('passwordRecoveryRequestMessage').textContent = 'We could not send the reset email right now. Please try again shortly.';
+  } finally {
+    button.disabled = false;
+  }
+}
+async function updateRecoveredPassword() {
+  const password = $('newAccountPassword').value;
+  const confirmation = $('confirmAccountPassword').value;
+  if (password.length < 8) { $('passwordUpdateMessage').textContent = 'Choose a password with at least 8 characters.'; return; }
+  if (password !== confirmation) { $('passwordUpdateMessage').textContent = 'Those passwords do not match.'; return; }
+  const button = $('saveRecoveredPasswordBtn');
+  button.disabled = true;
+  $('passwordUpdateMessage').textContent = 'Updating your password…';
+  try {
+    const { error } = await cloud.auth.updateUser({ password });
+    if (error) throw error;
+    passwordRecoveryActive = false;
+    $('passwordUpdatePanel').hidden = true;
+    $('passwordUpdateForm').reset();
+    const { data } = await cloud.auth.getSession();
+    if (data.session) await handleAuthSession(data.session);
+    setAuthMessage('Your password has been updated successfully. You are now signed in.');
+  } catch (error) {
+    console.error('Anime Hub password update:', error);
+    $('passwordUpdateMessage').textContent = error.message || 'We could not update your password. Please try again.';
+  } finally {
+    button.disabled = false;
   }
 }
 async function authenticate(mode) {
@@ -1414,11 +1467,33 @@ $('workspaceBtn').addEventListener('click', switchWorkspace);
 $('signInBtn').addEventListener('click', () => authenticate('signin'));
 $('signUpBtn').addEventListener('click', () => authenticate('signup'));
 $('authForm').addEventListener('submit', e => { e.preventDefault(); authenticate('signin'); });
+$('forgotPasswordBtn').addEventListener('click', () => {
+  $('authForm').hidden = true;
+  $('passwordRecoveryRequest').hidden = false;
+  $('passwordRecoveryEmail').value = $('authEmail').value.trim();
+  $('passwordRecoveryRequestMessage').textContent = '';
+  $('passwordRecoveryEmail').focus();
+});
+$('passwordRecoveryRequestForm').addEventListener('submit', e => { e.preventDefault(); requestPasswordRecovery(); });
+$('cancelPasswordRecoveryBtn').addEventListener('click', () => {
+  $('passwordRecoveryRequest').hidden = true;
+  $('authForm').hidden = false;
+  $('passwordRecoveryRequestMessage').textContent = '';
+});
+$('passwordUpdateForm').addEventListener('submit', e => { e.preventDefault(); updateRecoveredPassword(); });
 $('signOutBtn').addEventListener('click', async () => {
   const { error } = await cloud.auth.signOut();
   if (error) setSyncStatus('Sign-out failed: ' + error.message, 'error');
 });
-cloud.auth.onAuthStateChange((_event, session) => {
+cloud.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    passwordRecoveryActive = true;
+    $('authForm').hidden = true;
+    $('authSignedIn').hidden = true;
+    $('passwordRecoveryRequest').hidden = true;
+    $('passwordUpdatePanel').hidden = false;
+    $('passwordUpdateMessage').textContent = 'Choose a new password for your Anime Hub account.';
+  }
   // Defer database work outside the auth callback to avoid blocking auth event processing.
   setTimeout(() => handleAuthSession(session), 0);
 });

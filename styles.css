@@ -501,3 +501,19 @@ dialog{border-color:color-mix(in srgb,var(--hub-accent),var(--line) 55%);backgro
 @media(max-width:700px){.signed-in-profile-banner{min-height:160px;margin-top:16px;padding:22px 18px}.signed-in-profile-banner-content{min-height:114px}.signed-in-profile-banner-identity{gap:13px}.signed-in-profile-banner-avatar-wrap{width:68px;height:68px}.signed-in-profile-banner-avatar-wrap span{font-size:24px}.signed-in-profile-banner-copy h1{font-size:23px}.signed-in-profile-banner-bio{font-size:10px}.signed-in-profile-banner-tag{display:none}}
 
 .profile-featured-count{justify-self:end;color:var(--purple);font-size:10px;font-weight:700;letter-spacing:.3px}
+
+/* Personal anime ratings and reviews */
+.personal-review-section{border:1px solid color-mix(in srgb,var(--hub-accent),var(--line) 65%);border-radius:12px;background:var(--panel);padding:18px}
+.personal-review-section h3{margin:5px 0 14px}
+.personal-review-content,.personal-review-section #personalReviewContent{display:grid;gap:9px}
+.personal-review-label{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--text);font-size:11px;font-weight:700}
+.personal-review-label span{color:var(--muted);font-size:9px;font-weight:400}
+.personal-review-select,.personal-review-text{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font:inherit;font-size:12px}
+.personal-review-text{min-height:112px;resize:vertical;line-height:1.55}
+.personal-review-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:3px}
+.personal-review-actions button{min-height:36px}
+.personal-review-score{color:var(--hub-accent);font:800 26px Manrope,sans-serif}
+.personal-review-score span{color:var(--muted);font:500 12px 'DM Sans',sans-serif}
+.personal-review-quote{margin:3px 0 0;padding:13px 15px;border-left:3px solid var(--hub-accent);border-radius:0 8px 8px 0;background:var(--panel2);color:var(--text);font-size:12px;line-height:1.7;white-space:pre-wrap}
+.personal-card-rating{color:var(--hub-accent)}
+@media(max-width:520px){.personal-review-section{padding:14px}.personal-review-actions{display:grid;grid-template-columns:1fr 1fr}.personal-review-actions button{width:100%}}

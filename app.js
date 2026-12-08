@@ -264,7 +264,7 @@ async function openAnimeDetails(item,options={}){
   if(savedEntry)item=savedEntry;
   detailFilms=[];
   detailSpecials=[];
-  if(!item.catalogue?.providerId&&cloudClient){
+  if(!options.readOnly&&!item.catalogue?.providerId&&cloudClient){
     try{
       const matches=new Map();
       for(const term of artworkSearchTerms(item).slice(0,3)){

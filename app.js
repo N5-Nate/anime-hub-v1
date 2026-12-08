@@ -1443,6 +1443,7 @@ async function authenticate(mode) {
   const email = $('authEmail').value.trim();
   const password = $('authPassword').value;
   if (!email || !password) { setAuthMessage('Enter your email address and password first.'); return; }
+  if (mode === 'signup' && password.length < 8) { setAuthMessage('Choose a password with at least 8 characters.'); return; }
   $('signInBtn').disabled = true;
   $('signUpBtn').disabled = true;
   setAuthMessage(mode === 'signup' ? 'Creating your account…' : 'Signing you in…');

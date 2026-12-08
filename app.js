@@ -1461,10 +1461,10 @@ $('closeActivityBtn').addEventListener('click', () => { $('userActivityPanel').h
 let passwordRecoveryActive = false;
 let pendingConfirmationEmail = '';
 function authEmailRedirectUrl() {
-  const redirectUrl = new URL('./', window.location.href);
-  redirectUrl.search = '';
-  redirectUrl.hash = '';
-  return redirectUrl.toString();
+  // GitHub Pages project sites live under the repository path.
+  // Use an explicit absolute URL so redirects never resolve to the
+  // account-level root when the current URL has no trailing slash.
+  return 'https://n5-nate.github.io/anime-hub-v1/';
 }
 function showEmailConfirmation(email, message = 'Check your inbox and spam folder for the confirmation link.') {
   pendingConfirmationEmail = String(email || '').trim();
@@ -1547,10 +1547,7 @@ async function requestPasswordRecovery() {
   button.disabled = true;
   $('passwordRecoveryRequestMessage').textContent = 'Sending recovery email…';
   try {
-    const redirectUrl = new URL('./', window.location.href);
-    redirectUrl.search = '';
-    redirectUrl.hash = '';
-    const { error } = await cloud.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl.toString() });
+    const { error } = await cloud.auth.resetPasswordForEmail(email, { redirectTo: authEmailRedirectUrl() });
     if (error) throw error;
     $('passwordRecoveryRequestMessage').textContent = 'If an account exists for that email, a password-reset link will be sent. Check your inbox and spam folder.';
   } catch (error) {

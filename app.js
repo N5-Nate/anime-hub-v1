@@ -492,6 +492,18 @@ function navigateHubView(nextView, updateAddress=true){
     url.searchParams.set('view',nextView);
     history.pushState({animeHubView:nextView},'',url.pathname+url.search+url.hash);
   }
+  // Switch the landing/app shells immediately, independently of the normal
+  // render path. This prevents the guest welcome layer remaining on screen
+  // if session initialisation and route rendering overlap on mobile browsers.
+  if(nextView!=='home'){
+    publicLandingVisible=false;
+    const landing=$('publicLanding');
+    const shell=document.querySelector('.app-shell');
+    const mobileNav=document.querySelector('.mobile-nav');
+    if(landing)landing.hidden=true;
+    if(shell)shell.hidden=false;
+    if(mobileNav)mobileNav.hidden=false;
+  }
   view(nextView);
 }
 document.addEventListener('click',event=>{

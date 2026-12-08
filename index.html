@@ -129,7 +129,7 @@
             </div>
             <div class="profile-form-actions"><button type="submit" class="primary-button" id="saveProfileBtn">Save profile</button><span id="profileStatus" role="status"></span></div>
           </form>
-          <div class="profile-share" id="profileShare" hidden><span id="profileShareUrl"></span><button type="button" class="subtle-button" id="copyProfileLinkBtn">Copy profile link</button></div>
+          <div class="profile-share" id="profileShare" hidden><div class="profile-share-copy"><strong>Your public profile link</strong><span id="profileShareUrl"></span></div><div class="profile-share-actions"><button type="button" class="primary-button" id="shareProfileBtn">↗ Share profile</button><button type="button" class="subtle-button" id="copyProfileLinkBtn">Copy link</button></div><p class="profile-share-status" id="profileShareStatus" role="status" aria-live="polite"></p></div>
         </section>
         <div class="sync-status" id="syncStatus" role="status">Local collection · not signed in</div>
       </section>
@@ -244,6 +244,6 @@
   </dialog>
   <div class="toast" id="toast" role="status"></div>
   <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.dispatchEvent(new Event('animehub-supabase-ready'))" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';this.onload=function(){window.dispatchEvent(new Event('animehub-supabase-ready'))};"></script>
-  <script src="./app.js?v=email-verification-1"></script>
+  <script src="./app.js?v=profile-sharing-1"></script>
 </body>
 </html>

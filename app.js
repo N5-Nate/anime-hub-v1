@@ -680,7 +680,8 @@ if(requestedPublicProfile) {
     const watched=Array.isArray(item.watchedEpisodes)?item.watchedEpisodes.length:0;
     const guideTotal=item.episodeGuide?.seasons?.reduce((n,s)=>n+(Array.isArray(s.episodes)?s.episodes.length:0),0)||0;
     const progress=guideTotal?watched+' / '+guideTotal+' episodes':(item.episode?'Episode '+Number(item.episode):'');
-    const rating=Number(item.catalogue?.vote_average||item.rating)>0?'★ '+Number(item.catalogue?.vote_average||item.rating).toFixed(1):'';\n    const personalRating=Number(item.personalRating)>0?'★ '+Number(item.personalRating).toFixed(1)+'/5':'';
+    const rating=Number(item.catalogue?.vote_average||item.rating)>0?'★ '+Number(item.catalogue?.vote_average||item.rating).toFixed(1):'';
+    const personalRating=Number(item.personalRating)>0?'★ '+Number(item.personalRating).toFixed(1)+'/5':'';
     const genres=animeGenreNames(item).slice(0,3).join(' · ');
     return '<article class="anime-card public-anime-card anime-card-clickable" data-public-details="'+publicAnimeCollection.indexOf(item)+'" tabindex="0" role="button" aria-label="View details for '+title+'"><div class="poster">'+poster+'<span class="status-tag">'+esc(statusName(item.status))+'</span>'+(item.favourite?'<span class="favourite">♥</span>':'')+'</div><div class="card-info"><h3 title="'+title+'">'+title+'</h3><div class="card-meta"><span>'+esc(item.status==='watchlist'?(item.priority||'Plan to watch'):progress||statusName(item.status))+'</span>'+(rating?'<span class="public-anime-rating">'+esc(rating)+'</span>':'')+(personalRating?'<span class="public-anime-rating personal-card-rating" title="Member rating">'+esc(personalRating)+'</span>':'')+'</div>'+(genres?'<small class="public-anime-genres">'+esc(genres)+'</small>':'')+'</div></article>';
   }

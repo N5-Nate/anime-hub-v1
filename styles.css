@@ -551,3 +551,23 @@ dialog{border-color:color-mix(in srgb,var(--hub-accent),var(--line) 55%);backgro
   .public-profile-hero{padding:42px 0 32px}
   .public-profile-stats{gap:22px}
 }
+
+/* Mobile overview polish: equal-width navigation and iPhone safe-area support. */
+@media (max-width:700px){
+  .main{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+  .mobile-nav{
+    height:calc(63px + env(safe-area-inset-bottom));
+    padding:0 4px env(safe-area-inset-bottom);
+    justify-content:stretch;
+    gap:0;
+  }
+  .mobile-nav a{
+    flex:1 1 0;
+    min-width:0;
+    min-height:44px;
+    padding:5px 1px;
+    gap:3px;
+  }
+  .mobile-nav a span{font-size:18px;line-height:1}
+  .mobile-nav a small{font-size:8px;line-height:1.2;white-space:nowrap}
+}

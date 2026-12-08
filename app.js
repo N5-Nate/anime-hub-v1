@@ -313,6 +313,7 @@ async function openAnimeDetails(item,options={}){
   const synopsisToggle=$('detailSynopsisToggle');if(synopsisToggle)synopsisToggle.hidden=String(catalogue.overview||'').length<260;
   $('closeAnimeDetails').addEventListener('click',()=>$('animeDetailsDialog').close());
   $('closeAnimeDetailsTop').addEventListener('click',()=>$('animeDetailsDialog').close());
+  let editingPersonalReview=!(Number(item.personalRating)>0||String(item.review||'').trim());
   const renderPersonalReview=()=>{
     const root=$('personalReviewContent');if(!root)return;
     const personalRating=Number(item.personalRating)||0;
@@ -321,8 +322,19 @@ async function openAnimeDetails(item,options={}){
       root.innerHTML=(personalRating?'<div class="personal-review-score">★ '+personalRating.toFixed(1)+' <span>/ 5</span></div>':'')+(personalReview?'<blockquote class="personal-review-quote">'+esc(personalReview)+'</blockquote>':'<p class="detail-empty">No written review yet.</p>');
       return;
     }
+    if(!editingPersonalReview&&(personalRating||personalReview)){
+      root.innerHTML=(personalRating?'<div class="personal-review-score">★ '+personalRating.toFixed(1)+' <span>/ 5</span></div>':'')+(personalReview?'<blockquote class="personal-review-quote">'+esc(personalReview)+'</blockquote>':'<p class="detail-empty">No written review added.</p>')+'<div class="personal-review-actions"><button type="button" class="primary-button" id="editPersonalReview">Edit</button><button type="button" class="subtle-button" id="removePersonalReview">Remove</button></div>';
+      $('editPersonalReview').addEventListener('click',()=>{editingPersonalReview=true;renderPersonalReview();});
+      $('removePersonalReview').addEventListener('click',()=>{
+        const target=anime.find(entry=>String(entry.id)===String(item.id));
+        if(!target){toast('This anime is no longer in your collection');return;}
+        delete target.personalRating;delete target.review;
+        item=target;window.__animeHubDetailItem=target;editingPersonalReview=true;persist();renderPersonalReview();toast('Your rating and review have been removed');
+      });
+      return;
+    }
     const optionsHtml=['<option value="">Not rated</option>',...Array.from({length:10},(_,index)=>{const score=(index+1)/2;return '<option value="'+score+'" '+(personalRating===score?'selected':'')+'>'+score.toFixed(1)+' / 5 stars</option>';})].join('');
-    root.innerHTML='<label class="personal-review-label" for="personalRatingSelect">Your rating</label><select id="personalRatingSelect" class="personal-review-select">'+optionsHtml+'</select><label class="personal-review-label" for="personalReviewText">Your review <span>Optional · up to 1,500 characters</span></label><textarea id="personalReviewText" class="personal-review-text" maxlength="1500" placeholder="What did you think of this anime?">'+esc(personalReview)+'</textarea><div class="personal-review-actions"><button type="button" class="primary-button" id="savePersonalReview">Save rating & review</button>'+(personalRating||personalReview?'<button type="button" class="subtle-button" id="removePersonalReview">Remove</button>':'')+'</div>';
+    root.innerHTML='<label class="personal-review-label" for="personalRatingSelect">Your rating</label><select id="personalRatingSelect" class="personal-review-select">'+optionsHtml+'</select><label class="personal-review-label" for="personalReviewText">Your review <span>Optional · up to 1,500 characters</span></label><textarea id="personalReviewText" class="personal-review-text" maxlength="1500" placeholder="What did you think of this anime?">'+esc(personalReview)+'</textarea><div class="personal-review-actions"><button type="button" class="primary-button" id="savePersonalReview">Save rating & review</button>'+(personalRating||personalReview?'<button type="button" class="subtle-button" id="cancelPersonalReview">Cancel</button>':'')+'</div>';
     $('savePersonalReview').addEventListener('click',()=>{
       const target=anime.find(entry=>String(entry.id)===String(item.id));
       if(!target){toast('This anime is no longer in your collection');return;}
@@ -330,15 +342,10 @@ async function openAnimeDetails(item,options={}){
       const reviewText=$('personalReviewText').value.trim();
       if(score)target.personalRating=score;else delete target.personalRating;
       if(reviewText)target.review=reviewText;else delete target.review;
-      item=target;window.__animeHubDetailItem=target;persist();renderPersonalReview();toast('Your rating and review have been saved');
+      item=target;window.__animeHubDetailItem=target;editingPersonalReview=false;persist();renderPersonalReview();toast('Your rating and review have been saved');
     });
-    const remove=$('removePersonalReview');
-    if(remove)remove.addEventListener('click',()=>{
-      const target=anime.find(entry=>String(entry.id)===String(item.id));
-      if(!target)return;
-      delete target.personalRating;delete target.review;
-      item=target;window.__animeHubDetailItem=target;persist();renderPersonalReview();toast('Your rating and review have been removed');
-    });
+    const cancel=$('cancelPersonalReview');
+    if(cancel)cancel.addEventListener('click',()=>{editingPersonalReview=false;renderPersonalReview();});
   };
   renderPersonalReview();
   if(alreadySaved)$('detailEditButton').addEventListener('click',()=>{$('animeDetailsDialog').close();openForm(item);});

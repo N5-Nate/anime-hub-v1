@@ -474,7 +474,8 @@ if(requestedPublicProfile) {
       const username = esc(data.username||requestedPublicProfile);
       const bio = esc(data.bio||'');
       const animeList = Array.isArray(data.anime) ? data.anime : [];
-      publicAnimeCollection=animeList;
+      const featuredList = Array.isArray(data.featured_anime) ? data.featured_anime : [];
+      publicAnimeCollection=[...animeList,...featuredList.filter(item=>!animeList.some(entry=>entry.id===item.id))];
       const themeKey=['midnight','sakura','ocean','ember'].includes(data.theme_key)?data.theme_key:'midnight';
       const completedCount=animeList.filter(a=>a.status==='completed').length;
       const watchingCount=animeList.filter(a=>a.status==='watching').length;
@@ -482,8 +483,13 @@ if(requestedPublicProfile) {
       const favouriteCount=animeList.filter(a=>a.favourite).length;
       const episodeCount=animeList.reduce((sum,a)=>sum+(Array.isArray(a.watchedEpisodes)?a.watchedEpisodes.length:(Array.isArray(a.seasons)?a.seasons.reduce((n,s)=>n+Number(s.episode||0),0):Number(a.episode||0))),0);
       const hero = $('publicProfileHero');
-      hero.className='public-profile-hero theme-'+themeKey;
+      hero.className='public-profile-hero theme-'+themeKey+(data.banner_url&&/^https?:\\/\\//i.test(data.banner_url)?' has-custom-banner':'');
+      hero.style.setProperty('--profile-banner-image',data.banner_url&&/^https?:\\/\\//i.test(data.banner_url)?'url("'+String(data.banner_url).replace(/["\\\\]/g,'')+'")':'none');
       hero.innerHTML = '<div class="public-profile-identity">'+(avatar?'<img class="public-profile-avatar" src="'+esc(avatar)+'" alt="">':'<div class="public-profile-avatar public-profile-avatar-fallback">✦</div>')+'<div class="public-profile-names"><div class="eyebrow">ANIME HUB MEMBER</div><h1>'+displayName+'</h1><p>@'+username+'</p></div></div>'+(bio?'<p class="public-profile-bio">'+bio+'</p>':'')+'<div class="public-profile-stats"><div><strong>'+animeList.length+'</strong><span>IN COLLECTION</span></div><div><strong>'+watchingCount+'</strong><span>WATCHING</span></div><div><strong>'+completedCount+'</strong><span>COMPLETED</span></div><div><strong>'+watchlistCount+'</strong><span>WATCHLIST</span></div><div><strong>'+favouriteCount+'</strong><span>FAVOURITES</span></div><div><strong>'+episodeCount.toLocaleString()+'</strong><span>EPISODES WATCHED</span></div></div>';
+      if(featuredList.length) {
+        $('publicFeaturedSection').hidden=false;
+        $('publicFeaturedGrid').innerHTML=featuredList.map(renderPublicAnimeCard).join('');
+      }
       if(data.collection_public) {
         $('publicCollectionSection').hidden=false;
         $('publicCollectionTitle').textContent=displayName+"'s collection";
@@ -513,12 +519,55 @@ if(requestedPublicProfile) {
 let currentProfile = null;
 let selectedProfileAvatar = null;
 let profileAvatarPreviewUrl = null;
+let selectedProfileBanner = null;
+let profileBannerPreviewUrl = null;
+let clearProfileBanner = false;
+let profileAnimeChoices = [];
 const profileStatus = message => { const el=$('profileStatus'); if(el) el.textContent=message; };
 function showProfileAvatar(url) {
   const preview=$('profileAvatarPreview');
   if(!preview)return;
   if(url){preview.src=url;preview.hidden=false;}else{preview.removeAttribute('src');preview.hidden=true;}
 }
+function showProfileBanner(url) {
+  const preview=$('profileBannerPreview');
+  if(!preview)return;
+  if(url){preview.src=url;preview.hidden=false;}else{preview.removeAttribute('src');preview.hidden=true;}
+}
+async function loadFeaturedAnimeChoices(selectedIds=[]) {
+  const container=$('profileFeaturedChoices');
+  if(!container||!cloudUser)return;
+  container.innerHTML='<p class="profile-featured-empty">Loading your anime…</p>';
+  const {data,error}=await cloud.from('anime_entries').select('id,data').eq('user_id',cloudUser.id).limit(500);
+  if(error)throw error;
+  profileAnimeChoices=(data||[]).map(row=>({id:String(row.id),title:String(row.data?.title||'Untitled anime')})).sort((x,y)=>x.title.localeCompare(y.title));
+  const selected=new Set(Array.isArray(selectedIds)?selectedIds.map(String):[]);
+  container.innerHTML=profileAnimeChoices.length?profileAnimeChoices.map(item=>'<label class="profile-featured-choice"><input type="checkbox" value="'+esc(item.id)+'" '+(selected.has(item.id)?'checked':'')+'><span>'+esc(item.title)+'</span></label>').join(''):'<p class="profile-featured-empty">Add anime to your collection first, then you can feature up to 3 here.</p>';
+}
+$('profileFeaturedChoices').addEventListener('change',e=>{
+  if(!e.target.matches('input[type="checkbox"]'))return;
+  const checked=$('profileFeaturedChoices').querySelectorAll('input:checked');
+  if(checked.length>3){e.target.checked=false;profileStatus('You can feature up to 3 anime.');}
+});
+$('profileBannerFile').addEventListener('change',e=>{
+  const file=e.target.files?.[0]||null;
+  selectedProfileBanner=null;
+  clearProfileBanner=false;
+  if(profileBannerPreviewUrl){URL.revokeObjectURL(profileBannerPreviewUrl);profileBannerPreviewUrl=null;}
+  if(!file){showProfileBanner(currentProfile?.banner_url||'');return;}
+  if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)){e.target.value='';profileStatus('Choose a JPG, PNG, WEBP or GIF banner.');return;}
+  if(file.size>5*1024*1024){e.target.value='';profileStatus('That banner is too large. The maximum size is 5 MB.');return;}
+  selectedProfileBanner=file;
+  profileBannerPreviewUrl=URL.createObjectURL(file);
+  showProfileBanner(profileBannerPreviewUrl);
+  profileStatus('Banner selected. Save your profile to upload it.');
+});
+$('removeProfileBannerBtn').addEventListener('click',()=>{
+  selectedProfileBanner=null;clearProfileBanner=true;$('profileBannerFile').value='';
+  if(profileBannerPreviewUrl){URL.revokeObjectURL(profileBannerPreviewUrl);profileBannerPreviewUrl=null;}
+  showProfileBanner('');
+  profileStatus('Custom banner will be removed when you save.');
+});
 function updateSignedInProfile(data) {
   const username=$('signedInUsername');
   const avatar=$('signedInAvatar');
@@ -541,7 +590,7 @@ function updateSignedInProfile(data) {
 async function loadMyProfile() {
   if(!cloudUser) return;
   profileStatus('Loading profile…');
-  const {data,error}=await cloud.from('profiles').select('username,display_name,bio,avatar_url,is_public,collection_public,theme_key').eq('id',cloudUser.id).maybeSingle();
+  const {data,error}=await cloud.from('profiles').select('username,display_name,bio,avatar_url,banner_url,featured_anime,is_public,collection_public,theme_key').eq('id',cloudUser.id).maybeSingle();
   if(error) throw error;
   if(!data) throw new Error('Profile record not found. Please contact support.');
   currentProfile=data;
@@ -553,7 +602,10 @@ async function loadMyProfile() {
   document.querySelectorAll('input[name="profileTheme"]').forEach(input=>input.checked=input.value===(data.theme_key||'midnight'));
   $('profileAvatarFile').value='';
   showProfileAvatar(data.avatar_url||'');
+  selectedProfileBanner=null;clearProfileBanner=false;$('profileBannerFile').value='';
+  showProfileBanner(data.banner_url||'');
   $('profilePublic').checked=!!data.is_public;
+  await loadFeaturedAnimeChoices(data.featured_anime||[]);
   $('collectionPublic').checked=!!data.collection_public;
   $('collectionPublic').disabled=!data.is_public;
   const share=$('profileShare');
@@ -592,6 +644,7 @@ $('profileForm').addEventListener('submit',async e=>{
   const display_name=$('profileDisplayName').value.trim();
   const bio=$('profileBio').value.trim();
   const theme_key=document.querySelector('input[name="profileTheme"]:checked')?.value||'midnight';
+  const featured_anime=[...$('profileFeaturedChoices').querySelectorAll('input:checked')].map(input=>input.value).slice(0,3);
   const is_public=$('profilePublic').checked;
   const collection_public=is_public&&$('collectionPublic').checked;
   if(!/^[a-z0-9][a-z0-9_-]{2,19}$/.test(username)){profileStatus('Username must be 3–20 characters and use letters, numbers, hyphens or underscores.');return;}
@@ -610,10 +663,19 @@ $('profileForm').addEventListener('submit',async e=>{
       const {data:publicUrl}=cloud.storage.from('avatars').getPublicUrl(filePath);
       avatar_url=publicUrl.publicUrl;
     }
+    let banner_url=currentProfile?.banner_url||'';
+    if(selectedProfileBanner){
+      profileStatus('Uploading profile banner…');
+      const extension=({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif' })[selectedProfileBanner.type];
+      const filePath=cloudUser.id+'/banner-'+Date.now()+'.'+extension;
+      const {error:bannerUploadError}=await cloud.storage.from('avatars').upload(filePath,selectedProfileBanner,{contentType:selectedProfileBanner.type,upsert:false,cacheControl:'3600'});
+      if(bannerUploadError)throw bannerUploadError;
+      banner_url=cloud.storage.from('avatars').getPublicUrl(filePath).data.publicUrl;
+    }else if(clearProfileBanner){banner_url='';}
     profileStatus('Saving profile…');
-    const {data,error}=await cloud.from('profiles').update({username,display_name,bio,avatar_url,is_public,collection_public,theme_key}).eq('id',cloudUser.id).select('username,display_name,bio,avatar_url,is_public,collection_public,theme_key').single();
+    const {data,error}=await cloud.from('profiles').update({username,display_name,bio,avatar_url,banner_url,featured_anime,is_public,collection_public,theme_key}).eq('id',cloudUser.id).select('username,display_name,bio,avatar_url,banner_url,featured_anime,is_public,collection_public,theme_key').single();
     if(error)throw error;
-    currentProfile=data;updateSignedInProfile(data);selectedProfileAvatar=null;$('profileAvatarFile').value='';showProfileAvatar(data.avatar_url||'');
+    currentProfile=data;updateSignedInProfile(data);selectedProfileAvatar=null;selectedProfileBanner=null;clearProfileBanner=false;$('profileAvatarFile').value='';$('profileBannerFile').value='';showProfileAvatar(data.avatar_url||'');showProfileBanner(data.banner_url||'');
     const share=$('profileShare');share.hidden=!data.is_public;
     $('profileShareUrl').textContent=location.origin+location.pathname+'?profile='+encodeURIComponent(data.username);
     profileStatus('Profile saved successfully.');

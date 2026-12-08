@@ -499,3 +499,5 @@ dialog{border-color:color-mix(in srgb,var(--hub-accent),var(--line) 55%);backgro
 .signed-in-profile-banner-bio{max-width:600px;margin:9px 0 0;color:#eee8f4;font-size:11px;line-height:1.55}
 .signed-in-profile-banner-tag{flex:none;align-self:flex-end;padding:7px 10px;border:1px solid #ffffff40;border-radius:30px;background:#100e1870;color:#fff;font-size:8px;font-weight:800;letter-spacing:1.3px}
 @media(max-width:700px){.signed-in-profile-banner{min-height:160px;margin-top:16px;padding:22px 18px}.signed-in-profile-banner-content{min-height:114px}.signed-in-profile-banner-identity{gap:13px}.signed-in-profile-banner-avatar-wrap{width:68px;height:68px}.signed-in-profile-banner-avatar-wrap span{font-size:24px}.signed-in-profile-banner-copy h1{font-size:23px}.signed-in-profile-banner-bio{font-size:10px}.signed-in-profile-banner-tag{display:none}}
+
+.profile-featured-count{justify-self:end;color:var(--purple);font-size:10px;font-weight:700;letter-spacing:.3px}

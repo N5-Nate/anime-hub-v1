@@ -70,7 +70,14 @@ Deno.serve(async (req: Request) => {
         tmdbUrl.searchParams.set("include_adult", "false");
       } else {
         tmdbUrl.searchParams.set("with_original_language", "ja");
-        tmdbUrl.searchParams.set("with_genres", genreId ? "16," + genreId : "16");
+        // TMDB TV series do not have a Romance genre (10749 is movie-only).
+        // Use the Romance keyword instead, while retaining Animation as the anime filter.
+        if (genreId === "10749") {
+          tmdbUrl.searchParams.set("with_genres", "16");
+          tmdbUrl.searchParams.set("with_keywords", "9840");
+        } else {
+          tmdbUrl.searchParams.set("with_genres", genreId ? "16," + genreId : "16");
+        }
         tmdbUrl.searchParams.set("sort_by", sort);
         tmdbUrl.searchParams.set("vote_count.gte", "100");
         if (year) tmdbUrl.searchParams.set("first_air_date_year", year);

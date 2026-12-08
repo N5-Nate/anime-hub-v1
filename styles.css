@@ -433,3 +433,19 @@ dialog{border-color:color-mix(in srgb,var(--hub-accent),var(--line) 55%);backgro
 .toast{background:var(--panel2);border-color:var(--hub-accent-strong)}
 .auth-panel{background:var(--panel)}
 .private-pill i{background:var(--green)}
+
+
+/* Password recovery */
+.auth-link{grid-column:1/-1;justify-self:start;padding:2px 0;border:0;background:none;color:var(--purple);font:600 10px 'DM Sans',sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.auth-recovery{grid-column:1/-1;max-width:440px;width:100%;padding:15px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.auth-recovery[hidden]{display:none}
+.auth-recovery h3{margin:0 0 6px;font:700 14px Manrope;color:var(--text)}
+.auth-recovery>p{margin:0 0 12px;color:var(--muted);font-size:10px;line-height:1.5}
+.auth-recovery form{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.auth-recovery label{display:block;min-width:0;color:#bcb3ca;font-size:9px}
+.auth-recovery input{display:block;width:100%;min-width:0;margin-top:5px;padding:10px;background:#110f19;border:1px solid #393147;border-radius:7px;color:#f4effb;font-size:11px}
+.auth-recovery-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.auth-recovery-actions button{flex:1}
+.auth-recovery-message{margin:10px 0 0!important;min-height:1em;color:var(--muted);font-size:10px}
+.auth-recovery button:disabled{opacity:.55;cursor:wait}
+@media(max-width:700px){.auth-recovery{padding:13px}.auth-recovery form{grid-template-columns:1fr}.auth-recovery-actions{grid-column:auto}.auth-recovery-actions button{width:100%}}

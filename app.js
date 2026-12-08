@@ -71,7 +71,7 @@ function normalize(a){a={...a};a.seasons=Array.isArray(a.seasons)&&a.seasons.len
 function load(key=LIVE_KEY,includeStarter=true){try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(!Array.isArray(saved))return includeStarter?starter.map(normalize):[];const merged=saved.map(normalize);if(includeStarter){const names=new Set(merged.map(a=>slug(a.title)));starter.forEach(s=>{if(!names.has(slug(s.title)))merged.push(normalize(s));});}return merged;}catch{return includeStarter?starter.map(normalize):[];}}
 function userStorageKey(userId){return 'anime-hub-library-user-'+String(userId);}
 function persist(){if(workspace==='test'){localStorage.setItem(TEST_KEY,JSON.stringify(anime));}else{if(!activeCloudUser){toast('Sign in to access or change an account collection');return;}localStorage.setItem(userStorageKey(activeCloudUser.id),JSON.stringify(anime));}render();if(workspace==='live'&&cloudPersistHook)cloudPersistHook();}
-function switchWorkspace(){const next=workspace==='live'?'test':'live';if(next==='live'&&!confirm('Return to your REAL collection? Your test collection will remain safely separate.'))return;if(next==='test'&&!confirm('Enter isolated TEST MODE? Changes here will not be saved to your real collection or cloud account.'))return;workspace=next;anime=workspace==='test'?load(TEST_KEY,false):[];currentView='home';$('workspaceBtn').textContent=workspace==='test'?'↩ Return to live collection':'🧪 Test Mode';$('workspaceBanner').hidden=workspace!=='test';render();if(workspace==='live'&&activeCloudUser){loadCloudCollection(activeCloudUser).catch(error=>setSyncStatus('Could not reload cloud collection: '+(error.message||'Please try again'),'error'));}else if(workspace==='test')setSyncStatus('TEST MODE · local-only · cloud sync disabled','busy');else setSyncStatus('Sign in to view your private collection');toast(workspace==='test'?'Test workspace opened':'Live collection restored');}
+function switchWorkspace(){if(!ownerRoleActive){updateWorkspaceAccess();return;}const next=workspace==='live'?'test':'live';if(next==='live'&&!confirm('Return to your REAL collection? Your test collection will remain safely separate.'))return;if(next==='test'&&!confirm('Enter isolated TEST MODE? Changes here will not be saved to your real collection or cloud account.'))return;workspace=next;anime=workspace==='test'?load(TEST_KEY,false):[];currentView='home';$('workspaceBtn').textContent=workspace==='test'?'↩ Return to live collection':'🧪 Test Mode';updateWorkspaceAccess();render();if(workspace==='live'&&activeCloudUser){loadCloudCollection(activeCloudUser).catch(error=>setSyncStatus('Could not reload cloud collection: '+(error.message||'Please try again'),'error'));}else if(workspace==='test')setSyncStatus('TEST MODE · local-only · cloud sync disabled','busy');else setSyncStatus('Sign in to view your private collection');toast(workspace==='test'?'Test workspace opened':'Live collection restored');}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function statusName(s){return ({watching:'WATCHING',watchlist:'PLAN TO WATCH',completed:'COMPLETED',paused:'ON HOLD',dropped:'DROPPED',interested:'INTERESTED'})[s]||String(s).toUpperCase();}
 function activeSeason(a){return a.seasons.find(s=>Number(s.number)===Number(a.currentSeason))||a.seasons[0]||{number:1,episode:0,total:0};}
@@ -1002,6 +1002,17 @@ async function loadCloudCollection(user) {
 
 let ownerRoleActive = false;
 let ownerUsersCache = [];
+function updateWorkspaceAccess() {
+  const allowed = !!ownerRoleActive;
+  const button = $('workspaceBtn');
+  const banner = $('workspaceBanner');
+  if (button) {
+    button.hidden = !allowed;
+    button.textContent = workspace === 'test' ? '↩ Return to live collection' : '🧪 Test Mode';
+  }
+  if (banner) banner.hidden = !allowed || workspace !== 'test';
+}
+
 function setOwnerStatus(message, state='') {
   const el = $('ownerStatus');
   if (el) { el.textContent = message; el.dataset.state = state; }
@@ -1010,9 +1021,10 @@ async function refreshOwnerDashboard() {
   const panel = $('ownerPanel');
   if (!panel || !cloudUser) { if (panel) panel.hidden = true; return; }
   const { data, error } = await cloud.from('user_roles').select('role').eq('user_id', cloudUser.id).maybeSingle();
-  if (error) { panel.hidden = true; console.error('Anime Hub role check:', error); return; }
+  if (error) { ownerRoleActive = false; panel.hidden = true; updateWorkspaceAccess(); console.error('Anime Hub role check:', error); return; }
   ownerRoleActive = data?.role === 'owner';
   panel.hidden = !ownerRoleActive;
+  updateWorkspaceAccess();
   if (ownerRoleActive) await loadOwnerUsers();
 }
 function formatAccountDate(value) {
@@ -1351,7 +1363,7 @@ async function handleAuthSession(session) {
     setSyncStatus(workspace === 'test' ? 'TEST MODE · local-only · cloud sync disabled' : 'Signed out · private collection hidden');
     setAuthMessage('Sign in or create an account to access your private collection.');
     $('profileEditor').hidden=true; currentProfile=null; updateSignedInProfile(null);
-    ownerRoleActive=false; ownerUsersCache=[]; $('ownerPanel').hidden=true;
+    ownerRoleActive=false; ownerUsersCache=[]; $('ownerPanel').hidden=true; updateWorkspaceAccess();
     return;
   }
   setAuthMessage('Signed in as ' + cloudUser.email);

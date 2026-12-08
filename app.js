@@ -1357,12 +1357,54 @@ $('userSearch').addEventListener('input', renderUserDirectory);
 $('closeActivityBtn').addEventListener('click', () => { $('userActivityPanel').hidden = true; });
 
 let passwordRecoveryActive = false;
+let pendingConfirmationEmail = '';
+function authEmailRedirectUrl() {
+  const redirectUrl = new URL('./', window.location.href);
+  redirectUrl.search = '';
+  redirectUrl.hash = '';
+  return redirectUrl.toString();
+}
+function showEmailConfirmation(email, message = 'Check your inbox and spam folder for the confirmation link.') {
+  pendingConfirmationEmail = String(email || '').trim();
+  $('authForm').hidden = true;
+  $('authSignedIn').hidden = true;
+  $('passwordRecoveryRequest').hidden = true;
+  $('passwordUpdatePanel').hidden = true;
+  $('emailConfirmationPanel').hidden = false;
+  $('emailConfirmationAddress').textContent = pendingConfirmationEmail;
+  $('emailConfirmationMessage').textContent = message;
+  setAuthMessage('One more step: confirm your email address to finish creating your account.');
+}
+async function resendSignupConfirmation() {
+  if (!pendingConfirmationEmail) {
+    $('emailConfirmationMessage').textContent = 'Enter your email address on the sign-in screen and try creating your account again.';
+    return;
+  }
+  const button = $('resendConfirmationBtn');
+  button.disabled = true;
+  $('emailConfirmationMessage').textContent = 'Sending a new confirmation link…';
+  try {
+    const { error } = await cloud.auth.resend({
+      type: 'signup',
+      email: pendingConfirmationEmail,
+      options: { emailRedirectTo: authEmailRedirectUrl() }
+    });
+    if (error) throw error;
+    $('emailConfirmationMessage').textContent = 'If this address still needs confirmation, a new link has been sent. Check your inbox and spam folder.';
+  } catch (error) {
+    console.error('Anime Hub confirmation resend:', error);
+    $('emailConfirmationMessage').textContent = 'We could not send another link just now. Please wait a little while and try again.';
+  } finally {
+    button.disabled = false;
+  }
+}
 async function handleAuthSession(session) {
   cloudUser = session?.user || null;
   activeCloudUser = cloudUser;
   const signedIn = !!cloudUser;
   $('authForm').hidden = signedIn;
   $('authSignedIn').hidden = !signedIn;
+  if (signedIn) $('emailConfirmationPanel').hidden = true;
   $('signedInEmail').textContent = signedIn ? cloudUser.email : '';
   if (passwordRecoveryActive && signedIn) {
     $('authForm').hidden = true;
@@ -1449,16 +1491,24 @@ async function authenticate(mode) {
   setAuthMessage(mode === 'signup' ? 'Creating your account…' : 'Signing you in…');
   try {
     const result = mode === 'signup'
-      ? await cloud.auth.signUp({ email, password })
+      ? await cloud.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: authEmailRedirectUrl() }
+        })
       : await cloud.auth.signInWithPassword({ email, password });
     if (result.error) throw result.error;
     if (mode === 'signup' && !result.data.session) {
-      setAuthMessage('Account created. Check your email for a confirmation link, then return here and sign in.');
+      showEmailConfirmation(email, 'A confirmation link has been requested. Open the email to verify your address. If it does not arrive, you can request another below.');
     } else if (mode === 'signup') {
       setAuthMessage('Account created. Loading your collection…');
     }
   } catch (error) {
-    setAuthMessage(error.message || 'Sign-in failed. Please try again.');
+    if (mode === 'signin' && (error.code === 'email_not_confirmed' || /email not confirmed/i.test(error.message || ''))) {
+      showEmailConfirmation(email, 'This account still needs email confirmation. Check your inbox or request a fresh link below.');
+    } else {
+      setAuthMessage(error.message || 'Sign-in failed. Please try again.');
+    }
   } finally {
     $('signInBtn').disabled = false;
     $('signUpBtn').disabled = false;
@@ -1468,6 +1518,14 @@ $('workspaceBtn').addEventListener('click', switchWorkspace);
 $('signInBtn').addEventListener('click', () => authenticate('signin'));
 $('signUpBtn').addEventListener('click', () => authenticate('signup'));
 $('authForm').addEventListener('submit', e => { e.preventDefault(); authenticate('signin'); });
+$('resendConfirmationBtn').addEventListener('click', resendSignupConfirmation);
+$('backFromConfirmationBtn').addEventListener('click', () => {
+  $('emailConfirmationPanel').hidden = true;
+  $('authForm').hidden = false;
+  $('authEmail').value = pendingConfirmationEmail || $('authEmail').value;
+  $('authPassword').value = '';
+  setAuthMessage('Sign in once your email address has been confirmed.');
+});
 $('forgotPasswordBtn').addEventListener('click', () => {
   $('authForm').hidden = true;
   $('passwordRecoveryRequest').hidden = false;

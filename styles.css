@@ -581,3 +581,74 @@ dialog{border-color:color-mix(in srgb,var(--hub-accent),var(--line) 55%);backgro
   .discover-pagination button{min-height:44px}
   .discover-card-actions button{min-height:40px}
 }
+
+/* Refined mobile tab bar: floating surface, clearer active state and stronger touch feedback. */
+@media (max-width:700px){
+  .main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+  .mobile-nav{
+    left:10px;
+    right:10px;
+    bottom:calc(8px + env(safe-area-inset-bottom));
+    height:66px;
+    padding:5px 5px;
+    border:1px solid color-mix(in srgb,var(--line),#ffffff 9%);
+    border-radius:19px;
+    background:color-mix(in srgb,var(--hub-sidebar),#100d18 8%);
+    box-shadow:0 8px 30px #0008,0 1px 0 #ffffff0b inset;
+    backdrop-filter:blur(20px) saturate(145%);
+    -webkit-backdrop-filter:blur(20px) saturate(145%);
+    justify-content:stretch;
+    gap:2px;
+  }
+  .mobile-nav a{
+    flex:1 1 0;
+    min-width:0;
+    min-height:52px;
+    padding:4px 0;
+    border-radius:13px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    color:var(--muted);
+    transition:background-color .18s ease,color .18s ease,transform .18s ease;
+  }
+  .mobile-nav a span{
+    width:31px;
+    height:27px;
+    display:grid;
+    place-items:center;
+    border-radius:10px;
+    font-size:19px;
+    line-height:1;
+    transition:background-color .18s ease,transform .18s ease;
+  }
+  .mobile-nav a small{
+    font-size:8px;
+    line-height:1;
+    font-weight:650;
+    letter-spacing:.12px;
+    white-space:nowrap;
+  }
+  .mobile-nav a.active{
+    color:var(--hub-accent,#c9aaff);
+    background:color-mix(in srgb,var(--hub-accent,#a982e8),transparent 91%);
+  }
+  .mobile-nav a.active span{
+    background:color-mix(in srgb,var(--hub-accent,#a982e8),transparent 83%);
+    transform:translateY(-1px);
+  }
+  .mobile-nav a:active{transform:scale(.96)}
+  .mobile-nav a:focus-visible{
+    outline:2px solid var(--hub-accent,#c9aaff);
+    outline-offset:-2px;
+  }
+}
+@media (max-width:360px){
+  .mobile-nav{left:6px;right:6px;padding-left:2px;padding-right:2px}
+  .mobile-nav a small{font-size:7.5px;letter-spacing:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .mobile-nav a,.mobile-nav a span{transition:none}
+}

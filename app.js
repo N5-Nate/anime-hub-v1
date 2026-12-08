@@ -465,16 +465,7 @@ const requestedPublicProfile = new URLSearchParams(location.search).get('profile
 if(requestedPublicProfile) {
   document.querySelector('.app-shell').hidden = true;
   const mobileNav = document.querySelector('.mobile-nav');
-  if (mobileNav) {
-    mobileNav.hidden = false;
-    mobileNav.addEventListener('click',event=>{
-      const button=event.target.closest('button[data-view]');
-      if(!button)return;
-      const destination=button.dataset.view;
-      if(!['home','watching','watchlist','completed','all','discover'].includes(destination))return;
-      location.href='./?view='+encodeURIComponent(destination);
-    });
-  }
+  if (mobileNav) mobileNav.hidden = false;
   $('publicProfilePage').hidden = false;
   async function loadPublicProfile() {
     const status = $('publicProfileStatus');

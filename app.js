@@ -63,7 +63,7 @@ const starter = [
 ['Oshi no Ko','watching'],['My Teen Romantic Comedy SNAFU','interested']
 ].map(([title,status,priority=''])=>({id:'seed-'+slug(title),title,status,priority,episode:title==='Oshi no Ko'?2:0,total:0,seasons:[{number:1,episode:title==='Oshi no Ko'?2:0,total:0}],currentSeason:1,poster:'',note:'',favourite:['Alya Sometimes Hides Her Feelings in Russian','The Fragrant Flower Blooms with Dignity','The Angel Next Door Spoils Me Rotten'].includes(title),anilistId:null}));
 const requestedHomeView=new URLSearchParams(location.search).get('view');
-let anime=[],currentView=['home','watching','watchlist','completed','all','discover'].includes(requestedHomeView)?requestedHomeView:'discover',metadataBusy=false;
+let anime=[],currentView=['home','watching','watchlist','completed','all','discover'].includes(requestedHomeView)?requestedHomeView:'home',metadataBusy=false;
 let discoverPage=1,discoverLoading=false,discoverHasMore=true,discoverItems=[],discoverRequestToken=0;
 let publicAnimeCollection=[];
 let detailEpisodeGuide=null;
@@ -1598,6 +1598,7 @@ async function handleAuthSession(session) {
     return;
   }
   if (!signedIn) {
+    if (!requestedHomeView) currentView='discover';
     clearTimeout(cloudSyncTimer);
     cloudSyncPending = false;
     if (workspace === 'live') { anime = []; render(); }

@@ -483,8 +483,9 @@ if(requestedPublicProfile) {
       const favouriteCount=animeList.filter(a=>a.favourite).length;
       const episodeCount=animeList.reduce((sum,a)=>sum+(Array.isArray(a.watchedEpisodes)?a.watchedEpisodes.length:(Array.isArray(a.seasons)?a.seasons.reduce((n,s)=>n+Number(s.episode||0),0):Number(a.episode||0))),0);
       const hero = $('publicProfileHero');
-      hero.className='public-profile-hero theme-'+themeKey+(data.banner_url&&/^https?:\\/\\//i.test(data.banner_url)?' has-custom-banner':'');
-      hero.style.setProperty('--profile-banner-image',data.banner_url&&/^https?:\\/\\//i.test(data.banner_url)?'url("'+String(data.banner_url).replace(/["\\\\]/g,'')+'")':'none');
+      const hasBanner=typeof data.banner_url==='string'&&data.banner_url.startsWith('https://');
+      hero.className='public-profile-hero theme-'+themeKey+(hasBanner?' has-custom-banner':'');
+      hero.style.setProperty('--profile-banner-image',hasBanner?'url("'+data.banner_url.replace(/["\\\\]/g,'')+'")':'none');
       hero.innerHTML = '<div class="public-profile-identity">'+(avatar?'<img class="public-profile-avatar" src="'+esc(avatar)+'" alt="">':'<div class="public-profile-avatar public-profile-avatar-fallback">✦</div>')+'<div class="public-profile-names"><div class="eyebrow">ANIME HUB MEMBER</div><h1>'+displayName+'</h1><p>@'+username+'</p></div></div>'+(bio?'<p class="public-profile-bio">'+bio+'</p>':'')+'<div class="public-profile-stats"><div><strong>'+animeList.length+'</strong><span>IN COLLECTION</span></div><div><strong>'+watchingCount+'</strong><span>WATCHING</span></div><div><strong>'+completedCount+'</strong><span>COMPLETED</span></div><div><strong>'+watchlistCount+'</strong><span>WATCHLIST</span></div><div><strong>'+favouriteCount+'</strong><span>FAVOURITES</span></div><div><strong>'+episodeCount.toLocaleString()+'</strong><span>EPISODES WATCHED</span></div></div>';
       if(featuredList.length) {
         $('publicFeaturedSection').hidden=false;

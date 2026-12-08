@@ -705,7 +705,7 @@ function updateSignedInProfile(data) {
   const homeName=$('homeProfileDisplayName');
   const homeUsername=$('homeProfileUsername');
   const homeBio=$('homeProfileBio');
-  const bannerUrl=typeof data?.banner_url==='string'&&/^https?:\\/\\//i.test(data.banner_url)?data.banner_url:'';
+  const bannerUrl=typeof data?.banner_url==='string'&&(data.banner_url.startsWith('https://')||data.banner_url.startsWith('http://'))?data.banner_url:'';
   if(banner){
     banner.hidden=!bannerUrl||currentView!=='home';
     banner.style.setProperty('--home-banner-image',bannerUrl?'url("'+bannerUrl.replace(/["\\\\]/g,'')+'")':'none');

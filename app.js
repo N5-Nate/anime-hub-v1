@@ -495,7 +495,19 @@ if(requestedPublicProfile) {
         $('publicCollectionSection').hidden=false;
         $('publicCollectionTitle').textContent=displayName+"'s collection";
         $('publicCollectionSummary').textContent=animeList.length ? 'A look at the anime in this collection.' : 'This collection is public but does not have any anime in it yet.';
-        $('publicAnimeGrid').innerHTML=animeList.length?animeList.map(renderPublicAnimeCard).join(''):'<div class="public-profile-empty">No anime to show yet.</div>';
+        const sections=Array.isArray(data.collection_sections)&&data.collection_sections.length?data.collection_sections:['all'];
+        const sectionDefs=[
+          {key:'all',label:'All anime',items:animeList},
+          {key:'watching',label:'Currently watching',items:animeList.filter(item=>item.status==='watching')},
+          {key:'completed',label:'Completed',items:animeList.filter(item=>item.status==='completed')},
+          {key:'watchlist',label:'Watchlist',items:animeList.filter(item=>item.status==='watchlist')},
+          {key:'favourites',label:'Favourites',items:animeList.filter(item=>item.favourite)}
+        ];
+        $('publicAnimeGrid').innerHTML=sections.map(key=>{
+          const section=sectionDefs.find(item=>item.key===key);
+          if(!section||!section.items.length)return '';
+          return '<section class="public-collection-group"><h3>'+section.label+'</h3><div class="anime-grid">'+section.items.map(renderPublicAnimeCard).join('')+'</div></section>';
+        }).join('')||'<div class="public-profile-empty">No anime in the selected sections yet.</div>';
       }
     } catch(error) {
       console.error('Public Anime Hub profile:',error);
@@ -545,6 +557,53 @@ async function loadFeaturedAnimeChoices(selectedIds=[]) {
   const selected=new Set(Array.isArray(selectedIds)?selectedIds.map(String):[]);
   container.innerHTML=profileAnimeChoices.length?profileAnimeChoices.map(item=>'<label class="profile-featured-choice"><input type="checkbox" value="'+esc(item.id)+'" '+(selected.has(item.id)?'checked':'')+'><span>'+esc(item.title)+'</span></label>').join(''):'<p class="profile-featured-empty">Add anime to your collection first, then you can feature up to 3 here.</p>';
 }
+const PROFILE_SECTION_OPTIONS=[
+  {key:'all',label:'All anime'},
+  {key:'watching',label:'Currently watching'},
+  {key:'completed',label:'Completed'},
+  {key:'watchlist',label:'Watchlist'},
+  {key:'favourites',label:'Favourites'}
+];
+function getProfileSectionOrder(){
+  const root=$('profileSectionChoices');
+  if(!root)return ['all'];
+  const order=[...root.querySelectorAll('.profile-section-row')].filter(row=>row.querySelector('input').checked).map(row=>row.dataset.section);
+  return order.length?order:['all'];
+}
+function renderProfileSectionChoices(saved=['all']){
+  const root=$('profileSectionChoices');
+  if(!root)return;
+  let order=Array.isArray(saved)?saved.filter(key=>PROFILE_SECTION_OPTIONS.some(item=>item.key===key)):[];
+  if(!order.length)order=['all'];
+  if(order.includes('all'))order=['all'];
+  root.innerHTML=order.map(key=>{
+    const item=PROFILE_SECTION_OPTIONS.find(option=>option.key===key);
+    return '<div class="profile-section-row" data-section="'+key+'"><label><input type="checkbox" '+(order.includes(key)?'checked':'')+'><span>'+item.label+'</span></label><div class="profile-section-move"><button type="button" data-move="-1" aria-label="Move '+item.label+' up">↑</button><button type="button" data-move="1" aria-label="Move '+item.label+' down">↓</button></div></div>';
+  }).join('');
+}
+$('profileSectionChoices').addEventListener('change',e=>{
+  if(!e.target.matches('input[type="checkbox"]'))return;
+  const row=e.target.closest('.profile-section-row');
+  if(row?.dataset.section==='all'&&e.target.checked){
+    renderProfileSectionChoices(['all']);return;
+  }
+  if(e.target.checked&&$('profileSectionChoices').querySelector('[data-section="all"]')){
+    renderProfileSectionChoices([row.dataset.section]);return;
+  }
+  if(!$('profileSectionChoices').querySelector('input:checked')){
+    renderProfileSectionChoices(['all']);return;
+  }
+});
+$('profileSectionChoices').addEventListener('click',e=>{
+  const button=e.target.closest('button[data-move]');
+  if(!button)return;
+  const row=button.closest('.profile-section-row');
+  const direction=Number(button.dataset.move);
+  const sibling=direction<0?row.previousElementSibling:row.nextElementSibling;
+  if(!sibling)return;
+  if(direction<0)row.parentNode.insertBefore(row,sibling);
+  else row.parentNode.insertBefore(sibling,row);
+});
 $('profileFeaturedChoices').addEventListener('change',e=>{
   if(!e.target.matches('input[type="checkbox"]'))return;
   const checked=$('profileFeaturedChoices').querySelectorAll('input:checked');
@@ -591,7 +650,7 @@ function updateSignedInProfile(data) {
 async function loadMyProfile() {
   if(!cloudUser) return;
   profileStatus('Loading profile…');
-  const {data,error}=await cloud.from('profiles').select('username,display_name,bio,avatar_url,banner_url,featured_anime,is_public,collection_public,theme_key').eq('id',cloudUser.id).maybeSingle();
+  const {data,error}=await cloud.from('profiles').select('username,display_name,bio,avatar_url,banner_url,featured_anime,collection_sections,is_public,collection_public,theme_key').eq('id',cloudUser.id).maybeSingle();
   if(error) throw error;
   if(!data) throw new Error('Profile record not found. Please contact support.');
   currentProfile=data;
@@ -607,6 +666,7 @@ async function loadMyProfile() {
   showProfileBanner(data.banner_url||'');
   $('profilePublic').checked=!!data.is_public;
   await loadFeaturedAnimeChoices(data.featured_anime||[]);
+  renderProfileSectionChoices(data.collection_sections||['all']);
   $('collectionPublic').checked=!!data.collection_public;
   $('collectionPublic').disabled=!data.is_public;
   const share=$('profileShare');
@@ -646,6 +706,7 @@ $('profileForm').addEventListener('submit',async e=>{
   const bio=$('profileBio').value.trim();
   const theme_key=document.querySelector('input[name="profileTheme"]:checked')?.value||'midnight';
   const featured_anime=[...$('profileFeaturedChoices').querySelectorAll('input:checked')].map(input=>input.value).slice(0,3);
+  const collection_sections=getProfileSectionOrder();
   const is_public=$('profilePublic').checked;
   const collection_public=is_public&&$('collectionPublic').checked;
   if(!/^[a-z0-9][a-z0-9_-]{2,19}$/.test(username)){profileStatus('Username must be 3–20 characters and use letters, numbers, hyphens or underscores.');return;}
@@ -674,7 +735,7 @@ $('profileForm').addEventListener('submit',async e=>{
       banner_url=cloud.storage.from('avatars').getPublicUrl(filePath).data.publicUrl;
     }else if(clearProfileBanner){banner_url='';}
     profileStatus('Saving profile…');
-    const {data,error}=await cloud.from('profiles').update({username,display_name,bio,avatar_url,banner_url,featured_anime,is_public,collection_public,theme_key}).eq('id',cloudUser.id).select('username,display_name,bio,avatar_url,banner_url,featured_anime,is_public,collection_public,theme_key').single();
+    const {data,error}=await cloud.from('profiles').update({username,display_name,bio,avatar_url,banner_url,featured_anime,collection_sections,is_public,collection_public,theme_key}).eq('id',cloudUser.id).select('username,display_name,bio,avatar_url,banner_url,featured_anime,collection_sections,is_public,collection_public,theme_key').single();
     if(error)throw error;
     currentProfile=data;updateSignedInProfile(data);selectedProfileAvatar=null;selectedProfileBanner=null;clearProfileBanner=false;$('profileAvatarFile').value='';$('profileBannerFile').value='';showProfileAvatar(data.avatar_url||'');showProfileBanner(data.banner_url||'');
     const share=$('profileShare');share.hidden=!data.is_public;

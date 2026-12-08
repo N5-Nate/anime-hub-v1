@@ -55,12 +55,12 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "discover") {
-      query = query.trim().replace(/\\s+/g, " ").slice(0, 100);
+      query = query.trim().replace(/\s+/g, " ").slice(0, 100);
       page = Math.max(1, Math.min(500, Number.isInteger(page) ? page : 1));
       const allowedSorts = ["popularity.desc", "vote_average.desc", "first_air_date.desc"];
       if (!allowedSorts.includes(sort)) sort = "popularity.desc";
       if (genreId && !/^(10759|35|18|10765|9648|10751|10762)$/.test(genreId)) genreId = "";
-      if (year && !/^\\d{4}$/.test(year)) year = "";
+      if (year && !/^\d{4}$/.test(year)) year = "";
       const endpoint = query ? "search/tv" : "discover/tv";
       const tmdbUrl = new URL("https://api.themoviedb.org/3/" + endpoint);
       tmdbUrl.searchParams.set("language", "en-US");
@@ -188,7 +188,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action !== "search") return jsonResponse({ error: "Unknown catalogue action." }, 400);
-    query = query.trim().replace(/\\s+/g, " ").slice(0, 100);
+    query = query.trim().replace(/\s+/g, " ").slice(0, 100);
     if (query.length < 2) return jsonResponse({ error: "Enter at least 2 characters." }, 400);
 
     const tmdbUrl = new URL("https://api.themoviedb.org/3/search/multi");

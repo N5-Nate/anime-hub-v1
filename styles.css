@@ -326,3 +326,21 @@
 @media(max-width:520px){.profile-theme-options{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-form{grid-template-columns:1fr}.profile-theme-field{grid-column:auto}.public-profile-stats strong{font-size:19px}.public-profile-stats span{font-size:7px}}
 
 .public-anime-rating{color:#c6a4ff;font-weight:700;white-space:nowrap}.public-anime-genres{display:block;margin-top:5px;color:var(--muted);font-size:9px;line-height:1.4}
+
+/* Profile banner and featured anime customisation */
+.profile-banner-field,.profile-featured-field{grid-column:1/-1;display:grid;gap:8px;color:#e9e1f2;font-size:11px}
+.profile-banner-field>label,.profile-featured-field>div:first-child{display:grid;gap:5px}
+.profile-banner-field>label span,.profile-featured-field>div:first-child span{color:var(--muted);font-size:9px;line-height:1.5}
+.profile-banner-control{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.profile-banner-control input{max-width:100%;color:#cfc3df;font-size:10px}
+#profileBannerPreview{width:min(100%,460px);height:112px;object-fit:cover;border-radius:9px;border:1px solid #49375e;background:#110f19}
+#profileBannerPreview[hidden]{display:none}
+.profile-featured-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:220px;overflow:auto;padding:10px;background:#14111e;border:1px solid var(--line);border-radius:8px}
+.profile-featured-choice{display:flex;align-items:center;gap:8px;min-width:0;padding:7px;border-radius:6px;background:#ffffff06;color:#e9e1f2;font-size:10px}
+.profile-featured-choice span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-featured-empty{grid-column:1/-1;margin:0;color:var(--muted);font-size:10px}
+.public-profile-hero.has-custom-banner{position:relative;isolation:isolate;background-image:linear-gradient(90deg,#100e18ee,#100e18a8),var(--profile-banner-image),linear-gradient(140deg,#21172f,#33264a);background-size:cover;background-position:center}
+.public-featured-section{padding:34px 0 8px}
+.public-featured-section .public-collection-heading{margin-bottom:20px}
+.public-featured-section .public-anime-card{max-width:100%}
+@media(max-width:600px){.profile-featured-choices{grid-template-columns:1fr}.profile-banner-control>*{width:100%}}

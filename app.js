@@ -62,7 +62,8 @@ const starter = [
 ['Overgeared','watchlist'],['Tune Into the Midnight Heart','watchlist'],
 ['Oshi no Ko','watching'],['My Teen Romantic Comedy SNAFU','interested']
 ].map(([title,status,priority=''])=>({id:'seed-'+slug(title),title,status,priority,episode:title==='Oshi no Ko'?2:0,total:0,seasons:[{number:1,episode:title==='Oshi no Ko'?2:0,total:0}],currentSeason:1,poster:'',note:'',favourite:['Alya Sometimes Hides Her Feelings in Russian','The Fragrant Flower Blooms with Dignity','The Angel Next Door Spoils Me Rotten'].includes(title),anilistId:null}));
-let anime=[],currentView='home',metadataBusy=false;
+const requestedHomeView=new URLSearchParams(location.search).get('view');
+let anime=[],currentView=['home','watching','watchlist','completed','all'].includes(requestedHomeView)?requestedHomeView:'home',metadataBusy=false;
 let discoverPage=1,discoverLoading=false,discoverHasMore=true,discoverItems=[],discoverRequestToken=0;
 let publicAnimeCollection=[];
 let detailEpisodeGuide=null;
@@ -464,7 +465,16 @@ const requestedPublicProfile = new URLSearchParams(location.search).get('profile
 if(requestedPublicProfile) {
   document.querySelector('.app-shell').hidden = true;
   const mobileNav = document.querySelector('.mobile-nav');
-  if (mobileNav) mobileNav.hidden = true;
+  if (mobileNav) {
+    mobileNav.hidden = false;
+    mobileNav.addEventListener('click',event=>{
+      const button=event.target.closest('button[data-view]');
+      if(!button)return;
+      const destination=button.dataset.view;
+      if(!['home','watching','watchlist','completed','all'].includes(destination))return;
+      location.href='./?view='+encodeURIComponent(destination);
+    });
+  }
   $('publicProfilePage').hidden = false;
   async function loadPublicProfile() {
     const status = $('publicProfileStatus');

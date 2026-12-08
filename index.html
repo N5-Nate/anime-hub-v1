@@ -42,12 +42,13 @@
           <span class="private-pill"><i></i> YOUR COLLECTION</span>
           <button class="subtle-button" id="workspaceBtn" type="button" hidden>🧪 Test Mode</button>
           
+          <button type="button" class="subtle-button" id="guestSignInBtn">Sign in</button>
           <button class="primary-button" id="addTopBtn">＋ <span>Add anime</span></button>
         </div>
       </header>
 
       <section class="workspace-banner" id="workspaceBanner" hidden><strong>🧪 TEST MODE ACTIVE</strong><span>This workspace is stored separately on this device. Cloud sync and your real collection are protected.</span></section>
-      <section class="auth-panel" id="authPanel">
+      <section class="auth-panel" id="authPanel" hidden>
         <div class="auth-copy"><div class="eyebrow">CLOUD COLLECTION</div><h2>Keep your anime in sync</h2><p id="authMessage">Sign in or create an account to access your collection on any device.</p></div>
         <form id="authForm" class="auth-form">
           <label>Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
@@ -263,6 +264,6 @@
   </dialog>
   <div class="toast" id="toast" role="status"></div>
   <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.dispatchEvent(new Event('animehub-supabase-ready'))" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';this.onload=function(){window.dispatchEvent(new Event('animehub-supabase-ready'))};"></script>
-  <script src="./app.js?v=profile-sharing-1"></script>
+  <script src="./app.js?v=guest-explore-1"></script>
 </body>
 </html>

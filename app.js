@@ -487,7 +487,7 @@ function addCatalogueEntry(item){
   if(existing){toast('That anime is already in your library.');return null;}
   const title=candidate.title||'Untitled anime';
   const entry=normalize({id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),title,status:'watchlist',priority:'',episode:0,total:0,seasons:[{number:1,episode:0,total:0}],currentSeason:1,poster:item.poster||(catalogue.poster_path?'https://image.tmdb.org/t/p/w500'+catalogue.poster_path:''),note:'',favourite:false,catalogue});
-  anime.push(entry);persist();toast(title+' added to your watchlist'+(!activeCloudUser?' on this device only. Sign in to keep it synced.':'.'));
+  anime.push(entry);persist();toast(title+' added to your watchlist'+(!activeCloudUser?' · saved on this device only. Sign in later to transfer it to your account.':'.'));
   return entry;
 }
 function addDiscoverAnime(item){const entry=addCatalogueEntry({...item,title:item.title||item.name});if(entry)renderDiscover();
@@ -1171,6 +1171,30 @@ async function syncCollectionToCloud() {
     }
   }
 }
+async function mergeGuestCollectionIntoAccount(){
+  if(!activeCloudUser||workspace!=='live')return;
+  const guest=load(GUEST_KEY,false).map(normalize);
+  if(!guest.length)return;
+  const additions=guest.filter(item=>!findAnimeDuplicate(item));
+  anime.push(...additions);
+  try{
+    const rows=anime.map(item=>({user_id:activeCloudUser.id,id:String(item.id),data:item,updated_at:new Date().toISOString()}));
+    if(rows.length){const {error}=await cloudClient.from('anime_entries').upsert(rows,{onConflict:'user_id,id'});if(error)throw error;}
+    const {data,error:verifyError}=await cloudClient.from('anime_entries').select('id').eq('user_id',activeCloudUser.id);
+    if(verifyError)throw verifyError;
+    const verifiedIds=new Set((data||[]).map(row=>String(row.id)));
+    const missing=anime.filter(item=>!verifiedIds.has(String(item.id)));
+    if(missing.length)throw new Error('Cloud verification failed for '+missing.length+' guest anime entries');
+    localStorage.setItem(userStorageKey(activeCloudUser.id),JSON.stringify(anime));
+    localStorage.removeItem(GUEST_KEY);
+    render();
+    setSyncStatus('Guest collection transferred and verified ('+additions.length+' new anime)','ok');
+  }catch(error){
+    console.error('Anime Hub guest collection transfer:',error);
+    setSyncStatus('Your guest collection is still saved on this device. Transfer failed: '+(error.message||'Please try again'),'error');
+  }
+}
+
 async function loadCloudCollection(user) {
   if (workspace !== 'live') return;
   setSyncStatus('Checking your cloud collection…', 'busy');
@@ -1625,6 +1649,7 @@ async function handleAuthSession(session) {
   render();
   try {
     await loadCloudCollection(cloudUser);
+    await mergeGuestCollectionIntoAccount();
   } catch (error) {
     console.error('Anime Hub cloud load:', error);
     setSyncStatus('Could not load cloud collection: ' + (error.message || 'Please try again'), 'error');

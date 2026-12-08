@@ -30,14 +30,22 @@ Deno.serve(async (req: Request) => {
     let query = url.searchParams.get("query") ?? "";
     let action = "search";
     let mediaType = "tv";
-    let tmdbId = 0;\n    let genreId = "";\n    let year = "";\n    let sort = "popularity.desc";\n    let page = 1;
+    let tmdbId = 0;
+    let genreId = "";
+    let year = "";
+    let sort = "popularity.desc";
+    let page = 1;
 
     if (req.method === "POST") {
       const body = await req.json().catch(() => ({}));
       if (typeof body?.query === "string") query = body.query;
       if (typeof body?.action === "string") action = body.action;
       if (typeof body?.media_type === "string") mediaType = body.media_type;
-      if (Number.isInteger(body?.id)) tmdbId = body.id;\n      if (typeof body?.genre === "string") genreId = body.genre;\n      if (typeof body?.year === "string") year = body.year;\n      if (typeof body?.sort === "string") sort = body.sort;\n      if (Number.isInteger(body?.page)) page = body.page;
+      if (Number.isInteger(body?.id)) tmdbId = body.id;
+      if (typeof body?.genre === "string") genreId = body.genre;
+      if (typeof body?.year === "string") year = body.year;
+      if (typeof body?.sort === "string") sort = body.sort;
+      if (Number.isInteger(body?.page)) page = body.page;
     }
 
     const token = Deno.env.get("TMDB_READ_ACCESS_TOKEN");

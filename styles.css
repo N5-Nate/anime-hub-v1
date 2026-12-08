@@ -652,3 +652,107 @@ dialog{border-color:color-mix(in srgb,var(--hub-accent),var(--line) 55%);backgro
 @media (prefers-reduced-motion:reduce){
   .mobile-nav a,.mobile-nav a span{transition:none}
 }
+
+
+/* Public Anime Hub welcome page — isolated from the signed-in workspace styles. */
+.public-landing{min-height:100vh;overflow:hidden;background:radial-gradient(ellipse at 76% 20%,#2a203d 0%,transparent 38%),var(--bg);color:var(--text)}
+.public-landing[hidden]{display:none!important}
+.public-landing-header{width:min(1240px,calc(100% - 64px));height:86px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff0d}
+.public-landing-brand{margin:0;text-decoration:none}
+.public-landing-nav{display:flex;align-items:center;gap:25px}
+.public-landing-nav button:not(.primary-button){border:0;background:none;color:#c3bbd0;font-size:11px;font-weight:600}
+.public-landing-nav button:not(.primary-button):hover{color:#fff}
+.public-landing-nav .primary-button{padding:11px 16px}
+.public-landing-main{width:min(1240px,calc(100% - 64px));margin:0 auto}
+.public-landing-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(360px,.95fr);align-items:center;min-height:510px;padding:48px 0 34px}
+.public-landing-copy{position:relative;z-index:2;max-width:590px}
+.public-landing-copy>.eyebrow{display:flex;align-items:center}
+.public-landing-copy h1{margin:22px 0 18px;font:800 clamp(48px,6.2vw,76px)/.99 Manrope,sans-serif;letter-spacing:-3.8px}
+.public-landing-copy h1 em{font-style:normal;color:var(--hub-accent)}
+.public-landing-lead{max-width:490px;margin:0;color:#b5adbf;font-size:15px;line-height:1.8}
+.public-landing-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:29px}
+.public-landing-actions .large{min-height:46px}
+.landing-create-button{min-height:46px;padding:11px 16px}
+.public-landing-reassurance{display:flex;align-items:center;gap:8px;margin-top:23px;color:#91899e;font-size:10px}
+.public-landing-reassurance span{color:var(--hub-accent);font-size:14px}
+.public-landing-art{position:relative;justify-self:end;width:min(100%,490px);height:410px;display:grid;place-items:center}
+.landing-art-glow{position:absolute;width:290px;height:290px;border-radius:50%;background:var(--hub-glow);filter:blur(48px)}
+.landing-art-orbit{position:absolute;left:50%;top:50%;border:1px solid color-mix(in srgb,var(--hub-accent),transparent 65%);border-radius:50%;transform:translate(-50%,-50%) rotate(-24deg)}
+.landing-art-orbit-one{width:360px;height:260px}
+.landing-art-orbit-two{width:270px;height:370px;transform:translate(-50%,-50%) rotate(34deg)}
+.landing-art-core{position:relative;z-index:1;width:218px;height:218px;border:1px solid color-mix(in srgb,var(--hub-accent),#ffffff 12%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 25%,color-mix(in srgb,var(--hub-accent),#ffffff 20%),var(--hub-accent-strong) 48%,#171321 100%);box-shadow:0 0 70px var(--hub-glow),inset 0 0 30px #ffffff22}
+.landing-art-core span{color:#fff;font:800 43px Manrope,sans-serif;letter-spacing:3px;text-shadow:0 3px 18px #0008}
+.landing-art-core small{margin-top:12px;color:#fff;font-size:7px;font-weight:800;letter-spacing:2px}
+.landing-art-chip{position:absolute;z-index:2;display:flex;align-items:center;gap:9px;padding:10px 13px;border:1px solid #ffffff20;border-radius:10px;background:#1a1625df;box-shadow:0 12px 35px #0005;backdrop-filter:blur(12px)}
+.landing-art-chip b{color:var(--hub-accent);font:800 10px Manrope}
+.landing-art-chip span{color:#e5deed;font-size:8px;font-weight:800;letter-spacing:1.4px}
+.landing-art-chip-top{top:42px;left:12%}
+.landing-art-chip-right{right:0;top:48%}
+.landing-art-chip-bottom{bottom:34px;left:14%}
+.landing-art-star{position:absolute;color:var(--hub-accent);text-shadow:0 0 22px var(--hub-glow)}
+.landing-art-star-one{top:54px;right:22%;font-size:24px}
+.landing-art-star-two{bottom:65px;right:18%;font-size:31px}
+.public-landing-features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:20px 0 44px}
+.landing-feature{display:flex;align-items:flex-start;gap:14px;min-height:120px;padding:22px 20px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,#211d2eaa,#171420aa)}
+.landing-feature-icon{flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:var(--hub-accent-soft);color:var(--hub-accent);font-size:20px}
+.landing-feature h2{margin:1px 0 7px;font:700 14px Manrope,sans-serif}
+.landing-feature p{margin:0;color:var(--muted);font-size:10px;line-height:1.65}
+.public-landing-bottom{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 0 38px;padding:27px 30px;border:1px solid color-mix(in srgb,var(--hub-accent),var(--line) 72%);border-radius:13px;background:linear-gradient(110deg,var(--hub-accent-soft),#171420 72%)}
+.public-landing-bottom h2{margin:8px 0 5px;font:700 20px Manrope,sans-serif}
+.public-landing-bottom p{max-width:620px;margin:0;color:var(--muted);font-size:10px;line-height:1.6}
+.public-landing-bottom>.primary-button{flex:none}
+.public-landing-footer{width:min(1240px,calc(100% - 64px));margin:0 auto;padding:20px 0 28px;border-top:1px solid #ffffff0d;color:#81798f;font-size:8px;font-weight:700;letter-spacing:1.5px}
+.public-landing-footer span{padding:0 5px;color:var(--hub-accent)}
+@media(max-width:900px){
+  .public-landing-header,.public-landing-main,.public-landing-footer{width:calc(100% - 44px)}
+  .public-landing-hero{grid-template-columns:minmax(0,1fr) minmax(280px,.8fr);min-height:460px}
+  .public-landing-copy h1{font-size:clamp(43px,6vw,60px)}
+  .public-landing-art{height:350px}
+  .landing-art-core{width:180px;height:180px}
+  .landing-art-core span{font-size:35px}
+  .landing-art-orbit-one{width:300px;height:220px}
+  .landing-art-orbit-two{width:230px;height:310px}
+  .landing-art-chip-right{right:-5px}
+  .public-landing-features{gap:10px}
+  .landing-feature{padding:17px 14px}
+}
+@media(max-width:700px){
+  .public-landing-header,.public-landing-main,.public-landing-footer{width:calc(100% - 32px)}
+  .public-landing-header{height:70px}
+  .public-landing-nav{gap:13px}
+  .public-landing-nav [data-landing-action="explore"]{display:none}
+  .public-landing-nav .primary-button{padding:9px 11px;font-size:10px}
+  .public-landing-hero{display:flex;flex-direction:column;align-items:stretch;min-height:0;padding:45px 0 16px}
+  .public-landing-copy h1{margin:17px 0 14px;font-size:clamp(43px,12vw,58px);letter-spacing:-2.8px}
+  .public-landing-lead{max-width:500px;font-size:13px;line-height:1.7}
+  .public-landing-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:22px}
+  .public-landing-actions button{width:100%;min-height:46px;padding:10px 9px;font-size:10px}
+  .public-landing-reassurance{margin-top:16px;font-size:9px}
+  .public-landing-art{justify-self:center;width:100%;height:270px;margin-top:4px}
+  .landing-art-core{width:150px;height:150px}
+  .landing-art-core span{font-size:29px}
+  .landing-art-core small{font-size:6px}
+  .landing-art-orbit-one{width:270px;height:185px}
+  .landing-art-orbit-two{width:190px;height:255px}
+  .landing-art-chip{padding:8px 10px}
+  .landing-art-chip-top{top:14px;left:3%}
+  .landing-art-chip-right{right:0;top:45%}
+  .landing-art-chip-bottom{bottom:14px;left:4%}
+  .landing-art-star-one{top:16px;right:19%}
+  .landing-art-star-two{bottom:23px;right:15%}
+  .public-landing-features{grid-template-columns:1fr;gap:9px;padding:12px 0 25px}
+  .landing-feature{min-height:0;padding:15px}
+  .public-landing-bottom{align-items:stretch;flex-direction:column;margin-bottom:25px;padding:20px}
+  .public-landing-bottom h2{font-size:18px}
+  .public-landing-bottom>.primary-button{width:100%}
+}
+@media(max-width:370px){
+  .public-landing-nav{gap:8px}
+  .public-landing-nav .landing-signin-link{font-size:10px}
+  .public-landing-nav .primary-button{padding:8px 9px;font-size:9px}
+  .public-landing-actions{grid-template-columns:1fr}
+  .public-landing-art{height:245px}
+}
+@media(prefers-reduced-motion:reduce){
+  .public-landing *{scroll-behavior:auto!important;transition:none!important}
+}

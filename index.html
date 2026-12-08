@@ -53,7 +53,27 @@
           <label>Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
           <label>Password<input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters"></label>
           <div class="auth-buttons"><button type="button" class="primary-button" id="signInBtn">Sign in</button><button type="button" class="subtle-button" id="signUpBtn">Create account</button></div>
+          <button type="button" class="auth-link" id="forgotPasswordBtn">Forgot password?</button>
         </form>
+        <section class="auth-recovery" id="passwordRecoveryRequest" hidden>
+          <h3>Reset your password</h3>
+          <p>Enter the email address associated with your Anime Hub account.</p>
+          <form id="passwordRecoveryRequestForm">
+            <label>Email address<input id="passwordRecoveryEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+            <div class="auth-recovery-actions"><button type="submit" class="primary-button" id="sendPasswordRecoveryBtn">Send reset link</button><button type="button" class="subtle-button" id="cancelPasswordRecoveryBtn">Back to sign in</button></div>
+          </form>
+          <p class="auth-recovery-message" id="passwordRecoveryRequestMessage" role="status" aria-live="polite"></p>
+        </section>
+        <section class="auth-recovery" id="passwordUpdatePanel" hidden>
+          <h3>Choose a new password</h3>
+          <p>Use at least 8 characters. Choose something unique to your Anime Hub account.</p>
+          <form id="passwordUpdateForm">
+            <label>New password<input id="newAccountPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+            <label>Confirm new password<input id="confirmAccountPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+            <div class="auth-recovery-actions"><button type="submit" class="primary-button" id="saveRecoveredPasswordBtn">Update password</button></div>
+          </form>
+          <p class="auth-recovery-message" id="passwordUpdateMessage" role="status" aria-live="polite"></p>
+        </section>
         <div class="auth-signed-in" id="authSignedIn" hidden><div class="signed-in-identity"><img id="signedInAvatar" alt="" hidden><div class="signed-in-account"><strong id="signedInUsername">Your profile</strong><small id="signedInEmail"></small></div></div><button type="button" class="subtle-button" id="openProfileBtn">My profile</button><button type="button" class="subtle-button" id="signOutBtn">Sign out</button></div>
         <section class="profile-editor" id="profileEditor" hidden>
           <div class="profile-editor-heading"><div><div class="eyebrow">YOUR ANIME HUB IDENTITY</div><h3>Edit your profile</h3><p>Choose how other Anime Hub users see you.</p></div><button type="button" class="subtle-button" id="closeProfileBtn">Close</button></div>
@@ -214,6 +234,6 @@
   </dialog>
   <div class="toast" id="toast" role="status"></div>
   <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.dispatchEvent(new Event('animehub-supabase-ready'))" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';this.onload=function(){window.dispatchEvent(new Event('animehub-supabase-ready'))};"></script>
-  <script src="./app.js?v=anime-details-4"></script>
+  <script src="./app.js?v=account-recovery-1"></script>
 </body>
 </html>

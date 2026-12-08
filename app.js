@@ -588,7 +588,7 @@ $('profileSectionChoices').addEventListener('change',e=>{
   if(row?.dataset.section==='all'&&e.target.checked){
     renderProfileSectionChoices(['all']);return;
   }
-  if(e.target.checked&&$('profileSectionChoices').querySelector('[data-section="all"]')){
+  if(e.target.checked&&$('profileSectionChoices').querySelector('[data-section="all"] input:checked')){
     renderProfileSectionChoices([row.dataset.section]);return;
   }
   if(!$('profileSectionChoices').querySelector('input:checked')){

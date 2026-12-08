@@ -302,7 +302,7 @@ async function openAnimeDetails(item,options={}){
     '<section class="anime-detail-section" id="detailAbout"><div class="detail-section-kicker">OVERVIEW</div><h3>About this anime</h3><p id="animeDetailSynopsis" class="detail-synopsis">'+esc(catalogue.overview||'A synopsis has not been added to this entry yet.')+'</p><button type="button" class="detail-more-button" id="detailSynopsisToggle" hidden>Read more</button></section>'+
     '<section class="anime-detail-section" id="animeTrailerSection"><h3>Trailer</h3><div id="animeTrailerContent" class="anime-trailer-content"><p class="detail-empty">Checking for an official trailer…</p></div></section>'+
     '<section class="anime-detail-section" id="detailProgress"><div class="detail-section-kicker">YOUR ACTIVITY</div><h3>'+ (options.owner?esc(options.owner)+'’s progress':(options.readOnly?'Catalogue information':'Your progress'))+'</h3><div class="detail-progress-grid" id="detailProgressGrid"><div><small>STATUS</small><strong>'+esc(statusName(item.status))+'</strong></div><div><small>CURRENT POSITION</small><strong>'+(item.status==='completed'?'Completed':item.status==='watchlist'||progress.episode===0?'Season '+progress.season+' · Not started':'Season '+progress.season+' · Episode '+progress.episode)+'</strong></div><div><small>WATCHED</small><strong>'+(guideTotal?(watchedCount||progress.episode)+' / '+guideTotal+' episodes':(progress.episode+(progress.total?' / '+progress.total:''))+' episodes')+'</strong></div></div>'+(item.note&&!options.readOnly?'<p class="detail-personal-note"><b>Personal note:</b> '+esc(item.note)+'</p>':'')+'</section>'+
-    '<section class="anime-detail-section" id="detailSeasonsSection"><div class="detail-section-kicker">EPISODE GUIDE</div><div class="detail-section-heading"><div><h3>Seasons, specials & films</h3><p id="detailEpisodeStatus">Loading episode guide…</p></div><select id="detailSeasonSelect" aria-label="Choose season"></select></div><div id="detailEpisodeList" class="detail-episode-list"><p class="detail-empty">Preparing episode guide…</p></div></section>'+
+    +(alreadySaved||options.owner==='This member'||Number(item.personalRating)>0||String(item.review||'').trim()?'<section class="anime-detail-section personal-review-section" id="detailPersonalReview"><div class="detail-section-kicker">PERSONAL TAKE</div><h3>'+(options.owner?'Their rating & review':'My rating & review')+'</h3><div id="personalReviewContent"></div></section>':'')+\n    '<section class="anime-detail-section" id="detailSeasonsSection"><div class="detail-section-kicker">EPISODE GUIDE</div><div class="detail-section-heading"><div><h3>Seasons, specials & films</h3><p id="detailEpisodeStatus">Loading episode guide…</p></div><select id="detailSeasonSelect" aria-label="Choose season"></select></div><div id="detailEpisodeList" class="detail-episode-list"><p class="detail-empty">Preparing episode guide…</p></div></section>'+
     '<section class="anime-detail-section" id="franchiseOrderSection" hidden><h3>Franchise watch order</h3><p class="detail-related-note" id="franchiseOrderNote"></p><div class="franchise-order-tabs"><button type="button" data-franchise-order="recommended" class="is-active">Recommended</button><button type="button" data-franchise-order="chronological">Chronological</button><button type="button" data-franchise-order="release">Release order</button></div><div id="franchiseOrderList" class="franchise-order-list"></div></section>'+
     '<section class="anime-detail-section" id="franchiseSection" hidden><h3>Franchise & related anime</h3><p class="detail-related-note">Related series, sequels, prequels, spin-offs and specials.</p><div id="franchiseList" class="related-movies-list"></div></section>'+
     '<div class="anime-detail-actions detail-actions-bottom"><button type="button" class="subtle-button" id="closeAnimeDetails">Close</button></div>';
@@ -310,6 +310,34 @@ async function openAnimeDetails(item,options={}){
   const synopsisToggle=$('detailSynopsisToggle');if(synopsisToggle)synopsisToggle.hidden=String(catalogue.overview||'').length<260;
   $('closeAnimeDetails').addEventListener('click',()=>$('animeDetailsDialog').close());
   $('closeAnimeDetailsTop').addEventListener('click',()=>$('animeDetailsDialog').close());
+  const renderPersonalReview=()=>{
+    const root=$('personalReviewContent');if(!root)return;
+    const personalRating=Number(item.personalRating)||0;
+    const personalReview=String(item.review||'').trim();
+    if(options.readOnly){
+      root.innerHTML=(personalRating?'<div class="personal-review-score">★ '+personalRating.toFixed(1)+' <span>/ 5</span></div>':'')+(personalReview?'<blockquote class="personal-review-quote">'+esc(personalReview)+'</blockquote>':'<p class="detail-empty">No written review yet.</p>');
+      return;
+    }
+    const optionsHtml=['<option value="">Not rated</option>',...Array.from({length:10},(_,index)=>{const score=(index+1)/2;return '<option value="'+score+'" '+(personalRating===score?'selected':'')+'>'+score.toFixed(1)+' / 5 stars</option>';})].join('');
+    root.innerHTML='<label class="personal-review-label" for="personalRatingSelect">Your rating</label><select id="personalRatingSelect" class="personal-review-select">'+optionsHtml+'</select><label class="personal-review-label" for="personalReviewText">Your review <span>Optional · up to 1,500 characters</span></label><textarea id="personalReviewText" class="personal-review-text" maxlength="1500" placeholder="What did you think of this anime?">'+esc(personalReview)+'</textarea><div class="personal-review-actions"><button type="button" class="primary-button" id="savePersonalReview">Save rating & review</button>'+(personalRating||personalReview?'<button type="button" class="subtle-button" id="removePersonalReview">Remove</button>':'')+'</div>';
+    $('savePersonalReview').addEventListener('click',()=>{
+      const target=anime.find(entry=>String(entry.id)===String(item.id));
+      if(!target){toast('This anime is no longer in your collection');return;}
+      const score=Number($('personalRatingSelect').value)||0;
+      const reviewText=$('personalReviewText').value.trim();
+      if(score)target.personalRating=score;else delete target.personalRating;
+      if(reviewText)target.review=reviewText;else delete target.review;
+      item=target;window.__animeHubDetailItem=target;persist();renderPersonalReview();toast('Your rating and review have been saved');
+    });
+    const remove=$('removePersonalReview');
+    if(remove)remove.addEventListener('click',()=>{
+      const target=anime.find(entry=>String(entry.id)===String(item.id));
+      if(!target)return;
+      delete target.personalRating;delete target.review;
+      item=target;window.__animeHubDetailItem=target;persist();renderPersonalReview();toast('Your rating and review have been removed');
+    });
+  };
+  renderPersonalReview();
   if(alreadySaved)$('detailEditButton').addEventListener('click',()=>{$('animeDetailsDialog').close();openForm(item);});
   else if(options.owner!=='This member')$('detailAddButton').addEventListener('click',()=>{const added=addCatalogueEntry(item);if(added){$('animeDetailsDialog').close();openAnimeDetails(added,{readOnly:false});}});
   if(catalogue.provider==='tmdb'&&catalogue.providerId&&cloudClient){
@@ -651,9 +679,9 @@ if(requestedPublicProfile) {
     const watched=Array.isArray(item.watchedEpisodes)?item.watchedEpisodes.length:0;
     const guideTotal=item.episodeGuide?.seasons?.reduce((n,s)=>n+(Array.isArray(s.episodes)?s.episodes.length:0),0)||0;
     const progress=guideTotal?watched+' / '+guideTotal+' episodes':(item.episode?'Episode '+Number(item.episode):'');
-    const rating=Number(item.catalogue?.vote_average||item.rating)>0?'★ '+Number(item.catalogue?.vote_average||item.rating).toFixed(1):'';
+    const rating=Number(item.catalogue?.vote_average||item.rating)>0?'★ '+Number(item.catalogue?.vote_average||item.rating).toFixed(1):'';\n    const personalRating=Number(item.personalRating)>0?'★ '+Number(item.personalRating).toFixed(1)+'/5':'';
     const genres=animeGenreNames(item).slice(0,3).join(' · ');
-    return '<article class="anime-card public-anime-card anime-card-clickable" data-public-details="'+publicAnimeCollection.indexOf(item)+'" tabindex="0" role="button" aria-label="View details for '+title+'"><div class="poster">'+poster+'<span class="status-tag">'+esc(statusName(item.status))+'</span>'+(item.favourite?'<span class="favourite">♥</span>':'')+'</div><div class="card-info"><h3 title="'+title+'">'+title+'</h3><div class="card-meta"><span>'+esc(item.status==='watchlist'?(item.priority||'Plan to watch'):progress||statusName(item.status))+'</span>'+(rating?'<span class="public-anime-rating">'+esc(rating)+'</span>':'')+'</div>'+(genres?'<small class="public-anime-genres">'+esc(genres)+'</small>':'')+'</div></article>';
+    return '<article class="anime-card public-anime-card anime-card-clickable" data-public-details="'+publicAnimeCollection.indexOf(item)+'" tabindex="0" role="button" aria-label="View details for '+title+'"><div class="poster">'+poster+'<span class="status-tag">'+esc(statusName(item.status))+'</span>'+(item.favourite?'<span class="favourite">♥</span>':'')+'</div><div class="card-info"><h3 title="'+title+'">'+title+'</h3><div class="card-meta"><span>'+esc(item.status==='watchlist'?(item.priority||'Plan to watch'):progress||statusName(item.status))+'</span>'+(rating?'<span class="public-anime-rating">'+esc(rating)+'</span>':'')+(personalRating?'<span class="public-anime-rating personal-card-rating" title="Member rating">'+esc(personalRating)+'</span>':'')+'</div>'+(genres?'<small class="public-anime-genres">'+esc(genres)+'</small>':'')+'</div></article>';
   }
   loadPublicProfile();
   return;

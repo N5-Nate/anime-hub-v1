@@ -576,7 +576,8 @@ function renderProfileSectionChoices(saved=['all']){
   let order=Array.isArray(saved)?saved.filter(key=>PROFILE_SECTION_OPTIONS.some(item=>item.key===key)):[];
   if(!order.length)order=['all'];
   if(order.includes('all'))order=['all'];
-  root.innerHTML=order.map(key=>{
+  const fullOrder=[...order,...PROFILE_SECTION_OPTIONS.map(item=>item.key).filter(key=>!order.includes(key))];
+  root.innerHTML=fullOrder.map(key=>{
     const item=PROFILE_SECTION_OPTIONS.find(option=>option.key===key);
     return '<div class="profile-section-row" data-section="'+key+'"><label><input type="checkbox" '+(order.includes(key)?'checked':'')+'><span>'+item.label+'</span></label><div class="profile-section-move"><button type="button" data-move="-1" aria-label="Move '+item.label+' up">↑</button><button type="button" data-move="1" aria-label="Move '+item.label+' down">↓</button></div></div>';
   }).join('');

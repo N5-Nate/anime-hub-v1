@@ -1589,7 +1589,7 @@ async function handleAuthSession(session) {
   if (!signedIn) {
     clearTimeout(cloudSyncTimer);
     cloudSyncPending = false;
-    if (workspace === 'live') { anime = []; currentView = 'home'; render(); }
+    if (workspace === 'live') { anime = []; render(); }
     setSyncStatus(workspace === 'test' ? 'TEST MODE · local-only · cloud sync disabled' : 'Signed out · private collection hidden');
     setAuthMessage('Sign in or create an account to access your private collection.');
     $('profileEditor').hidden=true; currentProfile=null; applyHubTheme('midnight'); updateSignedInProfile(null);

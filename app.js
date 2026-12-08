@@ -99,11 +99,26 @@ function detailProgress(item){
   return {season,episode,total};
 }
 function detailWatchedSet(item,guide){
-  if(Array.isArray(item.watchedEpisodes)&&item.watchedEpisodes.length)return new Set(item.watchedEpisodes);
+  const isJujutsu=titleKey(item?.title||item?.catalogue?.title||'')==='jujutsu kaisen'&&guide?.seasons?.length===3;
+  const remapLegacyJujutsuKey=key=>{
+    if(!isJujutsu)return key;
+    const [seasonText,episodeText]=String(key).split(':');
+    const season=Number(seasonText),episode=Number(episodeText);
+    if(season!==1||!Number.isInteger(episode)||episode<1||episode>59)return key;
+    if(episode<=24)return '1:'+episode;
+    if(episode<=47)return '2:'+(episode-24);
+    return '3:'+(episode-47);
+  };
+  if(Array.isArray(item.watchedEpisodes)&&item.watchedEpisodes.length)return new Set(item.watchedEpisodes.map(remapLegacyJujutsuKey));
   const set=new Set();
+  const legacyJujutsuCount=isJujutsu?Number((item.seasons||[]).find(s=>Number(s.number)===1)?.episode)||0:0;
+  if(legacyJujutsuCount>24){
+    for(let episode=1;episode<=Math.min(59,legacyJujutsuCount);episode++)set.add(remapLegacyJujutsuKey('1:'+episode));
+  }
   for(const season of guide?.seasons||[]){
     const saved=(item.seasons||[]).find(s=>Number(s.number)===Number(season.number));
     const count=Number(saved?.episode)||0;
+    if(isJujutsu&&Number(season.number)===1&&legacyJujutsuCount>24)continue;
     (season.episodes||[]).forEach(ep=>{if(Number(ep.number)<=count)set.add(Number(season.number)+':'+Number(ep.number));});
   }
   return set;
@@ -202,7 +217,7 @@ function toggleDetailEpisode(key){
 function normalizeAnimeSeasonGuide(item,data){
   if(!Array.isArray(data?.seasons))return data;
   const seen=new Set();
-  const seasons=data.seasons
+  let seasons=data.seasons
     .filter(season=>Number.isInteger(Number(season.number))&&Number(season.number)>0)
     .map(season=>{
       const number=Number(season.number);
@@ -212,10 +227,31 @@ function normalizeAnimeSeasonGuide(item,data){
         .filter(episode=>Number(episode.number)>0)
         .sort((a,b)=>Number(a.number)-Number(b.number))
         .map(episode=>({...episode,number:Number(episode.number)}));
-      return {...season,number, name:String(season.name||('Season '+number)),episodes};
+      return {...season,number,name:String(season.name||('Season '+number)),episodes};
     })
     .filter(Boolean)
     .sort((a,b)=>a.number-b.number);
+
+  // TMDB currently files all 59 Jujutsu Kaisen TV episodes under one season.
+  // Restore the actual broadcast-season boundaries without changing other anime.
+  const title=titleKey(item?.title||item?.catalogue?.title||'');
+  if(title==='jujutsu kaisen'&&seasons.length===1&&seasons[0].episodes.length>=59){
+    const source=seasons[0],episodes=source.episodes;
+    const plan=[
+      {number:1,name:'Season 1',start:1,end:24},
+      {number:2,name:'Season 2',start:25,end:47},
+      {number:3,name:'Season 3 · The Culling Game',start:48,end:59}
+    ];
+    seasons=plan.map(part=>({
+      number:part.number,
+      name:part.name,
+      episodes:episodes.slice(part.start-1,part.end).map((episode,index)=>({
+        ...episode,
+        absolute_number:Number(episode.number),
+        number:index+1
+      }))
+    }));
+  }
   return {...data,number_of_seasons:seasons.length,seasons};
 }
 

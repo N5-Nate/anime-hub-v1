@@ -66,6 +66,7 @@ const starter = [
 const requestedHomeView=new URLSearchParams(location.search).get('view');
 let anime=[],currentView=['home','watching','watchlist','completed','all','discover'].includes(requestedHomeView)?requestedHomeView:'home',metadataBusy=false;
 let publicLandingManuallyDismissed=false;
+let landingAuthRequested=false;
 let publicLandingVisible=(!requestedHomeView||requestedHomeView==='home')&&!new URLSearchParams(location.search).get('profile');
 let discoverPage=1,discoverLoading=false,discoverHasMore=true,discoverItems=[],discoverRequestToken=0;
 let publicAnimeCollection=[];
@@ -467,6 +468,7 @@ function syncPublicLanding(){
   if(mobileNav)mobileNav.hidden=showLanding;
 }
 function openLandingAuth(mode){
+  landingAuthRequested=true;
   publicLandingManuallyDismissed=true;
   publicLandingVisible=false;
   currentView='home';
@@ -1787,12 +1789,12 @@ async function handleAuthSession(session) {
   cloudUser = session?.user || null;
   activeCloudUser = cloudUser;
   const signedIn = !!cloudUser;
-  if(signedIn){publicLandingVisible=false;publicLandingManuallyDismissed=false;}
+  if(signedIn){publicLandingVisible=false;publicLandingManuallyDismissed=false;landingAuthRequested=false;}
   else if((!requestedHomeView||requestedHomeView==='home')&&!publicLandingManuallyDismissed){currentView='home';publicLandingVisible=true;}
   else publicLandingVisible=false;
   updateSessionWayfinding(signedIn);
   syncPublicLanding();
-  $('authPanel').hidden = !signedIn;
+  $('authPanel').hidden = !signedIn&&!landingAuthRequested;
   $('guestSignInBtn').hidden = signedIn;
   $('authForm').hidden = signedIn;
   $('authSignedIn').hidden = !signedIn;

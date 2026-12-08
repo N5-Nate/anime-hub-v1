@@ -486,6 +486,9 @@ if(requestedPublicProfile) {
       const hasBanner=typeof data.banner_url==='string'&&data.banner_url.startsWith('https://');
       hero.className='public-profile-hero theme-'+themeKey+(hasBanner?' has-custom-banner':'');
       hero.style.setProperty('--profile-banner-image',hasBanner?'url("'+data.banner_url.replace(/["\\\\]/g,'')+'")':'none');
+      hero.style.setProperty('--profile-banner-x',(Number(data.banner_position_x??50))+'%');
+      hero.style.setProperty('--profile-banner-y',(Number(data.banner_position_y??50))+'%');
+      hero.style.setProperty('--profile-banner-zoom',String(Number(data.banner_zoom??1)));
       hero.innerHTML = '<div class="public-profile-identity">'+(avatar?'<img class="public-profile-avatar" src="'+esc(avatar)+'" alt="">':'<div class="public-profile-avatar public-profile-avatar-fallback">✦</div>')+'<div class="public-profile-names"><div class="eyebrow">ANIME HUB MEMBER</div><h1>'+displayName+'</h1><p>@'+username+'</p></div></div>'+(bio?'<p class="public-profile-bio">'+bio+'</p>':'')+'<div class="public-profile-stats"><div><strong>'+animeList.length+'</strong><span>IN COLLECTION</span></div><div><strong>'+watchingCount+'</strong><span>WATCHING</span></div><div><strong>'+completedCount+'</strong><span>COMPLETED</span></div><div><strong>'+watchlistCount+'</strong><span>WATCHLIST</span></div><div><strong>'+favouriteCount+'</strong><span>FAVOURITES</span></div><div><strong>'+episodeCount.toLocaleString()+'</strong><span>EPISODES WATCHED</span></div></div>';
       if(featuredList.length) {
         $('publicFeaturedSection').hidden=false;
@@ -535,6 +538,10 @@ let profileAvatarPreviewUrl = null;
 let selectedProfileBanner = null;
 let profileBannerPreviewUrl = null;
 let clearProfileBanner = false;
+let profileBannerPositionX = 50;
+let profileBannerPositionY = 50;
+let profileBannerZoom = 1;
+let bannerDragState = null;
 let profileAnimeChoices = [];
 const profileStatus = message => { const el=$('profileStatus'); if(el) el.textContent=message; };
 function showProfileAvatar(url) {
@@ -542,11 +549,49 @@ function showProfileAvatar(url) {
   if(!preview)return;
   if(url){preview.src=url;preview.hidden=false;}else{preview.removeAttribute('src');preview.hidden=true;}
 }
-function showProfileBanner(url) {
+function applyProfileBannerCrop(){
   const preview=$('profileBannerPreview');
   if(!preview)return;
-  if(url){preview.src=url;preview.hidden=false;}else{preview.removeAttribute('src');preview.hidden=true;}
+  preview.style.objectPosition=profileBannerPositionX+'% '+profileBannerPositionY+'%';
+  preview.style.transform='scale('+profileBannerZoom+')';
+  $('profileBannerZoom').value=String(profileBannerZoom);
+  $('profileBannerZoomValue').textContent=Math.round(profileBannerZoom*100)+'%';
 }
+function showProfileBanner(url) {
+  const preview=$('profileBannerPreview');
+  const editor=$('profileBannerEditor');
+  if(!preview||!editor)return;
+  if(url){preview.src=url;editor.hidden=false;applyProfileBannerCrop();}
+  else{preview.removeAttribute('src');editor.hidden=true;}
+}
+function setProfileBannerPosition(x,y){
+  profileBannerPositionX=Math.max(0,Math.min(100,x));
+  profileBannerPositionY=Math.max(0,Math.min(100,y));
+  applyProfileBannerCrop();
+}
+$('profileBannerZoom').addEventListener('input',e=>{
+  profileBannerZoom=Math.max(1,Math.min(3,Number(e.target.value)||1));
+  applyProfileBannerCrop();
+  profileStatus('Banner crop adjusted. Save your profile to keep it.');
+});
+$('resetProfileBannerPositionBtn').addEventListener('click',()=>{
+  setProfileBannerPosition(50,50);profileBannerZoom=1;applyProfileBannerCrop();
+  profileStatus('Banner position reset. Save your profile to keep it.');
+});
+$('profileBannerStage').addEventListener('pointerdown',e=>{
+  if(!selectedProfileBanner&&!currentProfile?.banner_url)return;
+  const stage=e.currentTarget;stage.setPointerCapture(e.pointerId);
+  bannerDragState={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,originX:profileBannerPositionX,originY:profileBannerPositionY,width:stage.clientWidth,height:stage.clientHeight};
+});
+$('profileBannerStage').addEventListener('pointermove',e=>{
+  if(!bannerDragState||bannerDragState.pointerId!==e.pointerId)return;
+  const dx=(e.clientX-bannerDragState.startX)/Math.max(1,bannerDragState.width)*100;
+  const dy=(e.clientY-bannerDragState.startY)/Math.max(1,bannerDragState.height)*100;
+  setProfileBannerPosition(bannerDragState.originX-dx,bannerDragState.originY-dy);
+});
+const endBannerDrag=e=>{if(bannerDragState&&bannerDragState.pointerId===e.pointerId)bannerDragState=null;};
+$('profileBannerStage').addEventListener('pointerup',endBannerDrag);
+$('profileBannerStage').addEventListener('pointercancel',endBannerDrag);
 async function loadFeaturedAnimeChoices(selectedIds=[]) {
   const container=$('profileFeaturedChoices');
   if(!container||!cloudUser)return;
@@ -627,6 +672,7 @@ $('removeProfileBannerBtn').addEventListener('click',()=>{
   selectedProfileBanner=null;clearProfileBanner=true;$('profileBannerFile').value='';
   if(profileBannerPreviewUrl){URL.revokeObjectURL(profileBannerPreviewUrl);profileBannerPreviewUrl=null;}
   showProfileBanner('');
+  profileBannerPositionX=50;profileBannerPositionY=50;profileBannerZoom=1;applyProfileBannerCrop();
   profileStatus('Custom banner will be removed when you save.');
 });
 function updateSignedInProfile(data) {
@@ -651,7 +697,7 @@ function updateSignedInProfile(data) {
 async function loadMyProfile() {
   if(!cloudUser) return;
   profileStatus('Loading profile…');
-  const {data,error}=await cloud.from('profiles').select('username,display_name,bio,avatar_url,banner_url,featured_anime,collection_sections,is_public,collection_public,theme_key').eq('id',cloudUser.id).maybeSingle();
+  const {data,error}=await cloud.from('profiles').select('username,display_name,bio,avatar_url,banner_url,banner_position_x,banner_position_y,banner_zoom,featured_anime,collection_sections,is_public,collection_public,theme_key').eq('id',cloudUser.id).maybeSingle();
   if(error) throw error;
   if(!data) throw new Error('Profile record not found. Please contact support.');
   currentProfile=data;
@@ -664,7 +710,7 @@ async function loadMyProfile() {
   $('profileAvatarFile').value='';
   showProfileAvatar(data.avatar_url||'');
   selectedProfileBanner=null;clearProfileBanner=false;$('profileBannerFile').value='';
-  showProfileBanner(data.banner_url||'');
+  profileBannerPositionX=Number(data.banner_position_x??50);profileBannerPositionY=Number(data.banner_position_y??50);profileBannerZoom=Number(data.banner_zoom??1);showProfileBanner(data.banner_url||'');
   $('profilePublic').checked=!!data.is_public;
   await loadFeaturedAnimeChoices(data.featured_anime||[]);
   renderProfileSectionChoices(data.collection_sections||['all']);
@@ -736,7 +782,7 @@ $('profileForm').addEventListener('submit',async e=>{
       banner_url=cloud.storage.from('avatars').getPublicUrl(filePath).data.publicUrl;
     }else if(clearProfileBanner){banner_url='';}
     profileStatus('Saving profile…');
-    const {data,error}=await cloud.from('profiles').update({username,display_name,bio,avatar_url,banner_url,featured_anime,collection_sections,is_public,collection_public,theme_key}).eq('id',cloudUser.id).select('username,display_name,bio,avatar_url,banner_url,featured_anime,collection_sections,is_public,collection_public,theme_key').single();
+    const {data,error}=await cloud.from('profiles').update({username,display_name,bio,avatar_url,banner_url,banner_position_x:Math.round(profileBannerPositionX),banner_position_y:Math.round(profileBannerPositionY),banner_zoom:profileBannerZoom,featured_anime,collection_sections,is_public,collection_public,theme_key}).eq('id',cloudUser.id).select('username,display_name,bio,avatar_url,banner_url,banner_position_x,banner_position_y,banner_zoom,featured_anime,collection_sections,is_public,collection_public,theme_key').single();
     if(error)throw error;
     currentProfile=data;updateSignedInProfile(data);selectedProfileAvatar=null;selectedProfileBanner=null;clearProfileBanner=false;$('profileAvatarFile').value='';$('profileBannerFile').value='';showProfileAvatar(data.avatar_url||'');showProfileBanner(data.banner_url||'');
     const share=$('profileShare');share.hidden=!data.is_public;

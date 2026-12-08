@@ -481,3 +481,21 @@ dialog{border-color:color-mix(in srgb,var(--hub-accent),var(--line) 55%);backgro
 .empty-state-actions{justify-content:center;margin-top:17px}
 .empty-state-actions button{margin:0}
 @media(max-width:560px){.discovery-onboarding-choices{grid-template-columns:1fr}.discovery-onboarding-choice{min-height:0}.onboarding-genre-grid{grid-template-columns:1fr}.onboarding-genre-actions{display:grid;grid-template-columns:1fr 1fr}.onboarding-genre-actions button{width:100%}}
+
+
+/* Signed-in homepage profile banner */
+.signed-in-profile-banner{position:relative;isolation:isolate;overflow:hidden;min-height:190px;margin-top:28px;padding:30px 34px;border:1px solid color-mix(in srgb,var(--hub-accent),var(--line) 48%);border-radius:15px;background-image:linear-gradient(90deg,#100e18ed 0%,#100e18bd 52%,#100e1870 100%),var(--home-banner-image),linear-gradient(135deg,var(--panel2),var(--hub-sidebar));background-size:cover,calc(100% * var(--home-banner-zoom,1)) calc(100% * var(--home-banner-zoom,1)),cover;background-position:center,var(--home-banner-x,50%) var(--home-banner-y,50%),center;box-shadow:0 12px 34px #0002}
+.signed-in-profile-banner[hidden]{display:none!important}
+.signed-in-profile-banner-content{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:128px}
+.signed-in-profile-banner-identity{display:flex;align-items:center;gap:20px;min-width:0}
+.signed-in-profile-banner-avatar-wrap{flex:none;width:88px;height:88px;overflow:hidden;display:grid;place-items:center;border:2px solid var(--hub-accent);border-radius:50%;background:var(--panel2);box-shadow:0 4px 18px #0006}
+.signed-in-profile-banner-avatar-wrap img{width:100%;height:100%;object-fit:cover}
+.signed-in-profile-banner-avatar-wrap span{color:var(--hub-accent);font:800 30px Manrope,sans-serif}
+.signed-in-profile-banner-avatar-wrap img[hidden],.signed-in-profile-banner-avatar-wrap span[hidden]{display:none}
+.signed-in-profile-banner-copy{min-width:0}
+.signed-in-profile-banner-copy .eyebrow{font-size:9px;letter-spacing:1.5px}
+.signed-in-profile-banner-copy h1{margin:8px 0 3px;color:#fff;font:800 clamp(23px,3.4vw,34px)/1.1 Manrope,sans-serif;letter-spacing:-.7px;overflow-wrap:anywhere}
+.signed-in-profile-banner-username{margin:0;color:var(--hub-accent);font-size:12px;font-weight:700}
+.signed-in-profile-banner-bio{max-width:600px;margin:9px 0 0;color:#eee8f4;font-size:11px;line-height:1.55}
+.signed-in-profile-banner-tag{flex:none;align-self:flex-end;padding:7px 10px;border:1px solid #ffffff40;border-radius:30px;background:#100e1870;color:#fff;font-size:8px;font-weight:800;letter-spacing:1.3px}
+@media(max-width:700px){.signed-in-profile-banner{min-height:160px;margin-top:16px;padding:22px 18px}.signed-in-profile-banner-content{min-height:114px}.signed-in-profile-banner-identity{gap:13px}.signed-in-profile-banner-avatar-wrap{width:68px;height:68px}.signed-in-profile-banner-avatar-wrap span{font-size:24px}.signed-in-profile-banner-copy h1{font-size:23px}.signed-in-profile-banner-bio{font-size:10px}.signed-in-profile-banner-tag{display:none}}

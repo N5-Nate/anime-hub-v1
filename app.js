@@ -200,27 +200,22 @@ function toggleDetailEpisode(key){
 }
 
 function normalizeAnimeSeasonGuide(item,data){
-  const key=titleKey(item?.title||item?.catalogue?.title||'');
-  if(key!=='jujutsu kaisen'||!Array.isArray(data?.seasons))return data;
-  const numbered=data.seasons.filter(season=>Number(season.number)>0);
-  if(numbered.length!==1)return data;
-  const episodes=Array.isArray(numbered[0].episodes)?numbered[0].episodes:[];
-  if(episodes.length<59)return data;
-  const plan=[
-    {number:1,name:'Season 1',count:24},
-    {number:2,name:'Season 2',count:23},
-    {number:3,name:'Season 3 · The Culling Game',count:12}
-  ];
-  let offset=0;
-  const seasons=plan.map(season=>{
-    const group=episodes.slice(offset,offset+season.count);
-    offset+=season.count;
-    return {...season,episodes:group.map((episode,index)=>({...episode,absolute_number:episode.number,number:index+1}))};
-  }).filter(season=>season.episodes.length);
-  if(offset<episodes.length){
-    const extra=episodes.slice(offset);
-    seasons.push({number:4,name:'Season 4',episodes:extra.map((episode,index)=>({...episode,absolute_number:episode.number,number:index+1}))});
-  }
+  if(!Array.isArray(data?.seasons))return data;
+  const seen=new Set();
+  const seasons=data.seasons
+    .filter(season=>Number.isInteger(Number(season.number))&&Number(season.number)>0)
+    .map(season=>{
+      const number=Number(season.number);
+      if(seen.has(number))return null;
+      seen.add(number);
+      const episodes=(Array.isArray(season.episodes)?season.episodes:[])
+        .filter(episode=>Number(episode.number)>0)
+        .sort((a,b)=>Number(a.number)-Number(b.number))
+        .map(episode=>({...episode,number:Number(episode.number)}));
+      return {...season,number, name:String(season.name||('Season '+number)),episodes};
+    })
+    .filter(Boolean)
+    .sort((a,b)=>a.number-b.number);
   return {...data,number_of_seasons:seasons.length,seasons};
 }
 

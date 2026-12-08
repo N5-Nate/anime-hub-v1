@@ -304,13 +304,13 @@ async function openAnimeDetails(item,options={}){
     '<section class="anime-detail-section" id="detailSeasonsSection"><div class="detail-section-kicker">EPISODE GUIDE</div><div class="detail-section-heading"><div><h3>Seasons, specials & films</h3><p id="detailEpisodeStatus">Loading episode guide…</p></div><select id="detailSeasonSelect" aria-label="Choose season"></select></div><div id="detailEpisodeList" class="detail-episode-list"><p class="detail-empty">Preparing episode guide…</p></div></section>'+
     '<section class="anime-detail-section" id="franchiseOrderSection" hidden><h3>Franchise watch order</h3><p class="detail-related-note" id="franchiseOrderNote"></p><div class="franchise-order-tabs"><button type="button" data-franchise-order="recommended" class="is-active">Recommended</button><button type="button" data-franchise-order="chronological">Chronological</button><button type="button" data-franchise-order="release">Release order</button></div><div id="franchiseOrderList" class="franchise-order-list"></div></section>'+
     '<section class="anime-detail-section" id="franchiseSection" hidden><h3>Franchise & related anime</h3><p class="detail-related-note">Related series, sequels, prequels, spin-offs and specials.</p><div id="franchiseList" class="related-movies-list"></div></section>'+
-    '<div class="anime-detail-actions">'+(alreadySaved?'<button type="button" class="subtle-button" disabled>✓ Already in my library</button><button type="button" class="primary-button" id="detailEditButton">Edit my entry</button>':(options.readOnly?'<button type="button" class="primary-button" id="detailAddButton">＋ Add to my library</button>':'<button type="button" class="primary-button" id="detailEditButton">Edit my entry</button>'))+'<button type="button" class="subtle-button" id="closeAnimeDetails">Close</button></div>';
+    '<div class="anime-detail-actions">'+(alreadySaved?'<button type="button" class="subtle-button" disabled>✓ Already in my library</button><button type="button" class="primary-button" id="detailEditButton">Edit my entry</button>':(options.owner==='This member'?'<button type="button" class="subtle-button" disabled>Viewing collection</button>':'<button type="button" class="primary-button" id="detailAddButton">＋ Add to my library</button>'))+'<button type="button" class="subtle-button" id="closeAnimeDetails">Close</button></div>';
   $('animeDetailsDialog').showModal();
   const synopsisToggle=$('detailSynopsisToggle');if(synopsisToggle)synopsisToggle.hidden=String(catalogue.overview||'').length<260;
   $('closeAnimeDetails').addEventListener('click',()=>$('animeDetailsDialog').close());
   $('closeAnimeDetailsTop').addEventListener('click',()=>$('animeDetailsDialog').close());
-  if(!options.readOnly)$('detailEditButton').addEventListener('click',()=>{$('animeDetailsDialog').close();openForm(item);});
-  else $('detailAddButton').addEventListener('click',()=>{const added=addCatalogueEntry(item);if(added){$('animeDetailsDialog').close();openAnimeDetails(added,{readOnly:false});}});
+  if(alreadySaved)$('detailEditButton').addEventListener('click',()=>{$('animeDetailsDialog').close();openForm(item);});
+  else if(options.owner!=='This member')$('detailAddButton').addEventListener('click',()=>{const added=addCatalogueEntry(item);if(added){$('animeDetailsDialog').close();openAnimeDetails(added,{readOnly:false});}});
   if(catalogue.provider==='tmdb'&&catalogue.providerId&&cloudClient){
     try{
       const {data,error}=await cloudClient.functions.invoke('tmdb-search',{body:{action:'details',media_type:catalogue.mediaType==='movie'?'movie':'tv',id:Number(catalogue.providerId)}});
@@ -539,7 +539,8 @@ async function loadDiscover(reset=false){
   finally{if(token===discoverRequestToken){discoverLoading=false;$('discoverLoadMoreBtn').disabled=!discoverHasMore;}}
 }
 function addCatalogueEntry(item){
-  const catalogue=item.catalogue?.provider==='tmdb'?item.catalogue:{provider:'tmdb',providerId:String(item.id),mediaType:item.media_type==='movie'?'movie':'tv',title:item.title||item.name,originalTitle:item.original_title||'',overview:item.overview||'',poster_path:item.poster_path||null,backdrop_path:item.backdrop_path||null,release_date:item.release_date||'',genre_ids:item.genre_ids||[],vote_average:item.vote_average??null,aliases:[]};
+  const hasCatalogueId=!!item.catalogue?.providerId||!!(item.id&&!String(item.id).startsWith('franchise-'));
+  const catalogue=item.catalogue?.provider==='tmdb'?item.catalogue:(hasCatalogueId?{provider:'tmdb',providerId:String(item.id),mediaType:item.media_type==='movie'?'movie':'tv',title:item.title||item.name,originalTitle:item.original_title||'',overview:item.overview||'',poster_path:item.poster_path||null,backdrop_path:item.backdrop_path||null,release_date:item.release_date||'',genre_ids:item.genre_ids||[],vote_average:item.vote_average??null,aliases:[]}:null);
   const candidate={title:item.title||item.name||catalogue.title,catalogue};
   const existing=findAnimeDuplicate(candidate);
   if(existing){toast('That anime is already in your library.');return null;}

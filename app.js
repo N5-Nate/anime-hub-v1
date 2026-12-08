@@ -480,7 +480,7 @@ async function loadDiscover(reset=false){
   }catch(error){console.error('Anime Hub Discover:',error);$('discoverResultsMeta').textContent=error.message||'The catalogue is temporarily unavailable.';$('discoverEmpty').hidden=discoverItems.length>0;}
   finally{if(token===discoverRequestToken){discoverLoading=false;$('discoverLoadMoreBtn').disabled=!discoverHasMore;}}
 }
-async function addCatalogueEntry(item){
+function addCatalogueEntry(item){
   const catalogue=item.catalogue?.provider==='tmdb'?item.catalogue:{provider:'tmdb',providerId:String(item.id),mediaType:item.media_type==='movie'?'movie':'tv',title:item.title||item.name,originalTitle:item.original_title||'',overview:item.overview||'',poster_path:item.poster_path||null,backdrop_path:item.backdrop_path||null,release_date:item.release_date||'',genre_ids:item.genre_ids||[],vote_average:item.vote_average??null,aliases:[]};
   const candidate={title:item.title||item.name||catalogue.title,catalogue};
   const existing=findAnimeDuplicate(candidate);

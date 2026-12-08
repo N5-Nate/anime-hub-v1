@@ -368,7 +368,7 @@ function parseSeasons(text,episode,total){const rows=String(text||'').split(/\n|
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600);}
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;if(e.target.closest('button,a,input,select,textarea'))return;const card=e.target.closest('[data-details],[data-public-details]');if(!card)return;e.preventDefault();if(card.hasAttribute('data-public-details'))openAnimeDetails(publicAnimeCollection[Number(card.dataset.publicDetails)],{readOnly:true,owner:'This member'});else openAnimeDetails(anime.find(a=>String(a.id)===card.dataset.details),{readOnly:false});});
 document.addEventListener('click',e=>{const v=e.target.closest('[data-view]');if(v)view(v.dataset.view);const edit=e.target.closest('[data-edit]');if(edit){openForm(anime.find(a=>a.id===edit.dataset.edit));return;}const publicDetails=e.target.closest('[data-public-details]');if(publicDetails){openAnimeDetails(publicAnimeCollection[Number(publicDetails.dataset.publicDetails)],{readOnly:true,owner:'This member'});return;}const details=e.target.closest('[data-details]');if(details&&!e.target.closest('button')){openAnimeDetails(anime.find(a=>String(a.id)===details.dataset.details),{readOnly:false});return;}const ep=e.target.closest('[data-ep]');if(ep){const a=anime.find(x=>x.id===ep.dataset.ep);if(Array.isArray(a.watchedEpisodes)&&a.episodeGuide?.seasons?.length){const next=a.episodeGuide.seasons.flatMap(s=>(s.episodes||[]).map(item=>({season:Number(s.number),episode:Number(item.number)}))).find(item=>!a.watchedEpisodes.includes(item.season+':'+item.episode));if(next){a.watchedEpisodes.push(next.season+':'+next.episode);a.seasons=a.episodeGuide.seasons.map(s=>({number:Number(s.number),episode:(s.episodes||[]).filter(item=>a.watchedEpisodes.includes(s.number+':'+item.number)).length,total:(s.episodes||[]).length}));const current=a.seasons.find(s=>s.number===next.season);a.currentSeason=current.number;a.episode=current.episode;a.total=current.total;const all=a.episodeGuide.seasons.flatMap(s=>s.episodes||[]).length;if(a.watchedEpisodes.length>=all){a.status='completed';toast('Completed — well done!');}else toast('Episode marked watched');}else toast('All available episodes are already watched');}else{const s=activeSeason(a);s.episode++;if(s.total&&s.episode>=s.total){s.episode=s.total;const next=a.seasons.find(x=>x.number===s.number+1);if(next){a.currentSeason=next.number;toast('Season complete — moved to next season');}else{a.status='completed';toast('Completed — well done!');}}a.episode=activeSeason(a).episode;a.total=activeSeason(a).total;}persist();}});
-['addTopBtn','emptyAddBtn'].forEach(id=>$(id).addEventListener('click',()=>openForm()));$('exploreBtn').addEventListener('click',()=>view('all'));
+['addTopBtn','emptyAddBtn'].forEach(id=>$(id).addEventListener('click',()=>openForm()));$('emptyDiscoverBtn').addEventListener('click',()=>view('discover'));$('exploreBtn').addEventListener('click',()=>view('all'));
 document.querySelectorAll('[data-close-anime]').forEach(button=>button.addEventListener('click',()=>{$('animeDialog').close();}));
 function saveAnime(e){
   if(e)e.preventDefault();
@@ -703,7 +703,7 @@ function updateSignedInProfile(data) {
 async function loadMyProfile() {
   if(!cloudUser) return;
   profileStatus('Loading profile…');
-  const {data,error}=await cloud.from('profiles').select('username,display_name,bio,avatar_url,banner_url,banner_position_x,banner_position_y,banner_zoom,featured_anime,collection_sections,is_public,collection_public,theme_key').eq('id',cloudUser.id).maybeSingle();
+  const {data,error}=await cloud.from('profiles').select('username,display_name,bio,avatar_url,banner_url,banner_position_x,banner_position_y,banner_zoom,featured_anime,collection_sections,is_public,collection_public,theme_key,onboarding_completed,discovery_genres').eq('id',cloudUser.id).maybeSingle();
   if(error) throw error;
   if(!data) throw new Error('Profile record not found. Please contact support.');
   currentProfile=data;
@@ -727,6 +727,72 @@ async function loadMyProfile() {
   share.hidden=!data.is_public;
   $('profileShareUrl').textContent=location.origin+location.pathname+'?profile='+encodeURIComponent(data.username);
   profileStatus('Profile loaded.');
+}
+async function saveDiscoveryOnboarding(genres){
+  if(!cloudUser)throw new Error('Sign in to save your discovery preferences.');
+  const safeGenres=[...new Set((genres||[]).map(Number).filter(id=>[10759,35,18,10765,9648,10751,10762].includes(id)))];
+  const {data,error}=await cloud.from('profiles').update({onboarding_completed:true,discovery_genres:safeGenres}).eq('id',cloudUser.id).select('onboarding_completed,discovery_genres').single();
+  if(error)throw error;
+  currentProfile={...currentProfile,...data};
+  return safeGenres;
+}
+async function maybeShowDiscoveryOnboarding(){
+  if(!cloudUser||workspace!=='live'||!currentProfile||currentProfile.onboarding_completed)return;
+  if(document.getElementById('discoveryOnboarding'))return;
+  const overlay=document.createElement('div');
+  overlay.id='discoveryOnboarding';
+  overlay.className='discovery-onboarding-backdrop';
+  overlay.innerHTML=`
+    <section class="discovery-onboarding" role="dialog" aria-modal="true" aria-labelledby="discoveryOnboardingTitle">
+      <div class="eyebrow"><span class="eyebrow-line"></span> WELCOME TO ANIME HUB</div>
+      <h2 id="discoveryOnboardingTitle">Your next anime adventure starts here.</h2>
+      <p class="discovery-onboarding-intro">You can jump straight in, or tell us what you enjoy and we'll help you find something to watch.</p>
+      <div class="discovery-onboarding-choices">
+        <button type="button" class="discovery-onboarding-choice" id="onboardingSkip">
+          <span class="onboarding-choice-icon">✦</span><strong>I know what I like</strong><small>Take me straight to my Anime Hub. I’ll explore in my own time.</small><span class="onboarding-choice-action">Enter Anime Hub →</span>
+        </button>
+        <button type="button" class="discovery-onboarding-choice" id="onboardingPersonalise">
+          <span class="onboarding-choice-icon">⌕</span><strong>Help me discover anime</strong><small>Choose a few genres and get a hand-picked starting point.</small><span class="onboarding-choice-action">Find recommendations →</span>
+        </button>
+      </div>
+      <div class="discovery-onboarding-genres" id="onboardingGenres" hidden>
+        <h3>What kind of anime do you enjoy?</h3><p>Choose as many as you like. You can change these filters whenever you explore.</p>
+        <div class="onboarding-genre-grid">
+          <label><input type="checkbox" value="10759"><span>Action & Adventure</span></label>
+          <label><input type="checkbox" value="35"><span>Comedy</span></label>
+          <label><input type="checkbox" value="18"><span>Drama</span></label>
+          <label><input type="checkbox" value="10765"><span>Fantasy & Sci-Fi</span></label>
+          <label><input type="checkbox" value="9648"><span>Mystery</span></label>
+          <label><input type="checkbox" value="10751"><span>Family</span></label>
+          <label><input type="checkbox" value="10762"><span>Kids</span></label>
+        </div>
+        <div class="onboarding-genre-actions"><button type="button" class="subtle-button" id="onboardingBack">Back</button><button type="button" class="primary-button" id="onboardingShowRecommendations">Show my recommendations →</button></div>
+      </div>
+      <p class="discovery-onboarding-status" id="onboardingStatus" role="status"></p>
+    </section>`;
+  document.body.append(overlay);
+  const close=()=>overlay.remove();
+  $('onboardingSkip').addEventListener('click',async()=>{
+    $('onboardingSkip').disabled=true;
+    try{await saveDiscoveryOnboarding([]);close();}
+    catch(error){$('onboardingStatus').textContent='Could not save your choice. Please try again.';$('onboardingSkip').disabled=false;console.error('Anime Hub onboarding:',error);}
+  });
+  $('onboardingPersonalise').addEventListener('click',()=>{$('onboardingGenres').hidden=false;$('onboardingPersonalise').closest('.discovery-onboarding-choices').hidden=true;});
+  $('onboardingBack').addEventListener('click',()=>{$('onboardingGenres').hidden=true;overlay.querySelector('.discovery-onboarding-choices').hidden=false;});
+  $('onboardingShowRecommendations').addEventListener('click',async()=>{
+    const button=$('onboardingShowRecommendations');
+    const genres=[...overlay.querySelectorAll('.onboarding-genre-grid input:checked')].map(input=>Number(input.value));
+    button.disabled=true;button.textContent='Preparing your recommendations…';
+    try{
+      const saved=await saveDiscoveryOnboarding(genres);
+      $('discoverSearch').value='';
+      $('discoverGenre').value=saved.length?String(saved[0]):'';
+      $('discoverYear').value='';
+      $('discoverSort').value='vote_average.desc';
+      $('discoverResultsTitle').textContent='Highly rated anime to get you started';
+      close();view('discover');
+    }catch(error){$('onboardingStatus').textContent='Could not save your preferences. Please try again.';button.disabled=false;button.textContent='Show my recommendations →';console.error('Anime Hub onboarding:',error);}
+  });
 }
 $('openProfileBtn').addEventListener('click',async()=>{
   $('profileEditor').hidden=false;
@@ -1466,6 +1532,7 @@ async function handleAuthSession(session) {
     console.error('Anime Hub cloud load:', error);
     setSyncStatus('Could not load cloud collection: ' + (error.message || 'Please try again'), 'error');
   }
+  try { await maybeShowDiscoveryOnboarding(); } catch (onboardingError) { console.error('Anime Hub first-time onboarding:', onboardingError); }
 }
 async function requestPasswordRecovery() {
   const email = $('passwordRecoveryEmail').value.trim();

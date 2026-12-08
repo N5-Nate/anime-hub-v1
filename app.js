@@ -605,10 +605,10 @@ async function loadDiscover(reset=false){
   try{
     if(!cloudClient)throw new Error('The catalogue is still connecting. Please try again shortly.');
     const query=$('discoverSearch').value.trim();
-    const body={action:'discover',query,genre:$('discoverGenre').value,year:$('discoverYear').value,sort:$('discoverSort').value,page:discoverPage};
+    const body={action:'discover',query,genre:$('discoverGenre').value,studio:$('discoverStudio').value.trim(),year:$('discoverYear').value,sort:$('discoverSort').value,page:discoverPage};
     const {data,error}=await cloudClient.functions.invoke('tmdb-search',{body});if(error)throw error;if(token!==discoverRequestToken)return;
     const results=Array.isArray(data?.results)?data.results:[];const seen=new Set(discoverItems.map(item=>String(item.id)));discoverItems.push(...results.filter(item=>!seen.has(String(item.id))));
-    discoverHasMore=Boolean(data?.has_more)&&results.length>0;discoverPage++;$('discoverResultsTitle').textContent=query?'Search results for “'+query+'”':'Popular anime';renderDiscover();
+    discoverHasMore=Boolean(data?.has_more)&&results.length>0;discoverPage++;$('discoverResultsTitle').textContent=$('discoverStudio').value.trim()?'Anime from '+$('discoverStudio').value.trim():(query?'Search results for “'+query+'”':'Popular anime');renderDiscover();
   }catch(error){console.error('Anime Hub Discover:',error);$('discoverResultsMeta').textContent=error.message||'The catalogue is temporarily unavailable.';$('discoverEmpty').hidden=discoverItems.length>0;}
   finally{if(token===discoverRequestToken){discoverLoading=false;$('discoverLoadMoreBtn').disabled=!discoverHasMore;}}
 }
@@ -625,7 +625,7 @@ function addCatalogueEntry(item){
 }
 function addDiscoverAnime(item){const entry=addCatalogueEntry({...item,title:item.title||item.name});if(entry)renderDiscover();
 }
-$('discoverSearchBtn').addEventListener('click',()=>loadDiscover(true));$('discoverSearch').addEventListener('keydown',e=>{if(e.key==='Enter')loadDiscover(true);});$('discoverGenre').addEventListener('change',()=>{if($('discoverGenre').value.startsWith('anime:'))$('discoverSearch').value='';loadDiscover(true);});$('discoverYear').addEventListener('change',()=>loadDiscover(true));$('discoverSort').addEventListener('change',()=>loadDiscover(true));$('discoverResetBtn').addEventListener('click',()=>{$('discoverSearch').value='';$('discoverGenre').value='';$('discoverYear').value='';$('discoverSort').value='popularity.desc';loadDiscover(true);});$('discoverLoadMoreBtn').addEventListener('click',()=>loadDiscover(false));initDiscoverFilters();
+$('discoverSearchBtn').addEventListener('click',()=>loadDiscover(true));$('discoverSearch').addEventListener('keydown',e=>{if(e.key==='Enter')loadDiscover(true);});$('discoverGenre').addEventListener('change',()=>{if($('discoverGenre').value.startsWith('anime:'))$('discoverSearch').value='';loadDiscover(true);});$('discoverStudio').addEventListener('keydown',e=>{if(e.key==='Enter')loadDiscover(true);});$('discoverYear').addEventListener('change',()=>loadDiscover(true));$('discoverSort').addEventListener('change',()=>loadDiscover(true));$('discoverResetBtn').addEventListener('click',()=>{$('discoverSearch').value='';$('discoverStudio').value='';$('discoverGenre').value='';$('discoverYear').value='';$('discoverSort').value='popularity.desc';loadDiscover(true);});$('discoverLoadMoreBtn').addEventListener('click',()=>loadDiscover(false));initDiscoverFilters();
 
 $('searchInput').addEventListener('input',render);$('statusFilter').addEventListener('change',render);$('exportBtn').addEventListener('click',exportData);
 function exportData(){const blob=new Blob([JSON.stringify({app:'Anime Hub',version:2,workspace,anime},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=workspace==='test'?'anime-hub-test-collection.json':'anime-hub-collection.json';a.click();URL.revokeObjectURL(url);}

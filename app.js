@@ -1,4 +1,5 @@
 const LIVE_KEY='anime-hub-library-v1';
+const GUEST_KEY='anime-hub-guest-library-v1';
 const TEST_KEY='anime-hub-test-library-v1';
 let workspace='live';
 let activeCloudUser=null;
@@ -77,7 +78,7 @@ const $=id=>document.getElementById(id);
 function normalize(a){a={...a};a.seasons=Array.isArray(a.seasons)&&a.seasons.length?a.seasons:[{number:1,episode:Number(a.episode)||0,total:Number(a.total)||0}];a.currentSeason=Number(a.currentSeason)||a.seasons[0].number||1;const active=a.seasons.find(s=>Number(s.number)===a.currentSeason)||a.seasons[0];a.episode=Number(active.episode)||0;a.total=Number(active.total)||0;return a;}
 function load(key=LIVE_KEY,includeStarter=true){try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(!Array.isArray(saved))return includeStarter?starter.map(normalize):[];const merged=saved.map(normalize);if(includeStarter){const names=new Set(merged.map(a=>slug(a.title)));starter.forEach(s=>{if(!names.has(slug(s.title)))merged.push(normalize(s));});}return merged;}catch{return includeStarter?starter.map(normalize):[];}}
 function userStorageKey(userId){return 'anime-hub-library-user-'+String(userId);}
-function persist(){if(workspace==='test'){localStorage.setItem(TEST_KEY,JSON.stringify(anime));}else{if(!activeCloudUser){toast('Sign in to access or change an account collection');return;}localStorage.setItem(userStorageKey(activeCloudUser.id),JSON.stringify(anime));}render();if(workspace==='live'&&cloudPersistHook)cloudPersistHook();}
+function persist(){if(workspace==='test'){localStorage.setItem(TEST_KEY,JSON.stringify(anime));}else if(!activeCloudUser){localStorage.setItem(GUEST_KEY,JSON.stringify(anime));}else{localStorage.setItem(userStorageKey(activeCloudUser.id),JSON.stringify(anime));}render();if(workspace==='live'&&activeCloudUser&&cloudPersistHook)cloudPersistHook();}
 function switchWorkspace(){if(!ownerRoleActive){updateWorkspaceAccess();return;}const next=workspace==='live'?'test':'live';if(next==='live'&&!confirm('Return to your REAL collection? Your test collection will remain safely separate.'))return;if(next==='test'&&!confirm('Enter isolated TEST MODE? Changes here will not be saved to your real collection or cloud account.'))return;workspace=next;anime=workspace==='test'?load(TEST_KEY,false):[];currentView='home';$('workspaceBtn').textContent=workspace==='test'?'↩ Return to live collection':'🧪 Test Mode';updateWorkspaceAccess();render();if(workspace==='live'&&activeCloudUser){loadCloudCollection(activeCloudUser).catch(error=>setSyncStatus('Could not reload cloud collection: '+(error.message||'Please try again'),'error'));}else if(workspace==='test')setSyncStatus('TEST MODE · local-only · cloud sync disabled','busy');else setSyncStatus('Sign in to view your private collection');toast(workspace==='test'?'Test workspace opened':'Live collection restored');}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function statusName(s){return ({watching:'WATCHING',watchlist:'PLAN TO WATCH',completed:'COMPLETED',paused:'ON HOLD',dropped:'DROPPED',interested:'INTERESTED'})[s]||String(s).toUpperCase();}
@@ -200,6 +201,8 @@ function toggleDetailEpisode(key){
 
 async function openAnimeDetails(item,options={}){
   if(!item)return;
+  const savedEntry=findAnimeDuplicate(item);
+  if(savedEntry){item=savedEntry;options={...options,readOnly:false};}
   detailFilms=[];
   detailSpecials=[];
   if(!item.catalogue?.providerId&&cloudClient){
@@ -244,12 +247,13 @@ async function openAnimeDetails(item,options={}){
     '<section class="anime-detail-section" id="detailSeasonsSection"><div class="detail-section-kicker">EPISODE GUIDE</div><div class="detail-section-heading"><div><h3>Seasons, specials & films</h3><p id="detailEpisodeStatus">Loading episode guide…</p></div><select id="detailSeasonSelect" aria-label="Choose season"></select></div><div id="detailEpisodeList" class="detail-episode-list"><p class="detail-empty">Preparing episode guide…</p></div></section>'+
     '<section class="anime-detail-section" id="franchiseOrderSection" hidden><h3>Franchise watch order</h3><p class="detail-related-note" id="franchiseOrderNote"></p><div class="franchise-order-tabs"><button type="button" data-franchise-order="recommended" class="is-active">Recommended</button><button type="button" data-franchise-order="chronological">Chronological</button><button type="button" data-franchise-order="release">Release order</button></div><div id="franchiseOrderList" class="franchise-order-list"></div></section>'+
     '<section class="anime-detail-section" id="franchiseSection" hidden><h3>Franchise & related anime</h3><p class="detail-related-note">Related series, sequels, prequels, spin-offs and specials.</p><div id="franchiseList" class="related-movies-list"></div></section>'+
-    '<div class="anime-detail-actions">'+(options.readOnly?'':'<button type="button" class="primary-button" id="detailEditButton">Edit my entry</button>')+'<button type="button" class="subtle-button" id="closeAnimeDetails">Close</button></div>';
+    '<div class="anime-detail-actions">'+(options.readOnly?'<button type="button" class="primary-button" id="detailAddButton">＋ Add to my library</button>':'<button type="button" class="primary-button" id="detailEditButton">Edit my entry</button>')+'<button type="button" class="subtle-button" id="closeAnimeDetails">Close</button></div>';
   $('animeDetailsDialog').showModal();
   const synopsisToggle=$('detailSynopsisToggle');if(synopsisToggle)synopsisToggle.hidden=String(catalogue.overview||'').length<260;
   $('closeAnimeDetails').addEventListener('click',()=>$('animeDetailsDialog').close());
   $('closeAnimeDetailsTop').addEventListener('click',()=>$('animeDetailsDialog').close());
   if(!options.readOnly)$('detailEditButton').addEventListener('click',()=>{$('animeDetailsDialog').close();openForm(item);});
+  else $('detailAddButton').addEventListener('click',()=>{const added=addCatalogueEntry(item);if(added){$('animeDetailsDialog').close();openAnimeDetails(added,{readOnly:false});}});
   if(catalogue.provider==='tmdb'&&catalogue.providerId&&cloudClient){
     try{
       const {data,error}=await cloudClient.functions.invoke('tmdb-search',{body:{action:'details',media_type:catalogue.mediaType==='movie'?'movie':'tv',id:Number(catalogue.providerId)}});
@@ -476,12 +480,17 @@ async function loadDiscover(reset=false){
   }catch(error){console.error('Anime Hub Discover:',error);$('discoverResultsMeta').textContent=error.message||'The catalogue is temporarily unavailable.';$('discoverEmpty').hidden=discoverItems.length>0;}
   finally{if(token===discoverRequestToken){discoverLoading=false;$('discoverLoadMoreBtn').disabled=!discoverHasMore;}}
 }
-async function addDiscoverAnime(item){
-  const existing=findAnimeDuplicate({title:item.title,catalogue:{provider:'tmdb',providerId:String(item.id),mediaType:item.media_type==='movie'?'movie':'tv'}});
-  if(existing){toast('That anime is already in your library.');return;}
-  if(workspace==='live'&&!activeCloudUser){promptGuestSignIn('Create a free account or sign in to add '+(item.title||'this anime')+' to your library.');return;}
-  const entry=normalize({id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),title:item.title,status:'watchlist',priority:'',episode:0,total:0,seasons:[{number:1,episode:0,total:0}],currentSeason:1,poster:item.poster_path?'https://image.tmdb.org/t/p/w500'+item.poster_path:'',note:'',favourite:false,catalogue:{provider:'tmdb',providerId:String(item.id),mediaType:item.media_type==='movie'?'movie':'tv',title:item.title,originalTitle:item.original_title||'',overview:item.overview||'',poster_path:item.poster_path||null,backdrop_path:item.backdrop_path||null,release_date:item.release_date||'',genre_ids:item.genre_ids||[],vote_average:item.vote_average??null,aliases:[]}});
-  anime.push(entry);persist();renderDiscover();toast(item.title+' added to your watchlist.');
+async function addCatalogueEntry(item){
+  const catalogue=item.catalogue?.provider==='tmdb'?item.catalogue:{provider:'tmdb',providerId:String(item.id),mediaType:item.media_type==='movie'?'movie':'tv',title:item.title||item.name,originalTitle:item.original_title||'',overview:item.overview||'',poster_path:item.poster_path||null,backdrop_path:item.backdrop_path||null,release_date:item.release_date||'',genre_ids:item.genre_ids||[],vote_average:item.vote_average??null,aliases:[]};
+  const candidate={title:item.title||item.name||catalogue.title,catalogue};
+  const existing=findAnimeDuplicate(candidate);
+  if(existing){toast('That anime is already in your library.');return null;}
+  const title=candidate.title||'Untitled anime';
+  const entry=normalize({id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),title,status:'watchlist',priority:'',episode:0,total:0,seasons:[{number:1,episode:0,total:0}],currentSeason:1,poster:item.poster||(catalogue.poster_path?'https://image.tmdb.org/t/p/w500'+catalogue.poster_path:''),note:'',favourite:false,catalogue});
+  anime.push(entry);persist();toast(title+' added to your watchlist'+(!activeCloudUser?' on this device only. Sign in to keep it synced.':'.'));
+  return entry;
+}
+function addDiscoverAnime(item){const entry=addCatalogueEntry({...item,title:item.title||item.name});if(entry)renderDiscover();
 }
 $('discoverSearchBtn').addEventListener('click',()=>loadDiscover(true));$('discoverSearch').addEventListener('keydown',e=>{if(e.key==='Enter')loadDiscover(true);});$('discoverGenre').addEventListener('change',()=>{if($('discoverGenre').value.startsWith('anime:'))$('discoverSearch').value='';loadDiscover(true);});$('discoverYear').addEventListener('change',()=>loadDiscover(true));$('discoverSort').addEventListener('change',()=>loadDiscover(true));$('discoverResetBtn').addEventListener('click',()=>{$('discoverSearch').value='';$('discoverGenre').value='';$('discoverYear').value='';$('discoverSort').value='popularity.desc';loadDiscover(true);});$('discoverLoadMoreBtn').addEventListener('click',()=>loadDiscover(false));initDiscoverFilters();
 
@@ -1601,7 +1610,7 @@ async function handleAuthSession(session) {
     if (!requestedHomeView) currentView='discover';
     clearTimeout(cloudSyncTimer);
     cloudSyncPending = false;
-    if (workspace === 'live') { anime = []; render(); }
+    if (workspace === 'live') { anime = load(GUEST_KEY,false).map(normalize); render(); }
     setSyncStatus(workspace === 'test' ? 'TEST MODE · local-only · cloud sync disabled' : 'Signed out · private collection hidden');
     setAuthMessage('Sign in or create an account to access your private collection.');
     $('profileEditor').hidden=true; currentProfile=null; applyHubTheme('midnight'); updateSignedInProfile(null);

@@ -18,7 +18,7 @@
       <span><b>ANIME</b><small>HUB</small></span>
     </a>
     <nav class="public-landing-nav" aria-label="Welcome navigation">
-      <button type="button" data-landing-action="explore">Discover anime</button>
+      <a class="landing-nav-link" href="./?view=discover">Discover anime</a>
       <button type="button" class="landing-signin-link" data-landing-action="signin">Sign in</button>
       <button type="button" class="primary-button" data-landing-action="signup">Create account</button>
     </nav>
@@ -30,7 +30,7 @@
         <h1 id="publicLandingTitle">Your anime.<br><em>Your universe.</em></h1>
         <p class="public-landing-lead">Discover your next favourite, keep track of every episode and bring all the stories you love together in one place.</p>
         <div class="public-landing-actions">
-          <button type="button" class="primary-button large" data-landing-action="explore">Explore anime <span>→</span></button>
+          <a class="primary-button large" href="./?view=discover">Explore anime <span>→</span></a>
           <button type="button" class="subtle-button landing-create-button" data-landing-action="signup">Create a free account</button>
         </div>
         <div class="public-landing-reassurance"><span>✦</span> Browse and discover freely — no account needed.</div>
@@ -51,7 +51,7 @@
     </section>
     <section class="public-landing-bottom">
       <div><span class="eyebrow">START YOUR ANIME JOURNEY</span><h2>Your next favourite is out there.</h2><p>Start exploring today. Create an account whenever you're ready to sync your collection across devices.</p></div>
-      <button type="button" class="primary-button" data-landing-action="explore">Start exploring <span>→</span></button>
+      <a class="primary-button" href="./?view=discover">Start exploring <span>→</span></a>
     </section>
   </main>
   <footer class="public-landing-footer">ANIME HUB <span>—</span> YOUR ANIME, YOUR UNIVERSE</footer>
@@ -309,6 +309,6 @@
   </dialog>
   <div class="toast" id="toast" role="status"></div>
   <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.dispatchEvent(new Event('animehub-supabase-ready'))" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';this.onload=function(){window.dispatchEvent(new Event('animehub-supabase-ready'))};"></script>
-  <script src="./app.js?v=guest-landing-actions-1"></script>
+  <script src="./app.js?v=20261208-landing-links-2"></script>
 </body>
 </html>

@@ -257,9 +257,11 @@ function normalizeAnimeSeasonGuide(item,data){
 
 async function openAnimeDetails(item,options={}){
   if(!item)return;
-  const savedEntry=findAnimeDuplicate(item);
+  // Public/read-only detail views must remain tied to the viewed profile,
+  // even when the same anime also exists in the signed-in user's collection.
+  const savedEntry=options.readOnly?null:findAnimeDuplicate(item);
   const alreadySaved=!!savedEntry;
-  if(savedEntry){item=savedEntry;options={...options,readOnly:false};}
+  if(savedEntry)item=savedEntry;
   detailFilms=[];
   detailSpecials=[];
   if(!item.catalogue?.providerId&&cloudClient){

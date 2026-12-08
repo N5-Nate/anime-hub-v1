@@ -65,6 +65,7 @@ const starter = [
 ].map(([title,status,priority=''])=>({id:'seed-'+slug(title),title,status,priority,episode:title==='Oshi no Ko'?2:0,total:0,seasons:[{number:1,episode:title==='Oshi no Ko'?2:0,total:0}],currentSeason:1,poster:'',note:'',favourite:['Alya Sometimes Hides Her Feelings in Russian','The Fragrant Flower Blooms with Dignity','The Angel Next Door Spoils Me Rotten'].includes(title),anilistId:null}));
 const requestedHomeView=new URLSearchParams(location.search).get('view');
 let anime=[],currentView=['home','watching','watchlist','completed','all','discover'].includes(requestedHomeView)?requestedHomeView:'home',metadataBusy=false;
+let publicLandingVisible=!requestedHomeView&&!new URLSearchParams(location.search).get('profile');
 let discoverPage=1,discoverLoading=false,discoverHasMore=true,discoverItems=[],discoverRequestToken=0;
 let publicAnimeCollection=[];
 let detailEpisodeGuide=null;
@@ -457,8 +458,28 @@ document.addEventListener('click',e=>{const target=e.target instanceof Element?e
 
 function card(a){const s=activeSeason(a),guide=a.episodeGuide,watched=Array.isArray(a.watchedEpisodes)?a.watchedEpisodes:[],allEpisodes=guide?.seasons?.flatMap(x=>x.episodes||[])||[],total=allEpisodes.length,done=watched.length,pct=total?Math.min(100,Math.round(done/total*100)):(s.total?Math.min(100,Math.round(s.episode/s.total*100)):0);const progressLabel=total?done+' / '+total+' eps':('S'+s.number+' · EP '+s.episode+(s.total?' / '+s.total:''));const poster=a.poster?'<img loading="lazy" src="'+esc(a.poster)+'" alt="'+esc(a.title)+' poster" onerror="this.style.display=\'none\'">':'<div class="poster-placeholder">'+esc(a.title.slice(0,2).toUpperCase())+'</div>';return '<article class="anime-card anime-card-clickable" data-details="'+esc(a.id)+'" tabindex="0" role="button" aria-label="View details for '+esc(a.title)+'"><div class="poster">'+poster+'<span class="status-tag">'+statusName(a.status)+'</span>'+(a.favourite?'<span class="favourite">♥</span>':'')+'</div><div class="card-info"><h3 title="'+esc(a.title)+'">'+esc(a.title)+'</h3><div class="card-meta"><span>'+(a.status==='watchlist'?(a.priority||'Unranked'):a.status==='interested'?'Interested':progressLabel)+'</span><span>'+(total||s.total?pct+'%':'')+'</span></div>'+(a.status!=='watchlist'&&a.status!=='interested'?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="card-actions"><button class="mini-button" data-edit="'+a.id+'">Edit</button>'+(a.status==='watching'?'<button class="mini-button" data-ep="'+a.id+'">+ Episode</button>':'')+'</div></div></article>';}
 function grid(id,items){$(id).innerHTML=items.length?items.map(card).join(''):'<div class="muted-empty">Nothing here yet.</div>';}
-function render(){const discoverMode=currentView==='discover';$('discoverSection').hidden=!discoverMode;$('welcome').hidden=discoverMode;document.querySelectorAll('.stats-grid,.main>.content-section').forEach(el=>el.hidden=discoverMode);const watching=anime.filter(a=>a.status==='watching'),watchlist=anime.filter(a=>a.status==='watchlist'),completed=anime.filter(a=>a.status==='completed'),favs=anime.filter(a=>a.favourite);$('statTotal').textContent=anime.length;$('statWatching').textContent=watching.length;$('statCompleted').textContent=completed.length;$('statFavourites').textContent=favs.length;grid('continueGrid',watching.slice(0,4));grid('watchlistGrid',watchlist.slice(0,4));let list=anime;if(currentView==='watching')list=watching;if(currentView==='watchlist')list=watchlist;if(currentView==='completed')list=completed;if(currentView==='favourites')list=favs;if(currentView==='interested')list=anime.filter(a=>a.status==='interested');if(currentView==='all'||currentView==='home'){const q=$('searchInput').value.toLowerCase(),f=$('statusFilter').value;list=anime.filter(a=>a.title.toLowerCase().includes(q)&&(f==='all'||a.status===f));}$('allGrid').innerHTML=list.length?list.map(card).join(''):'';$('emptyState').hidden=!!list.length;$('libraryTitle').textContent=({all:'All anime',watching:'Currently watching',watchlist:'Your watchlist',completed:'Completed anime',favourites:'Your favourites',interested:'Interested anime'})[currentView]||'Your library';$('librarySection').style.display=currentView==='home'?'none':'block';$('continueSection').style.display=currentView==='home'?'block':'none';document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===currentView));document.querySelectorAll('.mobile-nav a[href*="view="]').forEach(link=>{const match=link.getAttribute('href').match(/[?&]view=([^&]+)/);link.classList.toggle('active',!!match&&decodeURIComponent(match[1])===currentView);});$('pageCrumb').textContent=currentView==='discover'?'DISCOVER':currentView.toUpperCase();}
-function view(v){currentView=v;if($('signedInProfileBanner'))$('signedInProfileBanner').hidden=!currentProfile?.banner_url||v!=='home';if(v==='all'){$('searchInput').value='';$('statusFilter').value='all';}render();if(v==='discover'){if(!discoverItems.length&&!discoverLoading)loadDiscover(true);$('discoverSection').scrollIntoView({behavior:'smooth',block:'start'});}else if(v!=='home')$('librarySection').scrollIntoView({behavior:'smooth',block:'start'});else window.scrollTo({top:0,behavior:'smooth'});}
+function syncPublicLanding(){
+  const showLanding=publicLandingVisible&&!activeCloudUser&&currentView==='home'&&!new URLSearchParams(location.search).get('profile');
+  const landing=$('publicLanding'),shell=document.querySelector('.app-shell'),mobileNav=document.querySelector('.mobile-nav');
+  if(landing)landing.hidden=!showLanding;
+  if(shell)shell.hidden=showLanding;
+  if(mobileNav)mobileNav.hidden=showLanding;
+}
+function openLandingAuth(mode){
+  publicLandingVisible=false;
+  currentView='home';
+  render();
+  const panel=$('authPanel');
+  if(panel){
+    panel.hidden=false;
+    $('guestSignInBtn').hidden=true;
+    setAuthMessage(mode==='signup'?'Create your free Anime Hub account to sync your collection across devices.':'Welcome back. Sign in to access your Anime Hub collection.');
+    panel.scrollIntoView({behavior:'smooth',block:'center'});
+    setTimeout(()=>$('authEmail')?.focus({preventScroll:true}),350);
+  }
+}
+function render(){syncPublicLanding();const discoverMode=currentView==='discover';$('discoverSection').hidden=!discoverMode;$('welcome').hidden=discoverMode;document.querySelectorAll('.stats-grid,.main>.content-section').forEach(el=>el.hidden=discoverMode);const watching=anime.filter(a=>a.status==='watching'),watchlist=anime.filter(a=>a.status==='watchlist'),completed=anime.filter(a=>a.status==='completed'),favs=anime.filter(a=>a.favourite);$('statTotal').textContent=anime.length;$('statWatching').textContent=watching.length;$('statCompleted').textContent=completed.length;$('statFavourites').textContent=favs.length;grid('continueGrid',watching.slice(0,4));grid('watchlistGrid',watchlist.slice(0,4));let list=anime;if(currentView==='watching')list=watching;if(currentView==='watchlist')list=watchlist;if(currentView==='completed')list=completed;if(currentView==='favourites')list=favs;if(currentView==='interested')list=anime.filter(a=>a.status==='interested');if(currentView==='all'||currentView==='home'){const q=$('searchInput').value.toLowerCase(),f=$('statusFilter').value;list=anime.filter(a=>a.title.toLowerCase().includes(q)&&(f==='all'||a.status===f));}$('allGrid').innerHTML=list.length?list.map(card).join(''):'';$('emptyState').hidden=!!list.length;$('libraryTitle').textContent=({all:'All anime',watching:'Currently watching',watchlist:'Your watchlist',completed:'Completed anime',favourites:'Your favourites',interested:'Interested anime'})[currentView]||'Your library';$('librarySection').style.display=currentView==='home'?'none':'block';$('continueSection').style.display=currentView==='home'?'block':'none';document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===currentView));document.querySelectorAll('.mobile-nav a[href*="view="]').forEach(link=>{const match=link.getAttribute('href').match(/[?&]view=([^&]+)/);link.classList.toggle('active',!!match&&decodeURIComponent(match[1])===currentView);});$('pageCrumb').textContent=currentView==='discover'?'DISCOVER':currentView.toUpperCase();}
+function view(v){publicLandingVisible=!activeCloudUser&&v==='home';currentView=v;if($('signedInProfileBanner'))$('signedInProfileBanner').hidden=!currentProfile?.banner_url||v!=='home';if(v==='all'){$('searchInput').value='';$('statusFilter').value='all';}render();if(v==='discover'){if(!discoverItems.length&&!discoverLoading)loadDiscover(true);$('discoverSection').scrollIntoView({behavior:'smooth',block:'start'});}else if(v!=='home')$('librarySection').scrollIntoView({behavior:'smooth',block:'start'});else window.scrollTo({top:0,behavior:'smooth'});}
 function seasonText(a){return a.seasons.map(s=>'S'+s.number+':'+s.episode+'/'+(s.total||'?')).join('\n');}
 function openForm(a){$('animeForm').reset();$('animeId').value=a?.id||'';$('modalTitle').textContent=a?'Edit anime':'Add anime';$('animeTitle').value=a?.title||'';selectedCatalogueItem=a?.catalogue?.provider==='tmdb'?{...a.catalogue,title:a.title}:null;editorEpisodeGuide=a?.episodeGuide||null;editorWatchedEpisodes=new Set(Array.isArray(a?.watchedEpisodes)?a.watchedEpisodes:[]);editorSelectedSeason=Number(a?.currentSeason)||1;$('catalogueResults').replaceChildren();$('catalogueSearchStatus').textContent=selectedCatalogueItem?'TMDB artwork linked · search again to replace it':'Search the catalogue to add official artwork and details';$('animeStatus').value=a?.status||'watching';$('animePriority').value=a?.priority||'';$('animeEpisode').value=a?.episode??0;$('animeTotal').value=a?.total||'';$('animePoster').value=a?.poster||'';$('animeNote').value=a?.note||'';$('animeFavourite').checked=!!a?.favourite;$('seasonData').value=a?seasonText(a):'S1:0/?';$('deleteAnimeBtn').hidden=!a;renderEpisodeTracker();$('animeDialog').showModal();}
 function renderEpisodeTracker(){const status=$('episodeTrackerStatus'),panel=$('episodeTrackerList'),select=$('episodeSeasonSelect');if(!editorEpisodeGuide?.seasons?.length){status.textContent='Load official seasons and episodes from the anime catalogue.';select.innerHTML='';panel.innerHTML='';return;}const seasons=editorEpisodeGuide.seasons;select.innerHTML=seasons.map(s=>'<option value="'+Number(s.number)+'" '+(Number(s.number)===Number(editorSelectedSeason)?'selected':'')+'>'+esc(s.name||('Season '+s.number))+'</option>').join('');const chosen=seasons.find(s=>Number(s.number)===Number(editorSelectedSeason))||seasons[0];editorSelectedSeason=Number(chosen.number);const episodes=chosen.episodes||[];const all=seasons.flatMap(s=>s.episodes||[]);const done=editorWatchedEpisodes.size;status.textContent=done+' of '+all.length+' episodes watched · '+(all.length?Math.round(done/all.length*100):0)+'% complete';panel.innerHTML=episodes.length?episodes.map(ep=>{const key=chosen.number+':'+ep.number,checked=editorWatchedEpisodes.has(key);return '<button type="button" class="episode-row '+(checked?'watched':'')+'" data-toggle-episode="'+key+'"><span class="episode-check">'+(checked?'✓':'○')+'</span><span class="episode-copy"><strong>EP '+Number(ep.number)+': '+esc(ep.name||('Episode '+ep.number))+'</strong>'+(ep.air_date?'<small>'+esc(ep.air_date)+'</small>':'')+'</span><span class="episode-state">'+(checked?'Watched':'Mark watched')+'</span></button>';}).join(''):'<p class="episode-empty">No episode list is available for this season.</p>';}
@@ -1759,6 +1780,7 @@ async function handleAuthSession(session) {
   cloudUser = session?.user || null;
   activeCloudUser = cloudUser;
   const signedIn = !!cloudUser;
+  if(signedIn)publicLandingVisible=false;
   updateSessionWayfinding(signedIn);
   $('authPanel').hidden = !signedIn;
   $('guestSignInBtn').hidden = signedIn;
@@ -1775,7 +1797,7 @@ async function handleAuthSession(session) {
     return;
   }
   if (!signedIn) {
-    if (!requestedHomeView) currentView='discover';
+    if (!requestedHomeView && !publicLandingVisible) currentView='discover';
     clearTimeout(cloudSyncTimer);
     cloudSyncPending = false;
     if (workspace === 'live') { anime = load(GUEST_KEY,false).map(normalize); render(); }
@@ -1875,6 +1897,11 @@ async function authenticate(mode) {
   }
 }
 $('workspaceBtn').addEventListener('click', switchWorkspace);
+document.querySelectorAll('[data-landing-action]').forEach(button=>button.addEventListener('click',()=>{
+  const action=button.dataset.landingAction;
+  if(action==='explore'){publicLandingVisible=false;view('discover');}
+  else openLandingAuth(action);
+}));
 $('guestSignInBtn').addEventListener('click', () => { $('authPanel').hidden=false; $('guestSignInBtn').hidden=true; $('authPanel').scrollIntoView({behavior:'smooth',block:'center'}); $('authEmail').focus({preventScroll:true}); });
 $('signInBtn').addEventListener('click', () => authenticate('signin'));
 $('signUpBtn').addEventListener('click', () => authenticate('signup'));

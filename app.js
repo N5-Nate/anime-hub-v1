@@ -199,9 +199,35 @@ function toggleDetailEpisode(key){
   toast(!next&&all.length?'All episodes watched · marked completed':watched.has(key)?'Episode marked watched':'Episode marked unwatched');
 }
 
+function normalizeAnimeSeasonGuide(item,data){
+  const key=titleKey(item?.title||item?.catalogue?.title||'');
+  if(key!=='jujutsu kaisen'||!Array.isArray(data?.seasons))return data;
+  const numbered=data.seasons.filter(season=>Number(season.number)>0);
+  if(numbered.length!==1)return data;
+  const episodes=Array.isArray(numbered[0].episodes)?numbered[0].episodes:[];
+  if(episodes.length<59)return data;
+  const plan=[
+    {number:1,name:'Season 1',count:24},
+    {number:2,name:'Season 2',count:23},
+    {number:3,name:'Season 3 · The Culling Game',count:12}
+  ];
+  let offset=0;
+  const seasons=plan.map(season=>{
+    const group=episodes.slice(offset,offset+season.count);
+    offset+=season.count;
+    return {...season,episodes:group.map((episode,index)=>({...episode,absolute_number:episode.number,number:index+1}))};
+  }).filter(season=>season.episodes.length);
+  if(offset<episodes.length){
+    const extra=episodes.slice(offset);
+    seasons.push({number:4,name:'Season 4',episodes:extra.map((episode,index)=>({...episode,absolute_number:episode.number,number:index+1}))});
+  }
+  return {...data,number_of_seasons:seasons.length,seasons};
+}
+
 async function openAnimeDetails(item,options={}){
   if(!item)return;
   const savedEntry=findAnimeDuplicate(item);
+  const alreadySaved=!!savedEntry;
   if(savedEntry){item=savedEntry;options={...options,readOnly:false};}
   detailFilms=[];
   detailSpecials=[];
@@ -247,7 +273,7 @@ async function openAnimeDetails(item,options={}){
     '<section class="anime-detail-section" id="detailSeasonsSection"><div class="detail-section-kicker">EPISODE GUIDE</div><div class="detail-section-heading"><div><h3>Seasons, specials & films</h3><p id="detailEpisodeStatus">Loading episode guide…</p></div><select id="detailSeasonSelect" aria-label="Choose season"></select></div><div id="detailEpisodeList" class="detail-episode-list"><p class="detail-empty">Preparing episode guide…</p></div></section>'+
     '<section class="anime-detail-section" id="franchiseOrderSection" hidden><h3>Franchise watch order</h3><p class="detail-related-note" id="franchiseOrderNote"></p><div class="franchise-order-tabs"><button type="button" data-franchise-order="recommended" class="is-active">Recommended</button><button type="button" data-franchise-order="chronological">Chronological</button><button type="button" data-franchise-order="release">Release order</button></div><div id="franchiseOrderList" class="franchise-order-list"></div></section>'+
     '<section class="anime-detail-section" id="franchiseSection" hidden><h3>Franchise & related anime</h3><p class="detail-related-note">Related series, sequels, prequels, spin-offs and specials.</p><div id="franchiseList" class="related-movies-list"></div></section>'+
-    '<div class="anime-detail-actions">'+(options.readOnly?'<button type="button" class="primary-button" id="detailAddButton">＋ Add to my library</button>':'<button type="button" class="primary-button" id="detailEditButton">Edit my entry</button>')+'<button type="button" class="subtle-button" id="closeAnimeDetails">Close</button></div>';
+    '<div class="anime-detail-actions">'+(alreadySaved?'<button type="button" class="subtle-button" disabled>✓ Already in my library</button><button type="button" class="primary-button" id="detailEditButton">Edit my entry</button>':(options.readOnly?'<button type="button" class="primary-button" id="detailAddButton">＋ Add to my library</button>':'<button type="button" class="primary-button" id="detailEditButton">Edit my entry</button>'))+'<button type="button" class="subtle-button" id="closeAnimeDetails">Close</button></div>';
   $('animeDetailsDialog').showModal();
   const synopsisToggle=$('detailSynopsisToggle');if(synopsisToggle)synopsisToggle.hidden=String(catalogue.overview||'').length<260;
   $('closeAnimeDetails').addEventListener('click',()=>$('animeDetailsDialog').close());
@@ -258,6 +284,7 @@ async function openAnimeDetails(item,options={}){
     try{
       const {data,error}=await cloudClient.functions.invoke('tmdb-search',{body:{action:'details',media_type:catalogue.mediaType==='movie'?'movie':'tv',id:Number(catalogue.providerId)}});
       if(error)throw error;
+      if(Array.isArray(data?.seasons))data.seasons=normalizeAnimeSeasonGuide(item,data).seasons;
       if(catalogue.mediaType==='movie'){
         $('detailSeasonsSection').hidden=true;
       }else if(Array.isArray(data?.seasons)){

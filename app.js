@@ -1433,12 +1433,23 @@ async function mergeGuestCollectionIntoAccount(){
     if(activeCloudUser?.id!==targetUserId||workspace!=='live')throw new Error('Account changed before transfer could finish.');
     const rows=anime.map(item=>({user_id:targetUserId,id:String(item.id),data:item,updated_at:new Date().toISOString()}));
     if(rows.length){const {error}=await cloudClient.from('anime_entries').upsert(rows,{onConflict:'user_id,id'});if(error)throw error;}
-    const {data,error:verifyError}=await cloudClient.from('anime_entries').select('id').eq('user_id',targetUserId);
+    const {data,error:verifyError}=await cloudClient.from('anime_entries').select('id,data').eq('user_id',targetUserId);
     if(verifyError)throw verifyError;
     if(activeCloudUser?.id!==targetUserId||workspace!=='live')throw new Error('Account changed during transfer verification.');
-    const verifiedIds=new Set((data||[]).map(row=>String(row.id)));
-    const missing=anime.filter(item=>!verifiedIds.has(String(item.id)));
-    if(missing.length)throw new Error('Cloud verification failed for '+missing.length+' anime entries');
+    const stableJson=value=>{
+      if(Array.isArray(value))return '['+value.map(stableJson).join(',')+']';
+      if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableJson(value[key])).join(',')+'}';
+      return JSON.stringify(value);
+    };
+    const verifiedRows=new Map((data||[]).map(row=>[String(row.id),row.data]));
+    const missing=[];
+    const mismatched=[];
+    anime.forEach(item=>{
+      const id=String(item.id);
+      if(!verifiedRows.has(id))missing.push(id);
+      else if(stableJson(verifiedRows.get(id))!==stableJson(item))mismatched.push(id);
+    });
+    if(missing.length||mismatched.length)throw new Error('Cloud verification failed ('+missing.length+' missing, '+mismatched.length+' content mismatches)');
     localStorage.setItem(userStorageKey(targetUserId),JSON.stringify(anime));
     localStorage.removeItem(GUEST_KEY);
     render();

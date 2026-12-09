@@ -296,7 +296,7 @@ Deno.serve(async (req: Request) => {
       const dateText = (date: any) => date?.year ? [date.year, date.month, date.day].filter(Boolean).join("-") : "";
       const relationLabels: Record<string, string> = {
         PREQUEL: "Prequel", SEQUEL: "Sequel", SIDE_STORY: "Side story",
-        SPIN_OFF: "Spin-off", SUMMARY: "Summary", COMPILATION: "Compilation",
+        SPIN_OFF: "Spin-off", SUMMARY: "Summary", FULL_STORY: "Full story", COMPILATION: "Compilation",
         PARENT: "Parent series", ALTERNATIVE: "Alternative version",
         ADAPTATION: "Adaptation", CHARACTER: "Character connection"
       };
@@ -414,7 +414,7 @@ Deno.serve(async (req: Request) => {
             const jikanPayload = await jikanResponse.json();
             const jikanRelationMap: Record<string, string> = {
               PREQUEL: "PREQUEL", SEQUEL: "SEQUEL", "SIDE STORY": "SIDE_STORY",
-              "SPIN-OFF": "SPIN_OFF", SUMMARY: "SUMMARY", "FULL STORY": "SEQUEL",
+              "SPIN-OFF": "SPIN_OFF", SUMMARY: "SUMMARY", "FULL STORY": "FULL_STORY",
               "PARENT STORY": "PARENT", "ALTERNATIVE VERSION": "ALTERNATIVE",
               "OTHER": "OTHER"
             };
@@ -461,7 +461,7 @@ Deno.serve(async (req: Request) => {
         try {
           const kitsuUrl = new URL("https://kitsu.io/api/edge/anime");
           kitsuUrl.searchParams.set("filter[text]", candidate);
-          kitsuUrl.searchParams.set("include", "mediaRelationships.destination");
+          kitsuUrl.searchParams.set("include", "mediaRelationships.source,mediaRelationships.destination");
           kitsuUrl.searchParams.set("page[limit]", "10");
           const kitsuResponse = await fetch(kitsuUrl.toString(), {
             headers: { Accept: "application/vnd.api+json" },
@@ -489,23 +489,35 @@ Deno.serve(async (req: Request) => {
           const kitsuRelationMap: Record<string, string> = {
             sequel: "SEQUEL", prequel: "PREQUEL", "side story": "SIDE_STORY",
             "spin off": "SPIN_OFF", "parent story": "PARENT", summary: "SUMMARY",
-            "full story": "SEQUEL", "alternative version": "ALTERNATIVE",
+            "full story": "FULL_STORY", "alternative version": "ALTERNATIVE",
             "alternative setting": "ALTERNATIVE", adaptation: "ADAPTATION"
           };
+          const kitsuInverseRelationMap: Record<string, string> = {
+            sequel: "PREQUEL", prequel: "SEQUEL",
+            "side story": "PARENT", "parent story": "SIDE_STORY",
+            "spin off": "PARENT", summary: "FULL_STORY", "full story": "SUMMARY"
+          };
           for (const rel of included.filter((entry: any) => entry?.type === "mediaRelationships")) {
-            const destinationRef = rel?.relationships?.destination?.data;
-            const destinationId = destinationRef?.id ? String(destinationRef.id) : "";
-            if (!destinationId || destinationId === rootId) continue;
-            const destination = includedById.get(destinationId);
-            if (!destination || destination.type !== "anime") continue;
-            const attrs = destination.attributes || {};
+            const sourceId = String(rel?.relationships?.source?.data?.id || "");
+            const destinationId = String(rel?.relationships?.destination?.data?.id || "");
+            let relatedId = "";
+            let reverseRelation = false;
+            if (sourceId === rootId) relatedId = destinationId;
+            else if (destinationId === rootId) {
+              relatedId = sourceId;
+              reverseRelation = true;
+            } else continue;
+            if (!relatedId || relatedId === rootId) continue;
+            const relatedAnime = includedById.get(relatedId);
+            if (!relatedAnime || relatedAnime.type !== "anime") continue;
+            const attrs = relatedAnime.attributes || {};
             const title = attrs.canonicalTitle || attrs.titles?.en || attrs.titles?.en_jp || attrs.titles?.ja_jp || "Related anime";
             const normalized = normalizeTitle(title);
             if (!normalized || existingTitles.has(normalized)) continue;
             existingTitles.add(normalized);
             const rawRole = String(rel.attributes?.role || rel.attributes?.roleName || "")
               .toLowerCase().replace(/[_-]+/g, " ").trim();
-            const relation = kitsuRelationMap[rawRole] || "OTHER";
+            const relation = (reverseRelation ? kitsuInverseRelationMap[rawRole] : "") || kitsuRelationMap[rawRole] || "OTHER";
             const date = String(attrs.startDate || "");
             const year = Number(date.slice(0, 4)) || null;
             const subtype = String(attrs.subtype || "").toUpperCase();
@@ -513,14 +525,14 @@ Deno.serve(async (req: Request) => {
               subtype === "OVA" ? "OVA" : subtype === "ONA" ? "ONA" :
               subtype === "SPECIAL" ? "SPECIAL" : "UNKNOWN";
             relations.push({
-              id: Number(destinationId), key: "kitsu:" + destinationId,
-              provider: "kitsu", provider_id: Number(destinationId), title,
+              id: Number(relatedId), key: "kitsu:" + relatedId,
+              provider: "kitsu", provider_id: Number(relatedId), title,
               romaji: attrs.titles?.en_jp || "", format,
               episodes: attrs.episodeCount ?? null,
               description: attrs.synopsis || attrs.description || "",
               year, start_date: date,
               poster: attrs.posterImage?.large || attrs.posterImage?.original || "",
-              url: "https://kitsu.io/anime/" + encodeURIComponent(destinationId),
+              url: "https://kitsu.io/anime/" + encodeURIComponent(relatedId),
               relation, relation_label: relationLabels[relation] || "Related work",
               related_from: source.id, related_from_title: sourceTitle, depth: 1
             });

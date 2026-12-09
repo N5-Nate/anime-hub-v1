@@ -46,6 +46,7 @@ Deno.test("normalises provider formats and relationship labels", () => {
   assertEquals(normalizeAnimeFormat("film"), "MOVIE", "film format");
   assertEquals(normalizeAnimeRelation("Side Story"), "SIDE_STORY", "side-story relation");
   assertEquals(normalizeAnimeRelation("spin-off"), "SPIN_OFF", "spin-off relation");
+  assertEquals(normalizeAnimeRelation("Full Story"), "FULL_STORY", "full-story relation");
 });
 
 Deno.test("matches exact titles conservatively across providers", () => {

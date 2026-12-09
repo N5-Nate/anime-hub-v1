@@ -1171,3 +1171,8 @@ dialog{border-color:color-mix(in srgb,var(--hub-accent),var(--line) 55%);backgro
   .public-collection-empty{min-height:210px;padding:29px 17px}
   .public-collection-empty h3{font-size:17px}
 }
+
+/* Inline, persistent feedback for cloud deletion */
+.delete-status{margin:12px 0 0;padding:12px 14px;border:1px solid #74549c;border-radius:9px;background:#211a2d;color:#e9dcfa;font-size:12px;line-height:1.55}
+.delete-status[data-state="error"]{border-color:#a85b68;background:#2d1920;color:#ffdce1}
+.delete-status[data-state="ok"]{border-color:#4b896b;background:#17271f;color:#d8f6e4}

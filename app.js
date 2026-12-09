@@ -949,6 +949,8 @@ async function startCloud() {
 const SUPABASE_URL = 'https://gswuhgedweyeutuhnezv.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Xq5vozu1hLfFNshVhgsUuQ_WAeQ6wfe';
 const cloud = cloudClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+// Expose authentication immediately; later optional setup must not block sign-in.
+window.animeHubAuthenticate = authenticate;
 
 // Attach authentication controls immediately. An unrelated profile or workspace setup error
 // must not leave the visible sign-in form with inert buttons.
@@ -2333,7 +2335,6 @@ async function authenticate(mode) {
     $('signUpBtn').disabled = false;
   }
 }
-window.animeHubAuthenticate = authenticate;
 $('workspaceBtn').addEventListener('click', switchWorkspace);
 
 // Authentication listeners are registered immediately after the cloud client is created.

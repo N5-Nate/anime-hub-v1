@@ -666,13 +666,8 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
   const id=String($('animeId').value??'').trim();
   const title=$('animeTitle').value.trim();
   if(!id||!confirm('Delete this anime from your collection?'))return;
-
-  // Close immediately after confirmation so no failed lookup/storage operation
-  // can leave the editor covering its own error message.
   $('animeDialog').close();
 
-  // Resolve the exact object opened in the editor first. The hidden form ID is
-  // only a fallback because detail views can pass an enriched object snapshot.
   const identityKeys=new Set(animeIdentityKeys(editorAnimeRef||{title}));
   let selected=editorAnimeRef&&anime.includes(editorAnimeRef)?editorAnimeRef:null;
   if(!selected)selected=anime.find(item=>String(item.id)===id)||null;
@@ -685,13 +680,14 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
     return;
   }
 
-  // Resolve the live Supabase session at the moment of deletion. Do not
-  // silently treat a signed-in collection as local if auth state is still
-  // settling or the in-memory account reference is stale.
   let deletingUser=null;
   if(workspace==='live'&&cloudClient){
     const {data:sessionData,error:sessionError}=await cloudClient.auth.getSession();
-    if(sessionError){toast('Could not verify your cloud session: '+(sessionError.message||'Please refresh and try again.'));editorAnimeRef=null;return;}
+    if(sessionError){
+      toast('Could not verify your cloud session: '+(sessionError.message||'Please refresh and try again.'));
+      editorAnimeRef=null;
+      return;
+    }
     const sessionUser=sessionData?.session?.user||null;
     if(activeCloudUser?.id&&sessionUser?.id!==activeCloudUser.id){
       toast('Your cloud session changed. Refresh the collection before deleting.');
@@ -700,52 +696,71 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
     }
     deletingUser=sessionUser;
   }
-  if(workspace==='live'&&activeCloudUser&&!deletingUser){
-    toast('Your cloud session is not ready. Refresh before deleting so your cloud collection is protected.');
+  const signedInUi=!!$('authSignedIn')&&!$('authSignedIn').hidden;
+  if(workspace==='live'&&(activeCloudUser||cloudUser||signedInUi)&&!deletingUser){
+    toast('Your account is signed in, but its cloud session is not ready. Nothing was deleted. Refresh and try again.');
     editorAnimeRef=null;
     return;
   }
-  const isCloudCollection=workspace==='live'&&!!deletingUser;
-  const previousAnime=anime.slice();
-  anime=anime.filter(item=>item!==selected&&String(item.id)!==String(selected.id));
-  try{
-    const storageKey=isCloudCollection?userStorageKey(deletingUser.id):(workspace==='test'?TEST_KEY:GUEST_KEY);
-    localStorage.setItem(storageKey,JSON.stringify(anime));
-    render();
-  }catch(error){
-    anime=previousAnime;
-    try{render();}catch(renderError){console.error('Anime Hub render after delete rollback failed:',renderError);}
-    toast('Could not delete anime: '+(error?.message||'Please try again'));
-    editorAnimeRef=null;
-    return;
-  }
-  editorAnimeRef=null;
-  if(!isCloudCollection){toast('Anime deleted from your collection');return;}
 
-  cloudDeletionInProgress=true;clearTimeout(cloudSyncTimer);
-  setSyncStatus('Deleting anime from your cloud collection…','busy');
-  console.info('Anime Hub: cloud delete started for active session',deletingUser.id,String(selected.id));
+  editorAnimeRef=null;
+  if(workspace!=='live'||!deletingUser){
+    const previousAnime=anime.slice();
+    anime=anime.filter(item=>item!==selected&&String(item.id)!==String(selected.id));
+    try{
+      const storageKey=workspace==='test'?TEST_KEY:GUEST_KEY;
+      localStorage.setItem(storageKey,JSON.stringify(anime));
+      render();
+      toast('Anime deleted from your collection');
+    }catch(error){
+      anime=previousAnime;
+      render();
+      toast('Could not delete anime: '+(error?.message||'Please try again'));
+    }
+    return;
+  }
+
+  // Lock out new background syncs before waiting for any sync already in flight.
+  // Crucially, keep the anime visible locally until the cloud deletion is verified.
+  cloudDeletionInProgress=true;
+  clearTimeout(cloudSyncTimer);
+  setSyncStatus('Preparing cloud deletion…','busy');
   try{
-    while(workspace==='live'&&cloudSyncRunning)await new Promise(resolve=>setTimeout(resolve,100));
+    const waitUntil=Date.now()+15000;
+    while(cloudSyncRunning&&Date.now()<waitUntil){
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    if(cloudSyncRunning)throw new Error('A cloud sync is taking too long to finish. Your anime has not been deleted; please try again shortly.');
     if(!cloudClient)throw new Error('Cloud connection is unavailable. Please refresh and try again.');
-    const {data:deletedRows,error}=await cloudClient.from('anime_entries').delete().eq('user_id',deletingUser.id).eq('id',String(selected.id)).select('id');
+
+    setSyncStatus('Deleting anime from your cloud collection…','busy');
+    console.info('Anime Hub: cloud delete started for active session',deletingUser.id,String(selected.id));
+    const {data:deletedRows,error}=await cloudClient.from('anime_entries')
+      .delete().eq('user_id',deletingUser.id).eq('id',String(selected.id)).select('id');
     if(error)throw error;
-    if(!deletedRows?.length)throw new Error('Supabase did not delete the selected row. Check the account permissions and try again.');
-    const {data:remaining,error:checkError}=await cloudClient.from('anime_entries').select('id').eq('user_id',deletingUser.id).eq('id',String(selected.id));
+    if(!deletedRows?.length)throw new Error('Supabase did not delete the selected row. The cloud record was not changed.');
+
+    const {data:remaining,error:checkError}=await cloudClient.from('anime_entries')
+      .select('id').eq('user_id',deletingUser.id).eq('id',String(selected.id));
     if(checkError)throw checkError;
     if(remaining?.length)throw new Error('The anime is still present in cloud storage.');
+
+    anime=anime.filter(item=>item!==selected&&String(item.id)!==String(selected.id));
+    localStorage.setItem(userStorageKey(deletingUser.id),JSON.stringify(anime));
+    render();
     setSyncStatus('Deletion saved and verified in cloud','ok');
     toast('Anime deleted from your collection');
   }catch(error){
     console.error('Anime Hub cloud delete failed:',error);
-    anime=previousAnime;
-    localStorage.setItem(userStorageKey(deletingUser.id),JSON.stringify(anime));
-    render();
-    setSyncStatus('Delete failed · '+(error?.message||'Please try again'),'error');
-    toast('Cloud deletion failed. The anime has been restored.');
+    setSyncStatus('Cloud deletion not completed · '+(error?.message||'Please try again'),'error');
+    toast(error?.message||'Cloud deletion failed. Your anime has been kept in your collection.');
   }finally{
     cloudDeletionInProgress=false;
-    if(cloudSyncPending&&activeCloudUser&&workspace==='live'){cloudSyncPending=false;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(syncCollectionToCloud,250);}
+    if(cloudSyncPending&&activeCloudUser&&workspace==='live'){
+      cloudSyncPending=false;
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer=setTimeout(syncCollectionToCloud,250);
+    }
   }
 });
 

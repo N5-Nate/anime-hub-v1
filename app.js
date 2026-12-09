@@ -380,6 +380,26 @@ function normalizeAnimeSeasonGuide(item,data){
       }))
     }));
   }
+
+  // TMDB groups Frieren's 38 broadcast episodes into a single season.
+  // Restore the two released seasons: 28 episodes, then 10 episodes.
+  if((title.includes('frieren')||String(item?.catalogue?.providerId||'')==='209867')
+    &&seasons.length===1&&seasons[0].episodes.length>=38){
+    const episodes=seasons[0].episodes;
+    const plan=[
+      {number:1,name:'Season 1',start:1,end:28},
+      {number:2,name:'Season 2',start:29,end:38}
+    ];
+    seasons=plan.map(part=>({
+      number:part.number,
+      name:part.name,
+      episodes:episodes.slice(part.start-1,part.end).map((episode,index)=>({
+        ...episode,
+        absolute_number:Number(episode.number),
+        number:index+1
+      }))
+    }));
+  }
   return {...data,number_of_seasons:seasons.length,seasons};
 }
 

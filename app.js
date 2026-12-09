@@ -404,6 +404,21 @@ async function openAnimeDetails(item,options={}){
       if(match){
         const enriched={...item,catalogue:{provider:'tmdb',providerId:String(match.id),mediaType:match.media_type,title:match.title||item.title,originalTitle:match.original_title||'',overview:match.overview||'',poster_path:match.poster_path||null,backdrop_path:match.backdrop_path||null,release_date:match.release_date||'',genre_ids:match.genre_ids||[],vote_average:match.vote_average??null,aliases:[]}};
         if(!enriched.poster&&match.poster_path)enriched.poster='https://image.tmdb.org/t/p/w500'+match.poster_path;
+        // Cache the matched catalogue identity on the saved entry so future detail
+        // opens do not need to repeat title matching. Read-only catalogue/profile
+        // views must never write into the signed-in user's collection.
+        if(savedEntry&&!options.readOnly){
+          const liveTarget=anime.find(entry=>String(entry.id)===String(savedEntry.id));
+          if(liveTarget){
+            const previousCatalogue=JSON.stringify(liveTarget.catalogue||null);
+            liveTarget.catalogue={...(liveTarget.catalogue||{}),...enriched.catalogue};
+            const previousPoster=liveTarget.poster||'';
+            if(!liveTarget.poster&&enriched.poster)liveTarget.poster=enriched.poster;
+            if(previousCatalogue!==JSON.stringify(liveTarget.catalogue)||previousPoster!==liveTarget.poster)persist();
+            item=liveTarget;
+            return openAnimeDetails(liveTarget,options);
+          }
+        }
         return openAnimeDetails(enriched,options);
       }
     }catch(error){console.warn('Automatic anime detail lookup failed:',error);}
@@ -490,6 +505,29 @@ async function openAnimeDetails(item,options={}){
       const {data,error}=await cloudClient.functions.invoke('tmdb-search',{body:{action:'details',media_type:catalogue.mediaType==='movie'?'movie':'tv',id:Number(catalogue.providerId)}});
       if(error)throw error;
       if(Array.isArray(data?.seasons))data.seasons=normalizeAnimeSeasonGuide(item,data).seasons;
+      // Keep catalogue facts with the saved anime instead of showing them only
+      // for this modal session. The existing JSONB collection needs no migration.
+      if(!detailEpisodeReadOnly){
+        const liveTarget=anime.find(entry=>String(entry.id)===String(item.id));
+        if(liveTarget){
+          const previousCatalogue=JSON.stringify(liveTarget.catalogue||null);
+          const cachedCatalogue={...(liveTarget.catalogue||{})};
+          if(data?.overview)cachedCatalogue.overview=data.overview;
+          if(data?.backdrop_path)cachedCatalogue.backdrop_path=data.backdrop_path;
+          if(data?.poster_path)cachedCatalogue.poster_path=data.poster_path;
+          const releaseDate=data?.first_air_date||data?.release_date;
+          if(releaseDate)cachedCatalogue.release_date=releaseDate;
+          if(Array.isArray(data?.genres)&&data.genres.length)cachedCatalogue.genre_ids=data.genres.map(genre=>Number(genre.id)).filter(Number.isFinite);
+          if(Number(data?.vote_average)>0)cachedCatalogue.vote_average=Number(data.vote_average);
+          liveTarget.catalogue=cachedCatalogue;
+          if(!liveTarget.poster&&data?.poster_path)liveTarget.poster='https://image.tmdb.org/t/p/w500'+data.poster_path;
+          if(previousCatalogue!==JSON.stringify(cachedCatalogue)){
+            window.__animeHubDetailItem=liveTarget;
+            item=liveTarget;
+            persist();
+          }
+        }
+      }
       if(catalogue.mediaType==='movie'){
         $('detailSeasonsSection').hidden=true;
       }else if(Array.isArray(data?.seasons)){

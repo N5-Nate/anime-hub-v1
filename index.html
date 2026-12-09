@@ -375,10 +375,8 @@
     </form>
   </dialog>
   <div class="toast" id="toast" role="status"></div>
-  <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.dispatchEvent(new Event('animehub-supabase-ready'))" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';this.onload=function(){window.dispatchEvent(new Event('animehub-supabase-ready'))};"></script>
   <script>
-  // Install sign-in feedback before the main app executes. This still works if
-  // app startup encounters an unrelated JavaScript error.
+  // Install sign-in feedback before loading any external scripts.
   document.addEventListener('click', function (event) {
     var target = event.target instanceof Element ? event.target : event.target && event.target.parentElement;
     var button = target && target.closest('#signInBtn');
@@ -386,14 +384,43 @@
     event.preventDefault();
     event.stopImmediatePropagation();
     var message = document.getElementById('authMessage');
-    if (message) message.textContent = 'Sign-in button clicked. Connecting to your account…';
+    if (message) message.textContent = 'Connecting to the sign-in service…';
     if (typeof window.animeHubAuthenticate === 'function') {
       window.animeHubAuthenticate('signin');
     } else if (message) {
-      message.textContent = 'The sign-in service has not started. The page script or cloud connection failed to initialise.';
+      message.textContent = window.__animeHubSdkFailed
+        ? 'The cloud sign-in library could not load. Please check your connection and try again.'
+        : 'The sign-in service is still starting. Please wait a moment and try again.';
     }
   }, true);
+
+  // Load Supabase first, then app.js. This removes the race caused by the
+  // previous async SDK tag and guarantees app startup sees the SDK global.
+  function loadAnimeHubScript(url) {
+    return new Promise(function(resolve, reject) {
+      var script = document.createElement('script');
+      script.src = url;
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+  loadAnimeHubScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2')
+    .catch(function() {
+      return loadAnimeHubScript('https://unpkg.com/@supabase/supabase-js@2');
+    })
+    .catch(function() {
+      window.__animeHubSdkFailed = true;
+    })
+    .finally(function() {
+      var app = document.createElement('script');
+      app.src = './app.js?v=20261209-auth-flow13';
+      app.onerror = function() {
+        var message = document.getElementById('authMessage');
+        if (message) message.textContent = 'Anime Hub could not load its application script. Please refresh the page.';
+      };
+      document.body.appendChild(app);
+    });
 </script>
-<script src="./app.js?v=20261209-auth-flow12"></script>
 </body>
 </html>

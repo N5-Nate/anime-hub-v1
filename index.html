@@ -419,21 +419,21 @@
     return new Promise(function(resolve, reject) {
       var script = document.createElement('script');
       script.src = url;
-      script.onload = resolve;
+      script.onload = function() {\n        if (window.supabase && typeof window.supabase.createClient === 'function') resolve();\n        else reject(new Error('Supabase SDK loaded without its browser API'));\n      };
       script.onerror = reject;
       document.head.appendChild(script);
     });
   }
-  loadAnimeHubScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2')
+  loadAnimeHubScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js')
     .catch(function() {
-      return loadAnimeHubScript('https://unpkg.com/@supabase/supabase-js@2');
+      return loadAnimeHubScript('https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js');
     })
     .catch(function() {
       window.__animeHubSdkFailed = true;
     })
     .finally(function() {
       var app = document.createElement('script');
-      app.src = './app.js?v=20261209-auth-flow13';
+      app.src = './app.js?v=20261209-auth-flow14';
       app.onload = function() { window.__animeHubAppLoaded = true; };
       app.onerror = function() {
         window.__animeHubAppFailed = true;

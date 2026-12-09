@@ -210,15 +210,15 @@ function displaySeasonLabel(season){
   const number=Math.max(1,Number(season?.number)||1);
   const raw=String(season?.name||'').trim();
   if(!raw)return 'Season '+number;
-  const volume=raw.match(/\\b(?:volume|vol\\.?|part|cour|cour\\s*)\\s*[-:#]?\\s*(\\d+)\\b/i);
-  const localizedSeason=raw.match(/\\b(?:staffel|temporada|saison|stagione|temporada|seizoen|sezon|season)\\s*(\\d+)\\b/i);
-  if(/\\bcour\\b/i.test(raw))return 'Season '+number;
+  const volume=raw.match(/\b(?:volume|vol\.?|part|cour|cour\s*)\s*[-:#]?\s*(\d+)\b/i);
+  const localizedSeason=raw.match(/\b(?:staffel|temporada|saison|stagione|temporada|seizoen|sezon|season)\s*(\d+)\b/i);
+  if(/\bcour\b/i.test(raw))return 'Season '+number;
   if(localizedSeason){
-    const part=raw.match(/\\b(?:volume|vol\\.?|part)\\s*[-:#]?\\s*(\\d+)\\b/i);
+    const part=raw.match(/\b(?:volume|vol\.?|part)\s*[-:#]?\s*(\d+)\b/i);
     return 'Season '+number+(part?' · Part '+part[1]:'');
   }
-  if(/^season\\s*\\d+$/i.test(raw))return 'Season '+number;
-  if(volume&&/^\\s*(?:volume|vol\\.?|part)\\b/i.test(raw))return 'Season '+number+' · Part '+volume[1];
+  if(/^season\s*\d+$/i.test(raw))return 'Season '+number;
+  if(volume&&/^\s*(?:volume|vol\.?|part)\b/i.test(raw))return 'Season '+number+' · Part '+volume[1];
   return raw;
 }
 function load(key=LIVE_KEY,includeStarter=true){try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(!Array.isArray(saved))return includeStarter?starter.map(normalize):[];const merged=saved.map(normalize);if(includeStarter){const names=new Set(merged.map(a=>slug(a.title)));starter.forEach(s=>{if(!names.has(slug(s.title)))merged.push(normalize(s));});}return merged;}catch{return includeStarter?starter.map(normalize):[];}}

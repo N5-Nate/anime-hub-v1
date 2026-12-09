@@ -1201,3 +1201,6 @@ dialog{border-color:color-mix(in srgb,var(--hub-accent),var(--line) 55%);backgro
 @media(min-width:701px){.mobile-settings-shortcut{display:none}}
 
 body[data-hub-view="settings"] #authPanel,body[data-hub-view="settings"] #ownerPanel{display:none!important}
+
+/* Independent Settings appearance controls */
+.settings-theme-field{margin-top:8px}.settings-theme-actions{display:flex;gap:9px;flex-wrap:wrap}.settings-theme-status{min-height:16px;margin:0;color:var(--muted);font-size:10px}@media(max-width:600px){.settings-theme-actions>*{flex:1}}

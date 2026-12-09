@@ -859,7 +859,7 @@ if(requestedPublicProfile) {
     if(!original || original!==original.toLocaleUpperCase())return original;
     const stylized=new Set(['SPY×FAMILY','BOFURI','FLCL','AKIRA']);
     if(stylized.has(original))return original;
-    return original.toLocaleLowerCase().replace(/(^|[\\s:—-])([\\p{L}])/gu,(_,prefix,letter)=>prefix+letter.toLocaleUpperCase());
+    return original.toLocaleLowerCase().replace(/(^|[\s:—-])([\p{L}])/gu,(_,prefix,letter)=>prefix+letter.toLocaleUpperCase());
   }
   function renderPublicAnimeCard(item) {
     const displayTitle=formatPublicAnimeTitle(item.title||'Untitled anime');

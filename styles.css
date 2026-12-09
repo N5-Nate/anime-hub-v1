@@ -21,16 +21,17 @@
 /* Keep landing-page authentication in the landing experience rather than
    sending visitors into the collection workspace first. */
 .auth-back-link{display:none;border:0;background:none;padding:0;margin-top:16px;color:var(--hub-accent);font:600 11px 'DM Sans',sans-serif;cursor:pointer}
-.public-landing .auth-back-link{display:inline-flex}
-.public-landing.auth-mode .public-landing-main,.public-landing.auth-mode .public-landing-footer{display:none}
-.public-landing.auth-mode .auth-panel{width:min(900px,calc(100% - 48px));min-height:230px;margin:58px auto 80px;padding:30px 34px;background:linear-gradient(145deg,#211b30,#191624);border-color:#4a3b60;box-shadow:0 24px 80px #0004}
-.public-landing.auth-mode .auth-copy h2{font-size:25px}
-.public-landing.auth-mode .auth-copy p{font-size:12px}
-.public-landing.auth-mode .auth-form label{font-size:11px}
-.public-landing.auth-mode .auth-form input{font-size:13px;padding:12px}
+body.landing-auth-mode .auth-back-link{display:inline-flex}
+body.landing-auth-mode #publicLanding .public-landing-main,body.landing-auth-mode #publicLanding .public-landing-footer{display:none}
+body.landing-auth-mode #authPanel{display:grid!important;visibility:visible!important;position:relative;z-index:2;width:min(900px,calc(100% - 48px));min-height:230px;margin:58px auto 80px;padding:30px 34px;background:linear-gradient(145deg,#211b30,#191624);border:1px solid #4a3b60;box-shadow:0 24px 80px #0004}
+body.landing-auth-mode #authPanel[hidden]{display:none!important}
+body.landing-auth-mode .auth-copy h2{font-size:25px}
+body.landing-auth-mode .auth-copy p{font-size:12px}
+body.landing-auth-mode .auth-form label{font-size:11px}
+body.landing-auth-mode .auth-form input{font-size:13px;padding:12px}
 @media(max-width:700px){
-  .public-landing.auth-mode .auth-panel{width:calc(100% - 32px);margin:34px auto 56px;padding:22px 18px}
-  .public-landing.auth-mode .auth-copy h2{font-size:21px}
+  body.landing-auth-mode #authPanel{width:calc(100% - 32px);margin:34px auto 56px;padding:22px 18px}
+  body.landing-auth-mode .auth-copy h2{font-size:21px}
 }
 
 

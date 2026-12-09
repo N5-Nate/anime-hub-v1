@@ -241,6 +241,7 @@ Deno.serve(async (req: Request) => {
       const normalizeTitle = normalizeAnimeTitle
       const mediaFields = `
         id
+        idMal
         title { romaji english native userPreferred }
         synonyms
         format
@@ -398,6 +399,60 @@ Deno.serve(async (req: Request) => {
           }
         } catch (deepExpansionError) {
           console.warn("AniList third-level relationship lookup failed:", deepExpansionError);
+        }
+      }
+      // Jikan (MyAnimeList) is an independent relationship source. It is
+      // optional enrichment: failures must never block the existing AniList graph.
+      const jikanSourceId = Number(source.idMal);
+      if (Number.isInteger(jikanSourceId) && jikanSourceId > 0) {
+        try {
+          const jikanResponse = await fetch(
+            `https://api.jikan.moe/v4/anime/${jikanSourceId}/relations`,
+            { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8000) }
+          );
+          if (jikanResponse.ok) {
+            const jikanPayload = await jikanResponse.json();
+            const jikanRelationMap: Record<string, string> = {
+              PREQUEL: "PREQUEL", SEQUEL: "SEQUEL", "SIDE STORY": "SIDE_STORY",
+              "SPIN-OFF": "SPIN_OFF", SUMMARY: "SUMMARY", "FULL STORY": "SEQUEL",
+              "PARENT STORY": "PARENT", "ALTERNATIVE VERSION": "ALTERNATIVE",
+              "OTHER": "OTHER"
+            };
+            const existingKeys = new Set(relations.map((work: any) => String(work.key || work.id)));
+            for (const group of (Array.isArray(jikanPayload.data) ? jikanPayload.data : [])) {
+              const relation = jikanRelationMap[String(group.relation || "").toUpperCase()] || "OTHER";
+              for (const entry of (Array.isArray(group.entry) ? group.entry : [])) {
+                if (String(entry.type || "").toLowerCase() !== "anime" || !entry.mal_id) continue;
+                const providerKey = "jikan:" + String(entry.mal_id);
+                if (existingKeys.has(providerKey)) continue;
+                existingKeys.add(providerKey);
+                relations.push({
+                  id: providerKey,
+                  key: providerKey,
+                  provider: "jikan",
+                  provider_id: Number(entry.mal_id),
+                  title: entry.name || "Related anime",
+                  romaji: "",
+                  format: "UNKNOWN",
+                  episodes: null,
+                  description: "",
+                  year: null,
+                  start_date: "",
+                  poster: "",
+                  url: entry.url || "",
+                  relation,
+                  relation_label: relationLabels[relation] || "Related work",
+                  related_from: source.id,
+                  related_from_title: sourceTitle,
+                  depth: 1
+                });
+              }
+            }
+          } else {
+            console.warn("Jikan relationship lookup returned", jikanResponse.status);
+          }
+        } catch (jikanError) {
+          console.warn("Jikan relationship lookup failed; retaining AniList results:", jikanError);
         }
       }
       return jsonResponse({

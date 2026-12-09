@@ -477,7 +477,7 @@ Deno.serve(async (req: Request) => {
             const attrs = entry?.attributes || {};
             const names = [attrs.canonicalTitle, attrs.titles?.en, attrs.titles?.en_jp,
               attrs.titles?.ja_jp, ...(Array.isArray(attrs.abbreviatedTitles) ? attrs.abbreviatedTitles : [])]
-              .filter((value: unknown): value is string => typeof value === "string" && value.trim());
+              .filter((value: unknown): value is string => typeof value === "string" && value.trim().length > 0);
             const wanted = normalizeTitle(candidate);
             return names.some((name: string) => normalizeTitle(name) === wanted);
           });
@@ -613,7 +613,7 @@ Deno.serve(async (req: Request) => {
               const groupPayload = await groupResponse.json();
               const groups = Array.isArray(groupPayload.groups) ? groupPayload.groups : [];
               const groupedEpisodes = groups.flatMap((group: any) => Array.isArray(group.episodes) ? group.episodes : []);
-              const uniqueIds = new Set(groupedEpisodes.map((episode: any) => String(episode.id)));
+              const uniqueIds = new Set<string>(groupedEpisodes.map((episode: any) => String(episode.id)));
               if (groups.length < 2 || uniqueIds.size !== regularEpisodeCount || [...uniqueIds].some(id => !episodeById.has(id))) continue;
               const remapped = groups.map((group: any, index: number) => ({
                 number: Number(group.order) > 0 ? Number(group.order) : index + 1,

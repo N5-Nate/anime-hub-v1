@@ -301,7 +301,47 @@
               <article class="settings-card"><div class="settings-card-icon">⌑</div><div class="settings-card-copy"><h3>Password and sign-in</h3><p>Password recovery is available from the sign-in screen.</p><button class="subtle-button" id="settingsPasswordBtn" type="button">Password help</button></div></article>
               <article class="settings-card settings-card-danger"><div class="settings-card-icon">↪</div><div class="settings-card-copy"><h3>Sign out</h3><p>Sign out of this Anime Hub account on this device.</p><button class="subtle-button" id="settingsSignOutBtn" type="button">Sign out</button></div></article>
             </section>
-            <section class="settings-panel" data-settings-section="appearance" hidden><div class="settings-panel-heading"><div class="eyebrow">MAKE IT YOURS</div><h2>Appearance</h2><p>Choose the look and feel of your Anime Hub experience.</p></div><article class="settings-card"><div class="settings-card-icon">◐</div><div class="settings-card-copy"><h3>Hub theme</h3><p>Choose a ready-made theme or customise your background, panels and accent colours.</p><button class="primary-button" type="button" data-open-profile-editor data-focus-appearance>Customise appearance</button></div></article><div class="settings-note">Your theme is shared across your personal hub and public profile.</div></section>
+            <section class="settings-panel" data-settings-section="appearance" hidden><div class="settings-panel-heading"><div class="eyebrow">MAKE IT YOURS</div><h2>Appearance</h2><p>Choose the look and feel of your Anime Hub experience. Changes here are saved independently from your profile editor, but both use the same appearance settings.</p></div><div class="profile-theme-field settings-theme-field"><div class="settings-theme-actions"><button type="button" class="primary-button" id="saveSettingsThemeBtn">Save appearance</button><button type="button" class="subtle-button" id="resetSettingsThemeBtn">Reset to saved</button></div>
+              <div><strong>Hub &amp; profile appearance</strong><span>Choose a ready-made theme or build your own. Your choice follows you across Anime Hub and your public profile.</span></div>
+              <div class="profile-theme-options">
+                <label class="theme-choice"><input type="radio" name="settingsTheme" value="midnight"><span class="theme-swatch theme-midnight"></span><b>Midnight</b></label>
+                <label class="theme-choice"><input type="radio" name="settingsTheme" value="sakura"><span class="theme-swatch theme-sakura"></span><b>Sakura</b></label>
+                <label class="theme-choice"><input type="radio" name="settingsTheme" value="ocean"><span class="theme-swatch theme-ocean"></span><b>Ocean</b></label>
+                <label class="theme-choice"><input type="radio" name="settingsTheme" value="ember"><span class="theme-swatch theme-ember"></span><b>Ember</b></label>
+                <label class="theme-choice"><input type="radio" name="settingsTheme" value="emerald"><span class="theme-swatch theme-emerald"></span><b>Emerald</b></label>
+                <label class="theme-choice"><input type="radio" name="settingsTheme" value="crimson"><span class="theme-swatch theme-crimson"></span><b>Crimson</b></label>
+                <label class="theme-choice"><input type="radio" name="settingsTheme" value="amethyst"><span class="theme-swatch theme-amethyst"></span><b>Amethyst</b></label>
+                <label class="theme-choice"><input type="radio" name="settingsTheme" value="arctic"><span class="theme-swatch theme-arctic"></span><b>Arctic</b></label>
+                <label class="theme-choice theme-choice-custom"><input type="radio" name="settingsTheme" value="custom"><span class="theme-swatch theme-custom"></span><b>Custom</b></label>
+              </div>
+              <div class="profile-theme-custom-controls" id="settingsThemeCustomControls" hidden>
+                <div class="profile-theme-palette-group"><strong>Background</strong><span>Choose the overall page shade.</span><div class="profile-theme-swatches">
+                  <label class="palette-choice"><input type="radio" name="settingsBackground" value="midnight"><span style="--swatch:#100e18"></span><b>Midnight</b></label>
+                  <label class="palette-choice"><input type="radio" name="settingsBackground" value="navy"><span style="--swatch:#101827"></span><b>Navy</b></label>
+                  <label class="palette-choice"><input type="radio" name="settingsBackground" value="forest"><span style="--swatch:#101a18"></span><b>Forest</b></label>
+                  <label class="palette-choice"><input type="radio" name="settingsBackground" value="charcoal"><span style="--swatch:#171719"></span><b>Charcoal</b></label>
+                </div></div>
+                <div class="profile-theme-palette-group"><strong>Panel colour</strong><span>Used for cards, menus and content surfaces.</span><div class="profile-theme-swatches">
+                  <label class="palette-choice"><input type="radio" name="settingsPanel" value="purple"><span style="--swatch:#191624"></span><b>Purple</b></label>
+                  <label class="palette-choice"><input type="radio" name="settingsPanel" value="navy"><span style="--swatch:#192333"></span><b>Navy</b></label>
+                  <label class="palette-choice"><input type="radio" name="settingsPanel" value="green"><span style="--swatch:#1b2924"></span><b>Green</b></label>
+                  <label class="palette-choice"><input type="radio" name="settingsPanel" value="burgundy"><span style="--swatch:#2a1b25"></span><b>Burgundy</b></label>
+                  <label class="palette-choice"><input type="radio" name="settingsPanel" value="slate"><span style="--swatch:#242329"></span><b>Slate</b></label>
+                </div></div>
+                <div class="profile-theme-palette-group"><strong>Accent colour</strong><span>Highlights buttons, active navigation and key details.</span><div class="profile-theme-swatches">
+                  <label class="palette-choice"><input type="radio" name="settingsAccent" value="purple"><span style="--swatch:#b18aff"></span><b>Purple</b></label>
+                  <label class="palette-choice"><input type="radio" name="settingsAccent" value="sakura"><span style="--swatch:#ef91c1"></span><b>Sakura</b></label>
+                  <label class="palette-choice"><input type="radio" name="settingsAccent" value="ocean"><span style="--swatch:#5bc3dc"></span><b>Ocean</b></label>
+                  <label class="palette-choice"><input type="radio" name="settingsAccent" value="ember"><span style="--swatch:#ef9562"></span><b>Ember</b></label>
+                  <label class="palette-choice"><input type="radio" name="settingsAccent" value="emerald"><span style="--swatch:#70d6a5"></span><b>Emerald</b></label>
+                  <label class="palette-choice"><input type="radio" name="settingsAccent" value="crimson"><span style="--swatch:#f07886"></span><b>Crimson</b></label>
+                  <label class="palette-choice"><input type="radio" name="settingsAccent" value="gold"><span style="--swatch:#e8c36a"></span><b>Gold</b></label>
+                  <label class="palette-choice"><input type="radio" name="settingsAccent" value="ice"><span style="--swatch:#91bfff"></span><b>Ice</b></label>
+                </div></div>
+                
+              </div>
+              <div class="profile-theme-preview" id="settingsThemePreview" aria-label="Theme preview" aria-live="polite"><div class="profile-theme-preview-top"><strong>Anime Hub</strong><span>LIVE PREVIEW</span></div><div class="profile-theme-preview-stats"><div><small>WATCHING</small><b>12</b></div><div><small>COMPLETED</small><b>28</b></div></div><div class="profile-theme-preview-card"><i></i><span><b>Currently watching</b><small>Your collection, your way.</small></span></div></div>
+            </div><p class="settings-theme-status" id="settingsThemeStatus" role="status" aria-live="polite"></p><div class="settings-note">Your theme is shared across your personal hub and public profile.</div></section>
             <section class="settings-panel" data-settings-section="profile" hidden><div class="settings-panel-heading"><div class="eyebrow">YOUR ANIME HUB IDENTITY</div><h2>Profile</h2><p>Shape how other Anime Hub members see you.</p></div><article class="settings-card"><div class="settings-card-icon">◎</div><div class="settings-card-copy"><h3>Profile details</h3><p>Update your username, display name, profile picture, banner and bio.</p><button class="primary-button" type="button" data-open-profile-editor>Edit profile</button></div></article><article class="settings-card"><div class="settings-card-icon">✧</div><div class="settings-card-copy"><h3>Featured anime</h3><p>Pick up to three titles and choose which collection sections appear on your public profile.</p><button class="subtle-button" type="button" data-open-profile-editor>Manage profile highlights</button></div></article></section>
             <section class="settings-panel" data-settings-section="privacy" hidden><div class="settings-panel-heading"><div class="eyebrow">YOUR SPACE, YOUR CHOICE</div><h2>Privacy</h2><p>Choose what other people can see when they visit your profile.</p></div><article class="settings-card"><div class="settings-card-icon">◇</div><div class="settings-card-copy"><h3>Profile visibility</h3><p>Control whether your Anime Hub profile and collection can be viewed by others.</p><button class="primary-button" type="button" data-open-profile-editor>Manage privacy settings</button></div></article><div class="settings-note">Your email address and private account details are never displayed on your public profile.</div></section>
             <section class="settings-panel" data-settings-section="about" hidden><div class="settings-panel-heading"><div class="eyebrow">THE HOME OF YOUR ANIME</div><h2>About Anime Hub</h2><p>A personal space to discover, organise and share the anime you love.</p></div><article class="settings-card"><div class="settings-about-mark">A<span>H</span></div><div class="settings-card-copy"><h3>Anime Hub</h3><p>Your anime. Your universe.</p><div class="settings-detail-row"><span>Version</span><strong>Early access</strong></div><div class="settings-detail-row"><span>Built for</span><strong>Anime fans</strong></div></div></article><div class="settings-note">Anime Hub uses The Movie Database (TMDB) for selected catalogue information and artwork. This product uses the TMDB API but is not endorsed or certified by TMDB.</div></section>
@@ -449,7 +489,7 @@
     })
     .finally(function() {
       var app = document.createElement('script');
-      app.src = './app.js?v=20261209-settings-avatar-fix1';
+      app.src = './app.js?v=20261209-independent-settings1';
       app.onload = function() { window.__animeHubAppLoaded = true; };
       app.onerror = function() {
         window.__animeHubAppFailed = true;

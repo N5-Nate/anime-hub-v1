@@ -691,7 +691,7 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
   let deletingUser=null;
   if(workspace==='live'&&cloudClient){
     const {data:sessionData,error:sessionError}=await cloudClient.auth.getSession();
-    if(sessionError)throw sessionError;
+    if(sessionError){toast('Could not verify your cloud session: '+(sessionError.message||'Please refresh and try again.'));editorAnimeRef=null;return;}
     const sessionUser=sessionData?.session?.user||null;
     if(activeCloudUser?.id&&sessionUser?.id!==activeCloudUser.id){
       toast('Your cloud session changed. Refresh the collection before deleting.');

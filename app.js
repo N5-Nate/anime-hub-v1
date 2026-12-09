@@ -778,13 +778,10 @@ document.addEventListener('click',event=>{
     document.querySelectorAll('[data-settings-section]').forEach(panel=>{const active=panel.dataset.settingsSection===key;panel.hidden=!active;panel.classList.toggle('active',active);});
     return;
   }
-  if(target.closest('[data-open-profile-editor]')){
-    const editor=$('profileEditor');
-    if(editor){
-      editor.hidden=false;
-      $('openProfileBtn')?.click();
-      requestAnimationFrame(()=>editor.scrollIntoView({behavior:'smooth',block:'start'}));
-    }
+  const profileShortcut=target.closest('[data-open-profile-editor]');
+  if(profileShortcut){
+    event.preventDefault();
+    openProfileEditor(profileShortcut.hasAttribute('data-focus-appearance'));
     return;
   }
   if(target.closest('#settingsSignOutBtn')){$('signOutBtn')?.click();return;}
@@ -1553,10 +1550,17 @@ async function maybeShowDiscoveryOnboarding(){
     }catch(error){$('onboardingStatus').textContent='Could not save your preferences. Please try again.';button.disabled=false;button.textContent='Show my recommendations →';console.error('Anime Hub onboarding:',error);}
   });
 }
-$('openProfileBtn').addEventListener('click',async()=>{
-  $('profileEditor').hidden=false;
-  try{await loadMyProfile();}catch(e){profileStatus('Could not load profile: '+e.message);}
-});
+async function openProfileEditor(focusAppearance=false){
+  const editor=$('profileEditor');
+  if(!editor)return;
+  editor.hidden=false;
+  try{
+    await loadMyProfile();
+    const destination=focusAppearance?editor.querySelector('.profile-theme-field'):editor;
+    requestAnimationFrame(()=>destination?.scrollIntoView({behavior:'smooth',block:focusAppearance?'center':'start'}));
+  }catch(e){profileStatus('Could not load profile: '+e.message);}
+}
+$('openProfileBtn').addEventListener('click',()=>openProfileEditor(false));
 $('closeProfileBtn').addEventListener('click',()=>{$('profileEditor').hidden=true;if(currentProfile)applyHubTheme(currentProfile.theme_key,currentProfile.theme_settings);});
 $('profilePublic').addEventListener('change',()=>{$('collectionPublic').disabled=!$('profilePublic').checked;if(!$('profilePublic').checked)$('collectionPublic').checked=false;});
 $('profileAvatarFile').addEventListener('change',e=>{

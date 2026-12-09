@@ -812,6 +812,7 @@ if(requestedPublicProfile) {
       const featuredList = Array.isArray(data.featured_anime) ? data.featured_anime : [];
       publicAnimeCollection=[...animeList,...featuredList.filter(item=>!animeList.some(entry=>entry.id===item.id))];
       const themeKey=HUB_THEMES.includes(data.theme_key)?data.theme_key:'midnight';
+      applyHubTheme(themeKey,data.theme_settings);
       const completedCount=animeList.filter(a=>a.status==='completed').length;
       const watchingCount=animeList.filter(a=>a.status==='watching').length;
       const watchlistCount=animeList.filter(a=>a.status==='watchlist').length;

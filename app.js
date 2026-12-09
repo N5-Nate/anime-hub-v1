@@ -602,9 +602,11 @@ function openLandingAuth(mode){
   publicLandingManuallyDismissed=true;
   publicLandingVisible=true;
   currentView='home';
-  const landing=$('publicLanding'),panel=$('authPanel');
-  if(landing&&panel&&!landing.contains(panel))landing.insertBefore(panel,landing.querySelector('.public-landing-main'));
-  landing?.classList.add('auth-mode');
+  const panel=$('authPanel');
+  // Keep the existing authentication form outside the hidden app workspace.
+  // The public landing page stays visible behind it, avoiding a blank transition.
+  if(panel&&panel.parentElement!==document.body)document.body.insertBefore(panel,document.querySelector('.app-shell'));
+  document.body.classList.add('landing-auth-mode');
   render();
   if(panel){
     panel.hidden=false;
@@ -615,9 +617,9 @@ function openLandingAuth(mode){
   }
 }
 function closeLandingAuth(){
-  const landing=$('publicLanding'),panel=$('authPanel'),main=document.querySelector('.app-shell .main'),banner=$('workspaceBanner');
-  if(main&&panel&&landing?.contains(panel))main.insertBefore(panel,banner||main.firstChild);
-  landing?.classList.remove('auth-mode');
+  const panel=$('authPanel'),main=document.querySelector('.app-shell .main'),banner=$('workspaceBanner');
+  if(main&&panel&&panel.parentElement===document.body)main.insertBefore(panel,banner||main.firstChild);
+  document.body.classList.remove('landing-auth-mode');
   if(panel)panel.hidden=true;
   if($('guestSignInBtn'))$('guestSignInBtn').hidden=false;
   landingAuthRequested=false;
@@ -2153,9 +2155,9 @@ async function handleAuthSession(session) {
   // after a guest has already navigated from the landing page to Discover.
   const activeRouteView = new URLSearchParams(location.search).get('view');
   if(signedIn){
-    const landing=$('publicLanding'),panel=$('authPanel'),main=document.querySelector('.app-shell .main'),banner=$('workspaceBanner');
-    if(main&&panel&&landing?.contains(panel))main.insertBefore(panel,banner||main.firstChild);
-    landing?.classList.remove('auth-mode');
+    const panel=$('authPanel'),main=document.querySelector('.app-shell .main'),banner=$('workspaceBanner');
+    if(main&&panel&&panel.parentElement===document.body)main.insertBefore(panel,banner||main.firstChild);
+    document.body.classList.remove('landing-auth-mode');
     publicLandingVisible=false;publicLandingManuallyDismissed=false;landingAuthRequested=false;
   }
   else if(landingAuthRequested||((!activeRouteView||activeRouteView==='home')&&!publicLandingManuallyDismissed)){currentView='home';publicLandingVisible=true;}

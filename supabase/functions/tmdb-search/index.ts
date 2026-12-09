@@ -84,17 +84,26 @@ Deno.serve(async (req: Request) => {
 
     const loadTrailerVideos = async (path: string, headers: Record<string, string>) => {
       const collected = new Map<string, any>();
+      // Trailer data is optional enrichment: a video lookup failure must never
+      // prevent the anime details and episode guide from loading.
       // Anime trailers are frequently catalogued in Japanese rather than English.
       for (const language of ["en-US", "ja-JP", ""]) {
-        const videosUrl = new URL("https://api.themoviedb.org/3/" + path + "/videos");
-        if (language) videosUrl.searchParams.set("language", language);
-        const response = await fetch(videosUrl, { headers });
-        if (!response.ok) continue;
-        const payload = await response.json();
-        const candidates = (Array.isArray(payload.results) ? payload.results : []).filter((video: any) =>
-          video.site === "YouTube" && typeof video.key === "string" && /^[A-Za-z0-9_-]{6,20}$/.test(video.key) && ["Trailer", "Teaser"].includes(video.type));
-        candidates.forEach((video: any) => collected.set(String(video.key), video));
-        if (candidates.some((video: any) => video.type === "Trailer" && video.official)) break;
+        try {
+          const videosUrl = new URL("https://api.themoviedb.org/3/" + path + "/videos");
+          if (language) videosUrl.searchParams.set("language", language);
+          const response = await fetch(videosUrl, { headers });
+          if (!response.ok) {
+            console.warn("TMDB trailer lookup returned", response.status, "for", path, language || "default");
+            continue;
+          }
+          const payload = await response.json();
+          const candidates = (Array.isArray(payload.results) ? payload.results : []).filter((video: any) =>
+            video.site === "YouTube" && typeof video.key === "string" && /^[A-Za-z0-9_-]{6,20}$/.test(video.key) && ["Trailer", "Teaser"].includes(video.type));
+          candidates.forEach((video: any) => collected.set(String(video.key), video));
+          if (candidates.some((video: any) => video.type === "Trailer" && video.official)) break;
+        } catch (error) {
+          console.warn("TMDB trailer lookup failed; continuing without this language:", language || "default", error);
+        }
       }
       return [...collected.values()].sort((a: any, b: any) =>
         Number(Boolean(b.official)) - Number(Boolean(a.official)) || Number(a.type !== "Trailer") - Number(b.type !== "Trailer"))

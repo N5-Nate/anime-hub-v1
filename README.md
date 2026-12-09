@@ -20,7 +20,7 @@ Catalogue and media coverage depends on the data returned by the connected provi
 - Static HTML, CSS and JavaScript front end.
 - Supabase Auth, Postgres, Row Level Security and Edge Functions for account and cloud features.
 - TMDB catalogue/media integration through the Supabase `tmdb-search` Edge Function.
-- AniList relationship data is used as part of franchise discovery.
+- AniList is the primary franchise relationship source, with optional Jikan (MyAnimeList) and Kitsu relationship enrichment.
 - GitHub Pages deployment with a service worker for the installable app shell.
 
 The browser uses a **publishable** Supabase key. Never place a Supabase service-role key or other server secret in front-end code. Access to user data must remain protected by database policies and server-side checks.
@@ -49,11 +49,14 @@ The service worker cache version in `sw.js` is deliberately updated when a relea
 
 Anime Hub is being prepared for a small, invited friends beta. Before widening access, validate the real user journeys on both mobile and desktop:
 
-1. Create an account, sign in and sign out.
-2. Add anime, update status and episode progress, refresh, and confirm the collection remains correct.
-3. Check franchise and episode guides against titles with different season, film and special structures.
-4. Confirm public profiles respect the owner's privacy settings.
-5. Check that catalogue or media-provider failures produce clear fallback messages and do not break the rest of the detail view.
+1. Browse Discover as a guest without signing in; add anime and confirm the guest collection survives refresh on the same device.
+2. Create an account, confirm the email link returns to the project site, then sign in and sign out.
+3. Add anime, update status and episode progress, refresh, and confirm the cloud collection remains correct.
+4. Test guest-to-account collection transfer, including duplicate titles, without losing progress.
+5. Check franchise and episode guides against titles with different season, film and special structures.
+6. Confirm public profiles respect the owner's privacy settings.
+7. Check that catalogue or media-provider failures produce clear fallback messages and do not break the rest of the detail view.
+8. Test on both mobile and desktop, including a fresh browser session.
 
 Use a designated test account for test scenarios. Do not use destructive tests against a real collection.
 

@@ -1,3 +1,5 @@
+import { normalizeAnimeTitle, normalizeAnimeRelation } from "./catalogue-engine.ts";
+
 // Anime Hub — secure TMDB search proxy
 // The TMDB token is stored as a Supabase Edge Function secret.
 // Supabase's gateway must keep JWT verification enabled for this function.
@@ -236,7 +238,7 @@ Deno.serve(async (req: Request) => {
 
 
     if (action === "franchise") {
-      const normalizeTitle = (value: string) => value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/\s+/g, " ");
+      const normalizeTitle = normalizeAnimeTitle
       const mediaFields = `
         id
         title { romaji english native userPreferred }
@@ -313,7 +315,7 @@ Deno.serve(async (req: Request) => {
             start_date: dateText(node.startDate),
             poster: node.coverImage?.large || "",
             url: node.siteUrl || "",
-            relation: edge.relationType || "OTHER",
+            relation: normalizeAnimeRelation(edge.relationType),
             relation_label: relationLabels[edge.relationType] || "Related work",
             related_from: source.id,
             depth: 1
@@ -347,7 +349,7 @@ Deno.serve(async (req: Request) => {
                   episodes: node.episodes ?? null, description: node.description || "",
                   year: node.startDate?.year ?? null, start_date: dateText(node.startDate),
                   poster: node.coverImage?.large || "", url: node.siteUrl || "",
-                  relation: edge.relationType || "OTHER",
+                  relation: normalizeAnimeRelation(edge.relationType),
                   relation_label: relationLabels[edge.relationType] || "Related work",
                   related_from: parent.id, related_from_title: parentTitle, depth: 2
                 });
@@ -387,7 +389,7 @@ Deno.serve(async (req: Request) => {
                   episodes: node.episodes ?? null, description: node.description || "",
                   year: node.startDate?.year ?? null, start_date: dateText(node.startDate),
                   poster: node.coverImage?.large || "", url: node.siteUrl || "",
-                  relation: edge.relationType || "OTHER",
+                  relation: normalizeAnimeRelation(edge.relationType),
                   relation_label: relationLabels[edge.relationType] || "Related work",
                   related_from: parent.id, related_from_title: parentTitle, depth: 3
                 });

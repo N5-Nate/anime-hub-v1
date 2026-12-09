@@ -954,9 +954,9 @@ const cloud = cloudClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_
 // must not leave the visible sign-in form with inert buttons.
 $('guestSignInBtn').addEventListener('click', () => { $('authPanel').hidden=false; $('guestSignInBtn').hidden=true; $('authPanel').scrollIntoView({behavior:'smooth',block:'center'}); $('authEmail').focus({preventScroll:true}); });
 $('landingAuthBackBtn')?.addEventListener('click', closeLandingAuth);
-$('signInBtn').addEventListener('click', () => authenticate('signin'));
+// Sign-in is handled through the form submit event.
 $('signUpBtn').addEventListener('click', () => authenticate('signup'));
-$('authForm').addEventListener('submit', e => { e.preventDefault(); authenticate('signin'); });
+$('authForm').addEventListener('submit', e => { e.preventDefault(); setAuthMessage('Signing you in…'); authenticate('signin'); });
 $('resendConfirmationBtn').addEventListener('click', resendSignupConfirmation);
 $('backFromConfirmationBtn').addEventListener('click', () => {
   $('emailConfirmationPanel').hidden = true;

@@ -120,6 +120,7 @@ body.landing-auth-mode .auth-form input{font-size:13px;padding:12px}
 .profile-avatar-control{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .profile-avatar-control input{max-width:100%;color:#cfc3df;font-size:10px}
 #profileAvatarPreview{width:76px;height:76px;object-fit:cover;border-radius:50%;border:2px solid #8e61e8;background:#110f19}
+#profileAvatarPreview,#signedInAvatar,.signed-in-profile-banner-avatar-wrap img{display:block;object-fit:cover;object-position:50% 50%}
 #profileAvatarPreview[hidden]{display:none}
 .profile-form>label span{color:var(--muted);font-size:9px}
 .profile-form input:not([type=checkbox]),.profile-form textarea{width:100%;box-sizing:border-box;background:#110f19;border:1px solid #393147;border-radius:7px;color:#f4effb;padding:10px;font:inherit}

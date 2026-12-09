@@ -18,6 +18,21 @@
 
 .auth-form[hidden]{display:none}
 
+/* Keep landing-page authentication in the landing experience rather than
+   sending visitors into the collection workspace first. */
+.auth-back-link{display:none;border:0;background:none;padding:0;margin-top:16px;color:var(--hub-accent);font:600 11px 'DM Sans',sans-serif;cursor:pointer}
+.public-landing .auth-back-link{display:inline-flex}
+.public-landing.auth-mode .public-landing-main,.public-landing.auth-mode .public-landing-footer{display:none}
+.public-landing.auth-mode .auth-panel{width:min(900px,calc(100% - 48px));min-height:230px;margin:58px auto 80px;padding:30px 34px;background:linear-gradient(145deg,#211b30,#191624);border-color:#4a3b60;box-shadow:0 24px 80px #0004}
+.public-landing.auth-mode .auth-copy h2{font-size:25px}
+.public-landing.auth-mode .auth-copy p{font-size:12px}
+.public-landing.auth-mode .auth-form label{font-size:11px}
+.public-landing.auth-mode .auth-form input{font-size:13px;padding:12px}
+@media(max-width:700px){
+  .public-landing.auth-mode .auth-panel{width:calc(100% - 32px);margin:34px auto 56px;padding:22px 18px}
+  .public-landing.auth-mode .auth-copy h2{font-size:21px}
+}
+
 
 /* Isolated developer test workspace */
 .workspace-banner{margin-top:14px;padding:12px 15px;border:1px solid #9b713c;background:#332719;border-radius:9px;color:#ffe0a6;display:flex;gap:10px;align-items:center;font-size:10px;line-height:1.5}.workspace-banner[hidden]{display:none}.workspace-banner strong{white-space:nowrap;letter-spacing:.7px}.workspace-banner span{color:#e4cda9}@media(max-width:700px){.top-actions{gap:5px}#workspaceBtn{font-size:9px;padding:8px 9px;white-space:nowrap}.workspace-banner{display:block}.workspace-banner strong{display:block;margin-bottom:4px}}

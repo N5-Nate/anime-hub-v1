@@ -774,6 +774,7 @@ document.addEventListener('click',event=>{
   const tab=target.closest('[data-settings-panel]');
   if(tab){
     const key=tab.dataset.settingsPanel;
+    if(key==='appearance')loadSettingsTheme().catch(error=>{const status=$('settingsThemeStatus');if(status)status.textContent='Could not load appearance settings: '+error.message;});
     document.querySelectorAll('[data-settings-panel]').forEach(item=>item.classList.toggle('active',item===tab));
     document.querySelectorAll('[data-settings-section]').forEach(panel=>{const active=panel.dataset.settingsSection===key;panel.hidden=!active;panel.classList.toggle('active',active);});
     return;
@@ -781,7 +782,7 @@ document.addEventListener('click',event=>{
   const profileShortcut=target.closest('[data-open-profile-editor]');
   if(profileShortcut){
     event.preventDefault();
-    openProfileEditor(profileShortcut.hasAttribute('data-focus-appearance'));
+    openProfileEditor(false);
     return;
   }
   if(target.closest('#settingsSignOutBtn')){$('signOutBtn')?.click();return;}
@@ -1419,8 +1420,55 @@ function readProfileThemeSettings(){
   const read=name=>document.querySelector('input[name="'+name+'"]:checked')?.value||'';
   return sanitizeHubThemeSettings({background:read('profileBackground'),panel:read('profilePanel'),accent:read('profileAccent')});
 }
-function renderProfileThemePreview(theme,settings){
-  const preview=$('profileThemePreview');if(!preview)return;
+function readSettingsThemeSettings(){
+  const read=name=>document.querySelector('input[name="'+name+'"]:checked')?.value||'';
+  return sanitizeHubThemeSettings({background:read('settingsBackground'),panel:read('settingsPanel'),accent:read('settingsAccent')});
+}
+function setThemeControls(prefix,theme,settings){
+  const names={theme:prefix+'Theme',background:prefix+'Background',panel:prefix+'Panel',accent:prefix+'Accent'};
+  document.querySelectorAll('input[name="'+names.theme+'"]').forEach(input=>input.checked=input.value===(theme||'midnight'));
+  const safe=sanitizeHubThemeSettings(settings);
+  for(const key of ['background','panel','accent'])document.querySelectorAll('input[name="'+names[key]+'"]').forEach(input=>input.checked=input.value===safe[key]);
+  const controls=$(prefix==='profile'?'profileThemeCustomControls':'settingsThemeCustomControls');
+  if(controls)controls.hidden=(theme||'midnight')!=='custom';
+}
+function previewSettingsTheme(){
+  const theme=document.querySelector('input[name="settingsTheme"]:checked')?.value||'midnight';
+  const settings=readSettingsThemeSettings();
+  $('settingsThemeCustomControls').hidden=theme!=='custom';
+  applyHubTheme(theme,settings);
+  renderProfileThemePreview(theme,settings,'settingsThemePreview');
+  const status=$('settingsThemeStatus');if(status)status.textContent='Previewing changes — save to keep them.';
+}
+function restoreSettingsTheme(){
+  const theme=currentProfile?.theme_key||'midnight',settings=sanitizeHubThemeSettings(currentProfile?.theme_settings);
+  setThemeControls('settings',theme,settings);applyHubTheme(theme,settings);renderProfileThemePreview(theme,settings,'settingsThemePreview');
+  const status=$('settingsThemeStatus');if(status)status.textContent='Your saved appearance is restored.';
+}
+async function loadSettingsTheme(){
+  if(!cloudUser)return;
+  const {data,error}=await cloud.from('profiles').select('theme_key,theme_settings').eq('id',cloudUser.id).single();
+  if(error)throw error;
+  currentProfile={...currentProfile,...data};setThemeControls('settings',data.theme_key||'midnight',data.theme_settings);
+  renderProfileThemePreview(data.theme_key||'midnight',data.theme_settings,'settingsThemePreview');
+  const status=$('settingsThemeStatus');if(status)status.textContent='Your saved appearance is up to date.';
+}
+async function saveSettingsTheme(){
+  if(!cloudUser)return;
+  const theme_key=document.querySelector('input[name="settingsTheme"]:checked')?.value||'midnight',theme_settings=readSettingsThemeSettings();
+  const button=$('saveSettingsThemeBtn'),status=$('settingsThemeStatus');button.disabled=true;if(status)status.textContent='Saving appearance…';
+  try{
+    const {data,error}=await cloud.from('profiles').update({theme_key,theme_settings}).eq('id',cloudUser.id).select('theme_key,theme_settings').single();
+    if(error)throw error;
+    currentProfile={...currentProfile,...data};applyHubTheme(data.theme_key,data.theme_settings);
+    setThemeControls('profile',data.theme_key,data.theme_settings);
+    renderProfileThemePreview(data.theme_key,data.theme_settings,'profileThemePreview');renderProfileThemePreview(data.theme_key,data.theme_settings,'settingsThemePreview');
+    if(status)status.textContent='Appearance saved successfully.';
+  }catch(error){if(status)status.textContent='Could not save appearance: '+error.message;}
+  finally{button.disabled=false;}
+}
+function renderProfileThemePreview(theme,settings,previewId='profileThemePreview'){
+  const preview=$(previewId);if(!preview)return;
   const safe=sanitizeHubThemeSettings(settings);
   const bg=theme==='custom'?HUB_THEME_PALETTES.backgrounds[safe.background]:null;
   const panels=theme==='custom'?HUB_THEME_PALETTES.panels[safe.panel]:null;
@@ -1439,6 +1487,9 @@ function previewSelectedProfileTheme(){
   applyHubTheme(theme,settings);renderProfileThemePreview(theme,settings);
 }
 document.querySelectorAll('input[name="profileTheme"],input[name="profileBackground"],input[name="profilePanel"],input[name="profileAccent"]').forEach(input=>input.addEventListener('change',previewSelectedProfileTheme));
+document.querySelectorAll('input[name="settingsTheme"],input[name="settingsBackground"],input[name="settingsPanel"],input[name="settingsAccent"]').forEach(input=>input.addEventListener('change',previewSettingsTheme));
+$('resetSettingsThemeBtn')?.addEventListener('click',restoreSettingsTheme);
+$('saveSettingsThemeBtn')?.addEventListener('click',saveSettingsTheme);
 $('resetProfileThemeBtn')?.addEventListener('click',()=>{
   document.querySelector('input[name="profileTheme"][value="midnight"]').checked=true;
   [['profileBackground','midnight'],['profilePanel','purple'],['profileAccent','purple']].forEach(([name,value])=>{const input=document.querySelector('input[name="'+name+'"][value="'+value+'"]');if(input)input.checked=true;});
@@ -1460,6 +1511,8 @@ async function loadMyProfile() {
   $('profileBio').value=data.bio||'';
   document.querySelectorAll('input[name="profileTheme"]').forEach(input=>input.checked=input.value===(data.theme_key||'midnight'));
   const savedThemeSettings=sanitizeHubThemeSettings(data.theme_settings);
+  setThemeControls('settings',data.theme_key||'midnight',savedThemeSettings);
+  renderProfileThemePreview(data.theme_key||'midnight',savedThemeSettings,'settingsThemePreview');
   document.querySelectorAll('input[name="profileBackground"]').forEach(input=>input.checked=input.value===savedThemeSettings.background);
   document.querySelectorAll('input[name="profilePanel"]').forEach(input=>input.checked=input.value===savedThemeSettings.panel);
   document.querySelectorAll('input[name="profileAccent"]').forEach(input=>input.checked=input.value===savedThemeSettings.accent);

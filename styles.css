@@ -758,3 +758,7 @@ dialog{border-color:color-mix(in srgb,var(--hub-accent),var(--line) 55%);backgro
 @media(prefers-reduced-motion:reduce){
   .public-landing *{scroll-behavior:auto!important;transition:none!important}
 }
+
+
+/* Keep the welcome-banner footer clear of the primary action on phones. */
+@media(max-width:700px){.welcome-bottom{display:none}}

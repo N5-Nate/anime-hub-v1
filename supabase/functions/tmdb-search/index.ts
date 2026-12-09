@@ -483,7 +483,7 @@ Deno.serve(async (req: Request) => {
           });
           if (!kitsuRoot?.id) continue;
           const included = Array.isArray(kitsuPayload?.included) ? kitsuPayload.included : [];
-          const includedById = new Map(included.map((entry: any) => [String(entry.id), entry]));
+          const includedById = new Map<string, any>(included.map((entry: any) => [String(entry.id), entry] as [string, any]));
           const rootId = String(kitsuRoot.id);
           const existingTitles = new Set(relations.map((work: any) => normalizeTitle(work.title || "")));
           const kitsuRelationMap: Record<string, string> = {

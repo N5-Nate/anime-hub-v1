@@ -665,20 +665,19 @@ $('animeForm').addEventListener('submit',saveAnime);
 $('deleteAnimeBtn').addEventListener('click',async()=>{
   const id=String($('animeId').value??'').trim();
   const title=$('animeTitle').value.trim();
-  if(!id||!confirm('Delete this anime from your collection?'))return;
-  $('animeDialog').close();
-
   const identityKeys=new Set(animeIdentityKeys(editorAnimeRef||{title}));
   let selected=editorAnimeRef&&anime.includes(editorAnimeRef)?editorAnimeRef:null;
-  if(!selected)selected=anime.find(item=>String(item.id)===id)||null;
+  if(!selected&&id)selected=anime.find(item=>String(item.id)===id)||null;
   if(!selected&&identityKeys.size){
     selected=anime.find(item=>animeIdentityKeys(item).some(key=>identityKeys.has(key)))||null;
   }
   if(!selected){
-    toast('Could not match this anime to your collection. Refresh the library and try again.');
+    toast('Could not match this anime to your collection. Nothing was deleted. Close the editor, reopen the anime and try again.');
     editorAnimeRef=null;
     return;
   }
+  if(!confirm('Delete this anime from your collection?'))return;
+  $('animeDialog').close();
 
   let deletingUser=null;
   if(workspace==='live'&&cloudClient){

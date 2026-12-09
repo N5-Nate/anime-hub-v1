@@ -950,6 +950,57 @@ const SUPABASE_URL = 'https://gswuhgedweyeutuhnezv.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Xq5vozu1hLfFNshVhgsUuQ_WAeQ6wfe';
 const cloud = cloudClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
+// Attach authentication controls immediately. An unrelated profile or workspace setup error
+// must not leave the visible sign-in form with inert buttons.
+$('guestSignInBtn').addEventListener('click', () => { $('authPanel').hidden=false; $('guestSignInBtn').hidden=true; $('authPanel').scrollIntoView({behavior:'smooth',block:'center'}); $('authEmail').focus({preventScroll:true}); });
+$('landingAuthBackBtn')?.addEventListener('click', closeLandingAuth);
+$('signInBtn').addEventListener('click', () => authenticate('signin'));
+$('signUpBtn').addEventListener('click', () => authenticate('signup'));
+$('authForm').addEventListener('submit', e => { e.preventDefault(); authenticate('signin'); });
+$('resendConfirmationBtn').addEventListener('click', resendSignupConfirmation);
+$('backFromConfirmationBtn').addEventListener('click', () => {
+  $('emailConfirmationPanel').hidden = true;
+  $('authForm').hidden = false;
+  $('authEmail').value = pendingConfirmationEmail || $('authEmail').value;
+  $('authPassword').value = '';
+  setAuthMessage('Sign in once your email address has been confirmed.');
+});
+$('forgotPasswordBtn').addEventListener('click', () => {
+  $('authForm').hidden = true;
+  $('passwordRecoveryRequest').hidden = false;
+  $('passwordRecoveryEmail').value = $('authEmail').value.trim();
+  $('passwordRecoveryRequestMessage').textContent = '';
+  $('passwordRecoveryEmail').focus();
+});
+$('passwordRecoveryRequestForm').addEventListener('submit', e => { e.preventDefault(); requestPasswordRecovery(); });
+$('cancelPasswordRecoveryBtn').addEventListener('click', () => {
+  $('passwordRecoveryRequest').hidden = true;
+  $('authForm').hidden = false;
+  $('passwordRecoveryRequestMessage').textContent = '';
+});
+$('passwordUpdateForm').addEventListener('submit', e => { e.preventDefault(); updateRecoveredPassword(); });
+$('signOutBtn').addEventListener('click', async () => {
+  const { error } = await cloud.auth.signOut();
+  if (error) setSyncStatus('Sign-out failed: ' + error.message, 'error');
+});
+cloud.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    passwordRecoveryActive = true;
+    $('authForm').hidden = true;
+    $('authSignedIn').hidden = true;
+    $('passwordRecoveryRequest').hidden = true;
+    $('passwordUpdatePanel').hidden = false;
+    $('passwordUpdateMessage').textContent = 'Choose a new password for your Anime Hub account.';
+  }
+  // Defer database work outside the auth callback to avoid blocking auth event processing.
+  setTimeout(() => handleAuthSession(session), 0);
+});
+cloud.auth.getSession().then(({ data, error }) => {
+  if (error) setSyncStatus('Authentication error: ' + error.message, 'error');
+  else if (data.session) handleAuthSession(data.session);
+});
+
+
 const requestedPublicProfile = new URLSearchParams(location.search).get('profile');
 if(requestedPublicProfile) {
   document.querySelector('.app-shell').hidden = true;
@@ -2283,53 +2334,7 @@ async function authenticate(mode) {
 }
 $('workspaceBtn').addEventListener('click', switchWorkspace);
 
-$('guestSignInBtn').addEventListener('click', () => { $('authPanel').hidden=false; $('guestSignInBtn').hidden=true; $('authPanel').scrollIntoView({behavior:'smooth',block:'center'}); $('authEmail').focus({preventScroll:true}); });
-$('landingAuthBackBtn')?.addEventListener('click', closeLandingAuth);
-$('signInBtn').addEventListener('click', () => authenticate('signin'));
-$('signUpBtn').addEventListener('click', () => authenticate('signup'));
-$('authForm').addEventListener('submit', e => { e.preventDefault(); authenticate('signin'); });
-$('resendConfirmationBtn').addEventListener('click', resendSignupConfirmation);
-$('backFromConfirmationBtn').addEventListener('click', () => {
-  $('emailConfirmationPanel').hidden = true;
-  $('authForm').hidden = false;
-  $('authEmail').value = pendingConfirmationEmail || $('authEmail').value;
-  $('authPassword').value = '';
-  setAuthMessage('Sign in once your email address has been confirmed.');
-});
-$('forgotPasswordBtn').addEventListener('click', () => {
-  $('authForm').hidden = true;
-  $('passwordRecoveryRequest').hidden = false;
-  $('passwordRecoveryEmail').value = $('authEmail').value.trim();
-  $('passwordRecoveryRequestMessage').textContent = '';
-  $('passwordRecoveryEmail').focus();
-});
-$('passwordRecoveryRequestForm').addEventListener('submit', e => { e.preventDefault(); requestPasswordRecovery(); });
-$('cancelPasswordRecoveryBtn').addEventListener('click', () => {
-  $('passwordRecoveryRequest').hidden = true;
-  $('authForm').hidden = false;
-  $('passwordRecoveryRequestMessage').textContent = '';
-});
-$('passwordUpdateForm').addEventListener('submit', e => { e.preventDefault(); updateRecoveredPassword(); });
-$('signOutBtn').addEventListener('click', async () => {
-  const { error } = await cloud.auth.signOut();
-  if (error) setSyncStatus('Sign-out failed: ' + error.message, 'error');
-});
-cloud.auth.onAuthStateChange((event, session) => {
-  if (event === 'PASSWORD_RECOVERY') {
-    passwordRecoveryActive = true;
-    $('authForm').hidden = true;
-    $('authSignedIn').hidden = true;
-    $('passwordRecoveryRequest').hidden = true;
-    $('passwordUpdatePanel').hidden = false;
-    $('passwordUpdateMessage').textContent = 'Choose a new password for your Anime Hub account.';
-  }
-  // Defer database work outside the auth callback to avoid blocking auth event processing.
-  setTimeout(() => handleAuthSession(session), 0);
-});
-cloud.auth.getSession().then(({ data, error }) => {
-  if (error) setSyncStatus('Authentication error: ' + error.message, 'error');
-  else if (data.session) handleAuthSession(data.session);
-});
+// Authentication listeners are registered immediately after the cloud client is created.
 if(currentView==='discover') loadDiscover(true);
 
 }

@@ -642,7 +642,7 @@ async function openAnimeDetails(item,options={}){
       const trailerArea=$('animeTrailerContent');
       if(trailerArea){
         if(trailer&&/^[A-Za-z0-9_-]{6,20}$/.test(trailer.key)){
-          trailerArea.innerHTML='<div class="anime-trailer-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+trailer.key+'" title="'+esc(trailer.name||'Anime trailer')+'" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div><div class="anime-trailer-caption"><span>'+esc(trailer.name||'Official trailer')+'</span><a href="https://www.youtube.com/watch?v='+trailer.key+'" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a></div>';
+          trailerArea.innerHTML='<div class="anime-trailer-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+trailer.key+'" title="'+esc(trailer.name||'Anime trailer')+'" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div><div class="anime-trailer-caption"><span>'+esc(trailer.name||'Official trailer')+'</span><a href="https://www.youtube.com/watch?v='+trailer.key+'" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a></div>';
         }else{
           const searchUrl='https://www.youtube.com/results?search_query='+encodeURIComponent((item.title||catalogue.title||'anime')+' official trailer');
           trailerArea.innerHTML='<p class="detail-empty">No verified trailer is listed for this anime yet.</p><a class="anime-trailer-search" href="'+searchUrl+'" target="_blank" rel="noopener noreferrer">Search YouTube for a trailer ↗</a>';
@@ -768,7 +768,28 @@ window.addEventListener('popstate',()=>{
   const next=new URLSearchParams(location.search).get('view')||'home';
   if(['home','watching','watchlist','completed','all','discover','settings'].includes(next))view(next);
 });
-document.addEventListener('click',event=>{const tab=event.target.closest('[data-settings-panel]');if(tab){const key=tab.dataset.settingsPanel;document.querySelectorAll('[data-settings-panel]').forEach(item=>item.classList.toggle('active',item===tab));document.querySelectorAll('[data-settings-section]').forEach(panel=>{const active=panel.dataset.settingsSection===key;panel.hidden=!active;panel.classList.toggle('active',active);});return;}if(event.target.closest('[data-open-profile-editor]')){$('openProfileBtn')?.click();return;}if(event.target.closest('#settingsSignOutBtn')){$('signOutBtn')?.click();return;}if(event.target.closest('#settingsPasswordBtn')){toast('Use “Forgot password?” on the sign-in screen to reset your password.');return;}});
+document.addEventListener('click',event=>{
+  const target=event.target instanceof Element?event.target:null;
+  if(!target)return;
+  const tab=target.closest('[data-settings-panel]');
+  if(tab){
+    const key=tab.dataset.settingsPanel;
+    document.querySelectorAll('[data-settings-panel]').forEach(item=>item.classList.toggle('active',item===tab));
+    document.querySelectorAll('[data-settings-section]').forEach(panel=>{const active=panel.dataset.settingsSection===key;panel.hidden=!active;panel.classList.toggle('active',active);});
+    return;
+  }
+  if(target.closest('[data-open-profile-editor]')){
+    const editor=$('profileEditor');
+    if(editor){
+      editor.hidden=false;
+      $('openProfileBtn')?.click();
+      requestAnimationFrame(()=>editor.scrollIntoView({behavior:'smooth',block:'start'}));
+    }
+    return;
+  }
+  if(target.closest('#settingsSignOutBtn')){$('signOutBtn')?.click();return;}
+  if(target.closest('#settingsPasswordBtn')){toast('Use “Forgot password?” on the sign-in screen to reset your password.');return;}
+});
 function seasonText(a){return a.seasons.map(s=>'S'+s.number+':'+s.episode+'/'+(s.total||'?')).join('\n');}
 function openForm(a){editorAnimeRef=a||null;$('animeForm').reset();$('animeId').value=a?.id??'';$('modalTitle').textContent=a?'Edit anime':'Add anime';$('animeTitle').value=a?.title||'';selectedCatalogueItem=a?.catalogue?.provider==='tmdb'?{...a.catalogue,title:a.title}:null;editorEpisodeGuide=a?.episodeGuide||null;editorWatchedEpisodes=new Set(Array.isArray(a?.watchedEpisodes)?a.watchedEpisodes:[]);editorSelectedSeason=Number(a?.currentSeason)||1;$('catalogueResults').replaceChildren();$('catalogueSearchStatus').textContent=selectedCatalogueItem?'TMDB artwork linked · search again to replace it':'Search the catalogue to add official artwork and details';$('animeStatus').value=a?.status||'watching';$('animePriority').value=a?.priority||'';$('animeEpisode').value=a?.episode??0;$('animeTotal').value=a?.total||'';$('animePoster').value=a?.poster||'';$('animeNote').value=a?.note||'';$('animeFavourite').checked=!!a?.favourite;$('seasonData').value=a?seasonText(a):'S1:0/?';$('deleteAnimeBtn').hidden=!a;setDeleteStatus('');$('animeDialog').showModal();}
 function renderEpisodeTracker(){const status=$('episodeTrackerStatus'),panel=$('episodeTrackerList'),select=$('episodeSeasonSelect');if(!editorEpisodeGuide?.seasons?.length){status.textContent='Load official seasons and episodes from the anime catalogue.';select.innerHTML='';panel.innerHTML='';return;}const seasons=editorEpisodeGuide.seasons;select.innerHTML=seasons.map(s=>'<option value="'+Number(s.number)+'" '+(Number(s.number)===Number(editorSelectedSeason)?'selected':'')+'>'+esc(s.name||('Season '+s.number))+'</option>').join('');const chosen=seasons.find(s=>Number(s.number)===Number(editorSelectedSeason))||seasons[0];editorSelectedSeason=Number(chosen.number);const episodes=chosen.episodes||[];const all=seasons.flatMap(s=>s.episodes||[]);const done=editorWatchedEpisodes.size;status.textContent=done+' of '+all.length+' episodes watched · '+(all.length?Math.round(done/all.length*100):0)+'% complete';panel.innerHTML=episodes.length?episodes.map(ep=>{const key=chosen.number+':'+ep.number,checked=editorWatchedEpisodes.has(key);return '<button type="button" class="episode-row '+(checked?'watched':'')+'" data-toggle-episode="'+key+'"><span class="episode-check">'+(checked?'✓':'○')+'</span><span class="episode-copy"><strong>EP '+Number(ep.number)+': '+esc(ep.name||('Episode '+ep.number))+'</strong>'+(ep.air_date?'<small>'+esc(ep.air_date)+'</small>':'')+'</span><span class="episode-state">'+(checked?'Watched':'Mark watched')+'</span></button>';}).join(''):'<p class="episode-empty">No episode list is available for this season.</p>';}

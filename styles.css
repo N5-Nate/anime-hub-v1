@@ -885,3 +885,15 @@ dialog{border-color:color-mix(in srgb,var(--hub-accent),var(--line) 55%);backgro
 .public-profile-stats span{font-size:8px;line-height:1.35;letter-spacing:1.1px}
 @media(max-width:800px){.public-profile-hero{padding:28px 22px}.public-profile-identity{gap:18px}.public-profile-hero .public-profile-avatar{width:94px;height:94px;flex-basis:94px}.public-profile-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}}
 @media(max-width:520px){.public-profile-hero{padding:24px 16px;border-radius:16px}.public-profile-identity{gap:14px}.public-profile-hero .public-profile-avatar{width:76px;height:76px;flex-basis:76px}.public-profile-names h1{font-size:clamp(23px,7vw,30px);letter-spacing:-.5px}.public-profile-names .eyebrow{font-size:8px;letter-spacing:1.2px}.public-profile-hero .public-profile-names p{font-size:11px;padding:4px 8px}.public-profile-bio{margin-top:17px;padding:10px 12px;font-size:12px}.public-profile-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:22px;padding-top:17px}.public-profile-stats div{min-height:66px;padding:10px 7px}.public-profile-stats strong{font-size:21px}.public-profile-stats span{font-size:7px;letter-spacing:.9px}}
+
+
+/* Improve statistic-card contrast over profile banner artwork. */
+.public-profile-stats div{
+  background:rgba(13,10,20,.68);
+  border-color:color-mix(in srgb,var(--profile-accent),transparent 72%);
+  box-shadow:0 5px 18px #0003;
+  -webkit-backdrop-filter:blur(5px);
+  backdrop-filter:blur(5px);
+}
+.public-profile-stats strong{text-shadow:0 1px 8px #0008}
+.public-profile-stats span{text-shadow:0 1px 5px #000b}

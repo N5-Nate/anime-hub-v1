@@ -229,29 +229,50 @@ function detailProgress(item){
 }
 function detailWatchedSet(item,guide){
   const oldGuide=item?.episodeGuide;
-  const oldById=new Map();
-  const newById=new Map();
+  const oldById=new Map(),newById=new Map(),validKeys=new Set();
   (oldGuide?.seasons||[]).forEach(season=>(season.episodes||[]).forEach(ep=>{
     if(ep.id!==undefined&&ep.id!==null)oldById.set(String(ep.id),Number(season.number)+':'+Number(ep.number));
   }));
   (guide?.seasons||[]).forEach(season=>(season.episodes||[]).forEach(ep=>{
-    if(ep.id!==undefined&&ep.id!==null)newById.set(String(ep.id),Number(season.number)+':'+Number(ep.number));
+    const key=Number(season.number)+':'+Number(ep.number);
+    validKeys.add(key);
+    if(ep.id!==undefined&&ep.id!==null)newById.set(String(ep.id),key);
   }));
   const migrateKey=key=>{
     const [seasonText,episodeText]=String(key).split(':');
     const oldSeason=Number(seasonText),oldEpisode=Number(episodeText);
     const oldEntry=(oldGuide?.seasons||[]).find(season=>Number(season.number)===oldSeason)?.episodes?.find(ep=>Number(ep.number)===oldEpisode);
     if(oldEntry?.id!==undefined&&newById.has(String(oldEntry.id)))return newById.get(String(oldEntry.id));
-    return key;
+    return String(key);
   };
-  if(Array.isArray(item.watchedEpisodes)&&item.watchedEpisodes.length)return new Set(item.watchedEpisodes.map(migrateKey));
-  const set=new Set();
-  for(const season of guide?.seasons||[]){
-    const saved=(item.seasons||[]).find(s=>Number(s.number)===Number(season.number));
-    const count=Number(saved?.episode)||0;
-    (season.episodes||[]).forEach(ep=>{if(Number(ep.number)<=count)set.add(Number(season.number)+':'+Number(ep.number));});
+  const result=new Set();
+  if(Array.isArray(item.watchedEpisodes)&&item.watchedEpisodes.length){
+    item.watchedEpisodes.forEach(key=>{const migrated=migrateKey(key);if(validKeys.has(migrated))result.add(migrated);});
+    return result;
   }
-  return set;
+  // Older collections stored only the last contiguous episode per season.
+  // Rebuild their watched episodes against the previous guide, then map by
+  // provider episode ID so new season grouping cannot reset their progress.
+  if(Array.isArray(oldGuide?.seasons)&&oldGuide.seasons.length){
+    for(const oldSeason of oldGuide.seasons){
+      const saved=(item.seasons||[]).find(season=>Number(season.number)===Number(oldSeason.number));
+      const count=Number(saved?.episode)||0;
+      (oldSeason.episodes||[]).forEach(ep=>{
+        if(Number(ep.number)<=count){
+          const oldKey=Number(oldSeason.number)+':'+Number(ep.number);
+          const migrated=migrateKey(oldKey);
+          if(validKeys.has(migrated))result.add(migrated);
+        }
+      });
+    }
+    return result;
+  }
+  for(const season of guide?.seasons||[]){
+    const saved=(item.seasons||[]).find(entry=>Number(entry.number)===Number(season.number));
+    const count=Number(saved?.episode)||0;
+    (season.episodes||[]).forEach(ep=>{if(Number(ep.number)<=count)result.add(Number(season.number)+':'+Number(ep.number));});
+  }
+  return result;
 }
 function renderDetailProgressSummary(item){
   const grid=$('detailProgressGrid');

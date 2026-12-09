@@ -5,6 +5,11 @@ let workspace='live';
 let activeCloudUser=null;
 let cloudPersistHook=null;
 let cloudClient=null;
+// Shared cloud-sync coordination state: the delete handler is outside startCloud().
+let cloudSyncTimer=null;
+let cloudSyncRunning=false;
+let cloudSyncPending=false;
+let cloudDeletionInProgress=false;
 let detailFilms=[];
 let detailSpecials=[];
 const HUB_THEMES = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','custom'];
@@ -776,7 +781,7 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
     if(deletionSucceeded&&cloudSyncPending&&activeCloudUser&&workspace==='live'){
       cloudSyncPending=false;
       clearTimeout(cloudSyncTimer);
-      cloudSyncTimer=setTimeout(syncCollectionToCloud,250);
+      cloudPersistHook?.();
     }else if(!deletionSucceeded){
       // Do not replay a queued background upsert after a failed delete attempt.
       cloudSyncPending=false;
@@ -1536,10 +1541,6 @@ $('findArtworkBtn').addEventListener('click', async () => {
   }
 });
 let cloudUser = null;
-let cloudSyncTimer = null;
-let cloudSyncRunning = false;
-let cloudSyncPending = false;
-let cloudDeletionInProgress = false;
 
 function setSyncStatus(message, state='') {
   const el = $('syncStatus');

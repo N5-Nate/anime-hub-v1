@@ -419,7 +419,10 @@
     return new Promise(function(resolve, reject) {
       var script = document.createElement('script');
       script.src = url;
-      script.onload = function() {\n        if (window.supabase && typeof window.supabase.createClient === 'function') resolve();\n        else reject(new Error('Supabase SDK loaded without its browser API'));\n      };
+      script.onload = function() {
+        if (window.supabase && typeof window.supabase.createClient === 'function') resolve();
+        else reject(new Error('Supabase SDK loaded without its browser API'));
+      };
       script.onerror = reject;
       document.head.appendChild(script);
     });

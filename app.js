@@ -662,31 +662,37 @@ function saveAnime(e){
 }
 $('animeForm').addEventListener('submit',saveAnime);
 $('deleteAnimeBtn').addEventListener('click',async()=>{
-  const id=String($('animeId').value||'');
+  const id=String($('animeId').value||'').trim();
+  const title=$('animeTitle').value.trim();
   if(!id||!confirm('Delete this anime from your collection?'))return;
+  const selected=anime.find(item=>String(item.id)===id)
+    ||anime.find(item=>titleKey(item.title)===titleKey(title));
+  if(!selected){toast('Could not find this anime in the current collection. Close and reopen it, then try again.');return;}
   const isCloudCollection=workspace==='live'&&!!cloudUser;
-  const isGuestCollection=workspace==='live'&&!cloudUser;
   const button=$('deleteAnimeBtn');
   button.disabled=true;
   cloudDeletionInProgress=isCloudCollection;
   clearTimeout(cloudSyncTimer);
   try{
-    // Only signed-in collections need cloud coordination and server deletion.
     if(isCloudCollection){
-      while(workspace==='live'&&cloudSyncRunning) await new Promise(resolve=>setTimeout(resolve,100));
-      const {error}=await cloud.from('anime_entries').delete().eq('user_id',cloudUser.id).eq('id',id);
+      while(workspace==='live'&&cloudSyncRunning)await new Promise(resolve=>setTimeout(resolve,100));
+      const {error}=await cloud.from('anime_entries').delete().eq('user_id',cloudUser.id).eq('id',String(selected.id));
       if(error)throw error;
-      const {data:remaining,error:checkError}=await cloud.from('anime_entries').select('id').eq('user_id',cloudUser.id).eq('id',id);
+      const {data:remaining,error:checkError}=await cloud.from('anime_entries').select('id').eq('user_id',cloudUser.id).eq('id',String(selected.id));
       if(checkError)throw checkError;
-      if(remaining?.length)throw new Error('The anime is still present in cloud storage. Nothing was removed from your local collection.');
+      if(remaining?.length)throw new Error('The anime is still present in cloud storage.');
     }
-    anime=anime.filter(a=>String(a.id)!==id);
+    const before=anime.length;
+    anime=anime.filter(item=>item!==selected&&String(item.id)!==String(selected.id));
+    if(anime.length===before)throw new Error('The anime could not be removed from the in-memory collection.');
     if(workspace==='test')localStorage.setItem(TEST_KEY,JSON.stringify(anime));
-    else if(isGuestCollection)localStorage.setItem(GUEST_KEY,JSON.stringify(anime));
-    else if(isCloudCollection)localStorage.setItem(userStorageKey(cloudUser.id),JSON.stringify(anime));
+    else if(!isCloudCollection)localStorage.setItem(GUEST_KEY,JSON.stringify(anime));
+    else localStorage.setItem(userStorageKey(cloudUser.id),JSON.stringify(anime));
+    const saved=JSON.parse(localStorage.getItem(workspace==='test'?TEST_KEY:isCloudCollection?userStorageKey(cloudUser.id):GUEST_KEY)||'[]');
+    if(saved.some(item=>String(item.id)===String(selected.id)))throw new Error('The anime was removed from the screen but remains in local storage.');
     $('animeDialog').close();
     render();
-    toast(isCloudCollection?'Anime deleted from your collection and cloud storage':isGuestCollection?'Anime deleted from your guest collection':'Anime deleted from your test collection');
+    toast(isCloudCollection?'Anime deleted from your collection':'Anime deleted from your collection');
     if(isCloudCollection)setSyncStatus('Deletion saved and verified in cloud','ok');
   }catch(error){
     console.error('Anime Hub delete failed:',error);
@@ -696,9 +702,7 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
     cloudDeletionInProgress=false;
     button.disabled=false;
     if(cloudSyncPending&&cloudUser&&workspace==='live'){
-      cloudSyncPending=false;
-      clearTimeout(cloudSyncTimer);
-      cloudSyncTimer=setTimeout(syncCollectionToCloud,250);
+      cloudSyncPending=false;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(syncCollectionToCloud,250);
     }
   }
 });

@@ -345,10 +345,11 @@
       <label>Short note <textarea id="animeNote" rows="2" placeholder="Thoughts, season details, where to watch..."></textarea></label>
       <label class="check-label"><input type="checkbox" id="animeFavourite"> Mark as favourite</label>
       <div class="modal-actions"><button type="button" class="subtle-button" id="deleteAnimeBtn" hidden>Delete</button><span></span><button type="button" class="subtle-button" data-close-anime>Cancel</button><button class="primary-button" id="saveAnimeBtn" type="submit">Save anime</button></div>
+      <p id="deleteStatus" class="delete-status" role="status" aria-live="polite" hidden></p>
     </form>
   </dialog>
   <div class="toast" id="toast" role="status"></div>
   <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.dispatchEvent(new Event('animehub-supabase-ready'))" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';this.onload=function(){window.dispatchEvent(new Event('animehub-supabase-ready'))};"></script>
-  <script src="./app.js?v=20261209-cloud-delete-auth-cache-v5"></script>
+  <script src="./app.js?v=20261209-delete-diagnostics-v1"></script>
 </body>
 </html>

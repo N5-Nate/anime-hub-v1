@@ -36,6 +36,8 @@ Deno.serve(async (req: Request) => {
     let year = "";
     let sort = "popularity.desc";
     let page = 1;
+    let anilistId = 0;
+    let titleCandidates: string[] = [];
 
     if (req.method === "POST") {
       const body = await req.json().catch(() => ({}));
@@ -48,6 +50,8 @@ Deno.serve(async (req: Request) => {
       if (typeof body?.year === "string") year = body.year;
       if (typeof body?.sort === "string") sort = body.sort;
       if (Number.isInteger(body?.page)) page = body.page;
+      if (Number.isInteger(body?.anilist_id)) anilistId = body.anilist_id;
+      if (Array.isArray(body?.titles)) titleCandidates = body.titles.filter((value: unknown): value is string => typeof value === "string").map((value: string) => value.trim().replace(/\\s+/g, " ").slice(0, 100)).filter(Boolean).slice(0, 5);
     }
 
     // Public catalogue browsing is read-only. Rate-limit requests by a one-way hash of the client IP.
@@ -78,6 +82,27 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: "Anime search is not configured yet." }, 503);
     }
 
+    const loadTrailerVideos = async (path: string, headers: Record<string, string>) => {
+      const collected = new Map<string, any>();
+      // Anime trailers are frequently catalogued in Japanese rather than English.
+      for (const language of ["en-US", "ja-JP", ""]) {
+        const videosUrl = new URL("https://api.themoviedb.org/3/" + path + "/videos");
+        if (language) videosUrl.searchParams.set("language", language);
+        const response = await fetch(videosUrl, { headers });
+        if (!response.ok) continue;
+        const payload = await response.json();
+        const candidates = (Array.isArray(payload.results) ? payload.results : []).filter((video: any) =>
+          video.site === "YouTube" && typeof video.key === "string" && /^[A-Za-z0-9_-]{6,20}$/.test(video.key) && ["Trailer", "Teaser"].includes(video.type));
+        candidates.forEach((video: any) => collected.set(String(video.key), video));
+        if (candidates.some((video: any) => video.type === "Trailer" && video.official)) break;
+      }
+      return [...collected.values()].sort((a: any, b: any) =>
+        Number(Boolean(b.official)) - Number(Boolean(a.official)) || Number(a.type !== "Trailer") - Number(b.type !== "Trailer"))
+        .slice(0, 5).map((video: any) => ({
+          name: video.name ?? "Official trailer", key: video.key, site: video.site, type: video.type,
+          official: Boolean(video.official), published_at: video.published_at ?? ""
+        }));
+    };
     if (action === "discover") {
       query = query.trim().replace(/\s+/g, " ").slice(0, 100);
       page = Math.max(1, Math.min(500, Number.isInteger(page) ? page : 1));
@@ -200,19 +225,154 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+
+    if (action === "franchise") {
+      const normalizeTitle = (value: string) => value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/\s+/g, " ");
+      const mediaFields = `
+        id
+        title { romaji english native userPreferred }
+        synonyms
+        format
+        episodes
+        description(asHtml: false)
+        startDate { year month day }
+        coverImage { large }
+        siteUrl
+        relations {
+          edges {
+            relationType
+            node {
+              id
+              type
+              title { romaji english native userPreferred }
+              format
+              episodes
+              description(asHtml: false)
+              startDate { year month day }
+              coverImage { large }
+              siteUrl
+            }
+          }
+        }
+      `;
+      const headers = { "Content-Type": "application/json", Accept: "application/json" };
+      let source: any = null;
+      const candidates = titleCandidates.length ? titleCandidates : [];
+      if (anilistId > 0) {
+        const query = `query ($id: Int!) { Media(id: $id, type: ANIME) { ${mediaFields} } }`;
+        const response = await fetch("https://graphql.anilist.co", { method: "POST", headers, body: JSON.stringify({ query, variables: { id: anilistId } }) });
+        if (!response.ok) return jsonResponse({ matched: false, relations: [], error: "AniList relationship data is temporarily unavailable." }, 502);
+        const payload = await response.json();
+        source = payload?.data?.Media ?? null;
+      } else {
+        for (const candidate of candidates) {
+          const query = `query ($search: String!) { Page(page: 1, perPage: 10) { media(search: $search, type: ANIME) { ${mediaFields} } } }`;
+          const response = await fetch("https://graphql.anilist.co", { method: "POST", headers, body: JSON.stringify({ query, variables: { search: candidate } }) });
+          if (!response.ok) continue;
+          const payload = await response.json();
+          const results = Array.isArray(payload?.data?.Page?.media) ? payload.data.Page.media : [];
+          const wanted = normalizeTitle(candidate);
+          source = results.find((entry: any) => {
+            const names = [entry?.title?.english, entry?.title?.romaji, entry?.title?.native, ...(Array.isArray(entry?.synonyms) ? entry.synonyms : [])].filter((value: unknown): value is string => typeof value === "string");
+            return names.some((name: string) => normalizeTitle(name) === wanted);
+          }) ?? null;
+          if (source) break;
+        }
+      }
+      if (!source?.id) return jsonResponse({ matched: false, source: null, relations: [] });
+      const sourceTitle = source.title?.english || source.title?.romaji || source.title?.native || "Anime";
+      const dateText = (date: any) => date?.year ? [date.year, date.month, date.day].filter(Boolean).join("-") : "";
+      const relationLabels: Record<string, string> = {
+        PREQUEL: "Prequel", SEQUEL: "Sequel", SIDE_STORY: "Side story",
+        SPIN_OFF: "Spin-off", SUMMARY: "Summary", COMPILATION: "Compilation",
+        PARENT: "Parent series", ALTERNATIVE: "Alternative version",
+        ADAPTATION: "Adaptation", CHARACTER: "Character connection"
+      };
+      const relations = (Array.isArray(source.relations?.edges) ? source.relations.edges : [])
+        .filter((edge: any) => edge?.node?.id && edge.node.type === "ANIME")
+        .map((edge: any) => {
+          const node = edge.node;
+          return {
+            id: node.id,
+            key: "anilist:" + node.id,
+            title: node.title?.english || node.title?.romaji || node.title?.native || "Related anime",
+            romaji: node.title?.romaji || "",
+            format: node.format || "UNKNOWN",
+            episodes: node.episodes ?? null,
+            description: node.description || "",
+            year: node.startDate?.year ?? null,
+            start_date: dateText(node.startDate),
+            poster: node.coverImage?.large || "",
+            url: node.siteUrl || "",
+            relation: edge.relationType || "OTHER",
+            relation_label: relationLabels[edge.relationType] || "Related work",
+            related_from: source.id,
+            depth: 1
+          };
+        });
+      // Expand one additional relationship level so franchise ordering can
+      // include later sequels and prequels, without unbounded graph crawling.
+      const firstLevelIds = relations
+        .filter((work: any) => !["MOVIE", "SPECIAL", "OVA", "ONA"].includes(String(work.format).toUpperCase()))
+        .slice(0, 12)
+        .map((work: any) => Number(work.id))
+        .filter((id: number) => Number.isInteger(id) && id > 0);
+      if (firstLevelIds.length) {
+        try {
+          const query = `query ($ids: [Int]) { Page(page: 1, perPage: 12) { media(id_in: $ids, type: ANIME) { id relations { edges { relationType node { id type title { romaji english native userPreferred } format episodes description(asHtml: false) startDate { year month day } coverImage { large } siteUrl } } } } } }`;
+          const response = await fetch("https://graphql.anilist.co", { method: "POST", headers, body: JSON.stringify({ query, variables: { ids: firstLevelIds } }) });
+          if (response.ok) {
+            const payload = await response.json();
+            const parents = Array.isArray(payload?.data?.Page?.media) ? payload.data.Page.media : [];
+            const known = new Set(relations.map((work: any) => String(work.id)));
+            for (const parent of parents) {
+              const parentTitle = parent.title?.english || parent.title?.romaji || parent.title?.native || "Related anime";
+              for (const edge of (Array.isArray(parent.relations?.edges) ? parent.relations.edges : [])) {
+                const node = edge?.node;
+                if (!node?.id || node.type !== "ANIME" || known.has(String(node.id)) || String(node.id) === String(source.id)) continue;
+                known.add(String(node.id));
+                relations.push({
+                  id: node.id, key: "anilist:" + node.id,
+                  title: node.title?.english || node.title?.romaji || node.title?.native || "Related anime",
+                  romaji: node.title?.romaji || "", format: node.format || "UNKNOWN",
+                  episodes: node.episodes ?? null, description: node.description || "",
+                  year: node.startDate?.year ?? null, start_date: dateText(node.startDate),
+                  poster: node.coverImage?.large || "", url: node.siteUrl || "",
+                  relation: edge.relationType || "OTHER",
+                  relation_label: relationLabels[edge.relationType] || "Related work",
+                  related_from: parent.id, related_from_title: parentTitle, depth: 2
+                });
+              }
+            }
+          }
+        } catch (expansionError) {
+          console.warn("AniList second-level relationship lookup failed:", expansionError);
+        }
+      }
+      return jsonResponse({
+        matched: true,
+        source: {
+          id: source.id,
+          title: sourceTitle,
+          romaji: source.title?.romaji || "",
+          format: source.format || "UNKNOWN",
+          year: source.startDate?.year ?? null,
+          start_date: dateText(source.startDate),
+          episodes: source.episodes ?? null,
+          poster: source.coverImage?.large || "",
+          url: source.siteUrl || ""
+        },
+        relations
+      });
+    }
+
     if (action === "details" && mediaType === "movie") {
       if (!Number.isInteger(tmdbId) || tmdbId <= 0) return jsonResponse({ error: "A valid movie catalogue ID is required." }, 400);
       const headers = { Authorization: `Bearer ${token}`, Accept: "application/json" };
       const detailResponse = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}?language=en-US`, { headers });
       if (!detailResponse.ok) return jsonResponse({ error: "Could not load this anime movie's information." }, 502);
       const detail = await detailResponse.json();
-      const videoResponse = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}/videos?language=en-US`, { headers });
-      const videoPayload = videoResponse.ok ? await videoResponse.json() : { results: [] };
-      const videos = (Array.isArray(videoPayload.results) ? videoPayload.results : [])
-        .filter((video: any) => video.site === "YouTube" && typeof video.key === "string" && /^[A-Za-z0-9_-]{6,20}$/.test(video.key) && ["Trailer", "Teaser"].includes(video.type))
-        .sort((a: any, b: any) => Number(Boolean(b.official)) - Number(Boolean(a.official)) || Number(a.type !== "Trailer") - Number(b.type !== "Trailer"))
-        .slice(0, 5)
-        .map((video: any) => ({ name: video.name ?? "Official trailer", key: video.key, site: video.site, type: video.type, official: Boolean(video.official), published_at: video.published_at ?? "" }));
+      const videos = await loadTrailerVideos("movie/" + tmdbId, headers);
       return jsonResponse({
         id: tmdbId, name: detail.title ?? "", overview: detail.overview ?? "",
         first_air_date: detail.release_date ?? "", vote_average: typeof detail.vote_average === "number" ? detail.vote_average : null,
@@ -230,8 +390,8 @@ Deno.serve(async (req: Request) => {
       if (!detailResponse.ok) return jsonResponse({ error: "Could not load this anime's season information." }, 502);
       const detail = await detailResponse.json();
       const seasonList = (Array.isArray(detail.seasons) ? detail.seasons : [])
-        .filter((season: any) => Number(season.season_number) > 0)
-        .slice(0, 30);
+        .filter((season: any) => Number.isInteger(Number(season.season_number)) && Number(season.season_number) >= 0)
+        .slice(0, 31);
       const seasons = await Promise.all(seasonList.map(async (season: any) => {
         const seasonResponse = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}/season/${season.season_number}?language=en-US`, { headers });
         if (!seasonResponse.ok) return { number: season.season_number, name: season.name ?? `Season ${season.season_number}`, episodes: [] };
@@ -245,24 +405,60 @@ Deno.serve(async (req: Request) => {
             name: episode.name ?? `Episode ${episode.episode_number}`,
             overview: episode.overview ?? "",
             air_date: episode.air_date ?? "",
-            still_path: episode.still_path ?? null
+            still_path: episode.still_path ?? null,
+            episode_type: episode.episode_type ?? "standard",
+            runtime: episode.runtime ?? null
           }))
         };
       }));
-      const videoResponse = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}/videos?language=en-US`, { headers });
-      const videoPayload = videoResponse.ok ? await videoResponse.json() : { results: [] };
-      const videos = (Array.isArray(videoPayload.results) ? videoPayload.results : [])
-        .filter((video: any) => video.site === "YouTube" && typeof video.key === "string" && /^[A-Za-z0-9_-]{6,20}$/.test(video.key) && ["Trailer", "Teaser"].includes(video.type))
-        .sort((a: any, b: any) => Number(Boolean(b.official)) - Number(Boolean(a.official)) || (a.type === "Trailer" ? -1 : 1))
-        .slice(0, 5)
-        .map((video: any) => ({
-          name: video.name ?? "Official trailer",
-          key: video.key,
-          site: video.site,
-          type: video.type,
-          official: Boolean(video.official),
-          published_at: video.published_at ?? ""
-        }));
+      // Prefer TMDB's explicit TV episode-group order when it provides a complete,
+      // multi-group mapping. Keep the original season guide if the mapping is partial.
+      const regularEpisodeCount = seasons.filter((season: any) => Number(season.number) > 0)
+        .reduce((total: number, season: any) => total + (Array.isArray(season.episodes) ? season.episodes.length : 0), 0);
+      if (regularEpisodeCount > 0) {
+        try {
+          const groupListResponse = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}/episode_groups`, { headers });
+          if (groupListResponse.ok) {
+            const groupList = await groupListResponse.json();
+            const candidates = (Array.isArray(groupList.results) ? groupList.results : [])
+              .filter((group: any) => Number(group.group_count) > 1 && Number(group.episode_count) === regularEpisodeCount)
+              .sort((a: any, b: any) => Number(b.type === 7) - Number(a.type === 7) || Number(b.type === 1) - Number(a.type === 1))
+              .slice(0, 2);
+            const episodeById = new Map<string, any>();
+            seasons.forEach((season: any) => (season.episodes || []).forEach((episode: any) => episodeById.set(String(episode.id), episode)));
+            for (const candidate of candidates) {
+              const groupResponse = await fetch(`https://api.themoviedb.org/3/tv/episode_group/${encodeURIComponent(String(candidate.id))}?language=en-US`, { headers });
+              if (!groupResponse.ok) continue;
+              const groupPayload = await groupResponse.json();
+              const groups = Array.isArray(groupPayload.groups) ? groupPayload.groups : [];
+              const groupedEpisodes = groups.flatMap((group: any) => Array.isArray(group.episodes) ? group.episodes : []);
+              const uniqueIds = new Set(groupedEpisodes.map((episode: any) => String(episode.id)));
+              if (groups.length < 2 || uniqueIds.size !== regularEpisodeCount || [...uniqueIds].some(id => !episodeById.has(id))) continue;
+              const remapped = groups.map((group: any, index: number) => ({
+                number: Number(group.order) > 0 ? Number(group.order) : index + 1,
+                name: String(group.name || ('Season ' + (Number(group.order) > 0 ? Number(group.order) : index + 1))),
+                episodes: (Array.isArray(group.episodes) ? group.episodes : [])
+                  .slice()
+                  .sort((a: any, b: any) => Number(a.order ?? a.episode_number ?? 0) - Number(b.order ?? b.episode_number ?? 0))
+                  .map((episode: any, episodeIndex: number) => ({
+                    ...episodeById.get(String(episode.id)),
+                    id: episode.id,
+                    number: episodeIndex + 1,
+                    absolute_number: Number(episode.episode_number) || null,
+                    name: episode.name || episodeById.get(String(episode.id))?.name || ('Episode ' + (episodeIndex + 1))
+                  }))
+              }));
+              if (remapped.every((season: any) => season.episodes.length > 0)) {
+                seasons.splice(0, seasons.length, ...remapped);
+                break;
+              }
+            }
+          }
+        } catch (groupError) {
+          console.warn("TMDB episode-group lookup failed; retaining standard season order:", groupError);
+        }
+      }
+      const videos = await loadTrailerVideos("tv/" + tmdbId, headers);
       return jsonResponse({
         id: tmdbId,
         name: detail.name ?? "",

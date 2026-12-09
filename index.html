@@ -100,7 +100,7 @@
         <form id="authForm" class="auth-form">
           <label>Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
           <label>Password<input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"></label>
-          <div class="auth-buttons"><button type="submit" class="primary-button" id="signInBtn">Sign in</button><button type="button" class="subtle-button" id="signUpBtn">Create account</button></div>
+          <div class="auth-buttons"><button type="button" class="primary-button" id="signInBtn">Sign in</button><button type="button" class="subtle-button" id="signUpBtn">Create account</button></div>
           <button type="button" class="auth-link" id="forgotPasswordBtn">Forgot password?</button>
         </form>
         <section class="auth-recovery" id="emailConfirmationPanel" hidden>
@@ -376,6 +376,6 @@
   </dialog>
   <div class="toast" id="toast" role="status"></div>
   <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.dispatchEvent(new Event('animehub-supabase-ready'))" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';this.onload=function(){window.dispatchEvent(new Event('animehub-supabase-ready'))};"></script>
-  <script src="./app.js?v=20261209-auth-flow8"></script>
+  <script src="./app.js?v=20261209-auth-flow9"></script>
 </body>
 </html>

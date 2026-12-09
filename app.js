@@ -636,6 +636,8 @@ function navigateHubView(nextView, updateAddress=true){
 document.addEventListener('click',event=>{
   const target=event.target instanceof Element?event.target:event.target?.parentElement;
   if(!target)return;
+  const landingAction=target.closest('#publicLanding [data-landing-action]');
+  if(landingAction){event.preventDefault();event.stopImmediatePropagation();openLandingAuth(landingAction.dataset.landingAction==='signup'?'signup':'signin');return;}
   const settingsTrigger=target.closest('[data-view="settings"]');
   if(settingsTrigger){event.preventDefault();event.stopImmediatePropagation();navigateHubView('settings');return;}
   const brand=target.closest('.mobile-brand,.sidebar > .brand');

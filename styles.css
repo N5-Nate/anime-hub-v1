@@ -1090,3 +1090,44 @@ dialog{border-color:color-mix(in srgb,var(--hub-accent),var(--line) 55%);backgro
 #publicCollectionSection .public-collection-group h3{
   width:100%;
 }
+
+
+/* Public collection card information hierarchy polish */
+#publicCollectionSection .public-anime-card .card-info{
+  display:flex;flex-direction:column;gap:0;min-height:126px;
+}
+#publicCollectionSection .public-anime-card .card-info h3{
+  min-height:36px;margin:0 0 9px;padding:0;border:0;
+  color:var(--text);font:700 12px/1.45 Manrope,sans-serif;
+  white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;
+  -webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;
+}
+#publicCollectionSection .public-anime-card .card-meta{
+  display:flex;align-items:center;justify-content:flex-start;gap:6px;
+  flex-wrap:wrap;min-height:23px;color:var(--muted);font-size:9px;line-height:1.35;
+}
+#publicCollectionSection .public-anime-card .card-meta>span:first-child{
+  display:inline-flex;align-items:center;min-height:21px;padding:4px 7px;
+  border:1px solid var(--line);border-radius:6px;background:var(--panel2);
+  color:#d5cce2;font-weight:600;
+}
+#publicCollectionSection .public-anime-card .public-anime-rating{
+  display:inline-flex;align-items:center;min-height:21px;padding:4px 7px;
+  border:1px solid #8b6b3d66;border-radius:6px;
+  background:#6b4b2029;color:#f0c879;font-size:9px;font-weight:700;
+  white-space:nowrap;
+}
+#publicCollectionSection .public-anime-card .personal-card-rating{
+  border-color:#8d6ac966;background:#8b5be729;color:#d7bdff;
+}
+#publicCollectionSection .public-anime-card .public-anime-genres{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  overflow:hidden;margin-top:9px;padding-top:8px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:8px;line-height:1.5;min-height:29px;
+}
+@media(max-width:700px){
+  #publicCollectionSection .public-anime-card .card-info{min-height:124px;padding:11px}
+  #publicCollectionSection .public-anime-card .card-info h3{font-size:12px;min-height:35px}
+  #publicCollectionSection .public-anime-card .card-meta{font-size:8px;gap:5px}
+  #publicCollectionSection .public-anime-card .public-anime-rating{font-size:8px;padding:4px 6px}
+}

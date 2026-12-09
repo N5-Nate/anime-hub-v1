@@ -23,14 +23,14 @@
 .auth-back-link{display:none;border:0;background:none;padding:0;margin-top:16px;color:var(--hub-accent);font:600 11px 'DM Sans',sans-serif;cursor:pointer}
 body.landing-auth-mode .auth-back-link{display:inline-flex}
 body.landing-auth-mode #publicLanding .public-landing-main,body.landing-auth-mode #publicLanding .public-landing-footer{display:none}
-body.landing-auth-mode #authPanel{display:grid!important;visibility:visible!important;position:relative;z-index:2;width:min(900px,calc(100% - 48px));min-height:230px;margin:58px auto 80px;padding:30px 34px;background:linear-gradient(145deg,#211b30,#191624);border:1px solid #4a3b60;box-shadow:0 24px 80px #0004}
+body.landing-auth-mode #authPanel{display:grid!important;visibility:visible!important;position:fixed;z-index:10001;top:50%;left:50%;transform:translate(-50%,-50%);width:min(900px,calc(100% - 48px));max-height:calc(100dvh - 110px);overflow-y:auto;box-sizing:border-box;min-height:230px;margin:0;padding:30px 34px;background:linear-gradient(145deg,#211b30,#191624);border:1px solid #4a3b60;box-shadow:0 24px 80px #0004}
 body.landing-auth-mode #authPanel[hidden]{display:none!important}
 body.landing-auth-mode .auth-copy h2{font-size:25px}
 body.landing-auth-mode .auth-copy p{font-size:12px}
 body.landing-auth-mode .auth-form label{font-size:11px}
 body.landing-auth-mode .auth-form input{font-size:13px;padding:12px}
 @media(max-width:700px){
-  body.landing-auth-mode #authPanel{width:calc(100% - 32px);margin:34px auto 56px;padding:22px 18px}
+  body.landing-auth-mode #authPanel{width:calc(100% - 32px);max-height:calc(100dvh - 92px);padding:22px 18px}
   body.landing-auth-mode .auth-copy h2{font-size:21px}
 }
 

@@ -1,3 +1,4 @@
+window.__animeHubAppEntered = true;
 const LIVE_KEY='anime-hub-library-v1';
 const GUEST_KEY='anime-hub-guest-library-v1';
 const TEST_KEY='anime-hub-test-library-v1';
@@ -2359,3 +2360,4 @@ document.addEventListener('click', event => {
 
 window.addEventListener('animehub-supabase-ready', startCloud);
 if (window.supabase && window.supabase.createClient) startCloud();
+window.__animeHubAppReachedEnd = true;

@@ -306,15 +306,21 @@ function buildFranchiseOrders(data){
   return {recommended,chronological,release};
 }
 function renderFranchiseOrderView(){
-  const area=$('franchiseOrderList');if(!area||!franchiseOrderData)return;
+  const area=$('franchiseOrderList');if(!area)return;
+  const note=$('franchiseOrderNote');
+  if(!franchiseOrderData?.matched||!Array.isArray(franchiseOrderData.relations)||!franchiseOrderData.relations.length){
+    if(note)note.textContent='Viewing guidance will appear here when reliable franchise connections are available for this anime.';
+    area.innerHTML='<p class="detail-empty">No verified franchise viewing order is available for this title yet.</p>';
+    return;
+  }
   const orders=buildFranchiseOrders(franchiseOrderData),items=orders[franchiseOrderMode]||orders.recommended;
   const descriptions={recommended:'Suggested viewing sequence. Starts with the selected anime, then follows connected sequels and related stories. Optional placements may vary by continuity.',chronological:'Story chronology, using explicit prequel/sequel links first and premiere dates where the catalogue does not specify an order.',release:'Original release order, sorted by available premiere or release date.'};
-  const note=$('franchiseOrderNote');if(note)note.textContent=descriptions[franchiseOrderMode];
+  if(note)note.textContent=descriptions[franchiseOrderMode];
   area.innerHTML=items.map((work,index)=>{const meta=[work.relation_label||(work.is_root?'Starting point':'Franchise connection'),work.format,work.start_date||work.year].filter(Boolean).join(' · ');return '<button type="button" class="franchise-order-item '+(work.is_root?'is-root':'')+'" data-franchise-id="'+Number(work.id)+'" data-franchise-title="'+esc(work.title||'Anime')+'" data-franchise-romaji="'+esc(work.romaji||'')+'" data-franchise-poster="'+esc(work.poster||'')+'"><span class="franchise-order-number">'+(index+1)+'</span><span class="franchise-order-copy"><strong>'+esc(work.title||'Untitled anime')+'</strong><small>'+esc(meta)+'</small></span><span class="franchise-order-open">View</span></button>';}).join('')||'<p class="detail-empty">No franchise order data is available for this title yet.</p>';
 }
 function renderFranchiseOrders(data){
-  franchiseOrderData=data;const section=$('franchiseOrderSection');
-  if(!section||!data?.matched||!Array.isArray(data.relations)||!data.relations.length){if(section)section.hidden=true;return;}
+  franchiseOrderData=data||null;const section=$('franchiseOrderSection');
+  if(!section)return;
   section.hidden=false;franchiseOrderMode='recommended';
   document.querySelectorAll('[data-franchise-order]').forEach(button=>button.classList.toggle('is-active',button.dataset.franchiseOrder===franchiseOrderMode));
   renderFranchiseOrderView();
@@ -551,6 +557,16 @@ async function openAnimeDetails(item,options={}){
     try{
       let {data,error}=await cloudClient.functions.invoke('tmdb-search',{body:{action:'details',media_type:catalogue.mediaType==='movie'?'movie':'tv',id:Number(catalogue.providerId)}});
       if(error)throw error;
+      const trailer=(data?.videos||[]).find(video=>video.site==='YouTube'&&video.type==='Trailer'&&video.official)||(data?.videos||[]).find(video=>video.site==='YouTube'&&video.type==='Trailer')||(data?.videos||[]).find(video=>video.site==='YouTube'&&video.type==='Teaser');
+      const trailerArea=$('animeTrailerContent');
+      if(trailerArea){
+        if(trailer&&/^[A-Za-z0-9_-]{6,20}$/.test(trailer.key)){
+          trailerArea.innerHTML='<div class="anime-trailer-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+trailer.key+'" title="'+esc(trailer.name||'Anime trailer')+'" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div><div class="anime-trailer-caption"><span>'+esc(trailer.name||'Official trailer')+'</span><a href="https://www.youtube.com/watch?v='+trailer.key+'" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a></div>';
+        }else{
+          const searchUrl='https://www.youtube.com/results?search_query='+encodeURIComponent((item.title||catalogue.title||'anime')+' official trailer');
+          trailerArea.innerHTML='<p class="detail-empty">No verified trailer is listed for this anime yet.</p><a class="anime-trailer-search" href="'+searchUrl+'" target="_blank" rel="noopener noreferrer">Search YouTube for a trailer ↗</a>';
+        }
+      }
       if(Array.isArray(data?.seasons)){data=normalizeAnimeSeasonGuide(item,data);detailSpecials=data.specials||[];}
       // Keep catalogue facts with the saved anime instead of showing them only
       // for this modal session. The existing JSONB collection needs no migration.
@@ -610,8 +626,8 @@ async function openAnimeDetails(item,options={}){
       }
       const franchiseSection=$('franchiseSection'),franchiseList=$('franchiseList');
       if(franchiseSection&&franchiseList){
-        franchiseSection.hidden=true;
-        franchiseList.innerHTML='';
+        franchiseSection.hidden=false;
+        franchiseList.innerHTML='<p class="detail-empty">Checking franchise connections…</p>';
         try{
           const titleCandidates=[catalogue.title,item.title,catalogue.originalTitle,...(Array.isArray(item.aliases)?item.aliases:[]),...(Array.isArray(catalogue.aliases)?catalogue.aliases:[])].filter((value,index,array)=>typeof value==='string'&&value.trim()&&array.indexOf(value)===index).slice(0,5);
           const {data:franchiseData,error:franchiseError}=await cloudClient.functions.invoke('tmdb-search',{body:{action:'franchise',anilist_id:Number(item.anilistId)||undefined,titles:titleCandidates}});
@@ -630,28 +646,24 @@ async function openAnimeDetails(item,options={}){
           detailFilms=franchiseData?.matched?films.map(work=>({...work,key:'anilist:'+work.id,provider:'anilist'})):[];
           if(franchiseData?.matched){const mergedSpecials=[...detailSpecials,...specials.map(work=>({...work,key:'anilist:'+work.id,provider:'anilist'}))];const uniqueSpecials=new Map();mergedSpecials.forEach(work=>{const key=String(work.title||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+'|'+String(work.year||'');if(!uniqueSpecials.has(key))uniqueSpecials.set(key,work);});detailSpecials=[...uniqueSpecials.values()];}
           renderDetailEpisodeList();
-          if(franchiseData?.matched&&relatedAnime.length){franchiseSection.hidden=false;franchiseList.innerHTML=relatedAnime.map(renderWork).join('');}
-        }catch(franchiseError){console.warn('Could not load anime franchise relationships:',franchiseError);}
+          if(franchiseData?.matched&&relatedAnime.length){franchiseList.innerHTML=relatedAnime.map(renderWork).join('');}
+          else franchiseList.innerHTML='<p class="detail-empty">No verified related anime is listed for this title yet.</p>';
+        }catch(franchiseError){
+          console.warn('Could not load anime franchise relationships:',franchiseError);
+          franchiseList.innerHTML='<p class="detail-empty">Franchise information could not be loaded right now. Please try again later.</p>';
+          renderFranchiseOrders(null);
+        }
       }
       if(data?.overview&&!catalogue.overview)$('animeDetailSynopsis').textContent=data.overview;
       const detailGenres=animeGenreNames(item,data);
       if(detailGenres.length){const fact=$('animeDetailsContent').querySelector('.detail-facts');if(fact&&!fact.textContent.includes(detailGenres.join(' · '))){const span=document.createElement('span');span.textContent=detailGenres.join(' · ');fact.append(span);}}
       if(data?.first_air_date&&!release){const fact=$('animeDetailsContent').querySelector('.detail-facts');if(fact){const span=document.createElement('span');span.textContent=data.first_air_date.slice(0,4);fact.prepend(span);}}
       if(Number(data?.vote_average)>0&&!rating){const fact=$('animeDetailsContent').querySelector('.detail-facts');if(fact){const span=document.createElement('span');span.textContent='★ '+Number(data.vote_average).toFixed(1)+'/10';fact.append(span);}}
-      const trailer=(data?.videos||[]).find(video=>video.site==='YouTube'&&video.type==='Trailer'&&video.official)||(data?.videos||[]).find(video=>video.site==='YouTube'&&video.type==='Trailer')||(data?.videos||[]).find(video=>video.site==='YouTube'&&video.type==='Teaser');
-      const trailerArea=$('animeTrailerContent');
-      if(trailerArea){
-        if(trailer&&/^[A-Za-z0-9_-]{6,20}$/.test(trailer.key)){
-          trailerArea.innerHTML='<div class="anime-trailer-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+trailer.key+'" title="'+esc(trailer.name||'Anime trailer')+'" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div><div class="anime-trailer-caption"><span>'+esc(trailer.name||'Official trailer')+'</span><a href="https://www.youtube.com/watch?v='+trailer.key+'" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a></div>';
-        }else{
-          const searchUrl='https://www.youtube.com/results?search_query='+encodeURIComponent((item.title||catalogue.title||'anime')+' official trailer');
-          trailerArea.innerHTML='<p class="detail-empty">No verified trailer is listed for this anime yet.</p><a class="anime-trailer-search" href="'+searchUrl+'" target="_blank" rel="noopener noreferrer">Search YouTube for a trailer ↗</a>';
-        }
-      }
+
     }catch(error){
       console.warn('Could not load anime catalogue details and trailer:',error);
       const trailerArea=$('animeTrailerContent');
-      if(trailerArea){const searchUrl='https://www.youtube.com/results?search_query='+encodeURIComponent((item.title||catalogue.title||'anime')+' official trailer');trailerArea.innerHTML='<p class="detail-empty">Trailer information could not be loaded right now.</p><a class="anime-trailer-search" href="'+searchUrl+'" target="_blank" rel="noopener noreferrer">Search YouTube for a trailer ↗</a>';}
+      if(trailerArea&&trailerArea.textContent.includes('Checking for an official trailer')){const searchUrl='https://www.youtube.com/results?search_query='+encodeURIComponent((item.title||catalogue.title||'anime')+' official trailer');trailerArea.innerHTML='<p class="detail-empty">Trailer information could not be loaded right now.</p><a class="anime-trailer-search" href="'+searchUrl+'" target="_blank" rel="noopener noreferrer">Search YouTube for a trailer ↗</a>';}
       if(!$('detailEpisodeStatus').textContent||$('detailEpisodeStatus').textContent==='Loading episode guide…')$('detailEpisodeStatus').textContent='Episode information could not be loaded right now.';
     }
   }else if(catalogue.mediaType==='movie'){
@@ -668,7 +680,7 @@ async function openAnimeDetails(item,options={}){
 document.addEventListener('click',e=>{
   const target=e.target instanceof Element?e.target:e.target?.parentElement;
   const jump=target?.closest('[data-detail-jump]');
-  if(jump){const section=$(jump.dataset.detailJump);if(section&&!section.hidden)section.scrollIntoView({behavior:'smooth',block:'start'});return;}
+  if(jump){const section=$(jump.dataset.detailJump);if(section){if(['franchiseOrderSection','franchiseSection'].includes(section.id))section.hidden=false;if(!section.hidden)section.scrollIntoView({behavior:'smooth',block:'start'});}return;}
   if(target?.closest('#detailSynopsisToggle')){
     const synopsis=$('animeDetailSynopsis'),button=$('detailSynopsisToggle');if(!synopsis||!button)return;
     const expanded=synopsis.classList.toggle('is-expanded');button.textContent=expanded?'Show less':'Read more';return;

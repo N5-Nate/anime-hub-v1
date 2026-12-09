@@ -549,7 +549,7 @@ async function openAnimeDetails(item,options={}){
   else if(options.owner!=='This member')$('detailAddButton').addEventListener('click',()=>{const added=addCatalogueEntry(item);if(added){$('animeDetailsDialog').close();openAnimeDetails(added,{readOnly:false});}});
   if(catalogue.provider==='tmdb'&&catalogue.providerId&&cloudClient){
     try{
-      const {data,error}=await cloudClient.functions.invoke('tmdb-search',{body:{action:'details',media_type:catalogue.mediaType==='movie'?'movie':'tv',id:Number(catalogue.providerId)}});
+      let {data,error}=await cloudClient.functions.invoke('tmdb-search',{body:{action:'details',media_type:catalogue.mediaType==='movie'?'movie':'tv',id:Number(catalogue.providerId)}});
       if(error)throw error;
       if(Array.isArray(data?.seasons)){data=normalizeAnimeSeasonGuide(item,data);detailSpecials=data.specials||[];}
       // Keep catalogue facts with the saved anime instead of showing them only

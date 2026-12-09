@@ -846,7 +846,7 @@ if(requestedPublicProfile) {
         $('publicAnimeGrid').innerHTML=sections.map(key=>{
           const section=sectionDefs.find(item=>item.key===key);
           if(!section||!section.items.length)return '';
-          return '<section class="public-collection-group"><h3>'+section.label+'</h3><div class="anime-grid">'+section.items.map(renderPublicAnimeCard).join('')+'</div></section>';
+          return '<section class="public-collection-group"><h3><span>'+section.label+'</span><small>'+section.items.length+' '+(section.items.length===1?'TITLE':'TITLES')+'</small></h3><div class="anime-grid">'+section.items.map(renderPublicAnimeCard).join('')+'</div></section>';
         }).join('')||'<div class="public-profile-empty">No anime in the selected sections yet.</div>';
       }
     } catch(error) {

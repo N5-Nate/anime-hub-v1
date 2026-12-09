@@ -667,6 +667,10 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
   const title=$('animeTitle').value.trim();
   if(!id||!confirm('Delete this anime from your collection?'))return;
 
+  // Close immediately after confirmation so no failed lookup/storage operation
+  // can leave the editor covering its own error message.
+  $('animeDialog').close();
+
   // Resolve the exact object opened in the editor first. The hidden form ID is
   // only a fallback because detail views can pass an enriched object snapshot.
   const identityKeys=new Set(animeIdentityKeys(editorAnimeRef||{title}));
@@ -675,10 +679,6 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
   if(!selected&&identityKeys.size){
     selected=anime.find(item=>animeIdentityKeys(item).some(key=>identityKeys.has(key)))||null;
   }
-
-  // Close immediately after confirmation so no failed lookup/storage operation
-  // can leave the editor covering its own error message.
-  $('animeDialog').close();
   if(!selected){
     toast('Could not match this anime to your collection. Refresh the library and try again.');
     editorAnimeRef=null;

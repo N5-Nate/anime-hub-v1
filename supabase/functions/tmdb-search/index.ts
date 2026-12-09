@@ -358,6 +358,46 @@ Deno.serve(async (req: Request) => {
           console.warn("AniList second-level relationship lookup failed:", expansionError);
         }
       }
+      // Follow one further relationship hop so later franchise entries are not
+      // missed when the selected title is an early season (e.g. Hashira Training
+      // -> Infinity Castle). Keep this bounded and avoid expanding movie nodes.
+      const secondLevelIds = relations
+        .filter((work: any) => Number(work.depth) === 2 && !["MOVIE", "SPECIAL", "OVA", "ONA"].includes(String(work.format).toUpperCase()))
+        .slice(0, 12)
+        .map((work: any) => Number(work.id))
+        .filter((id: number) => Number.isInteger(id) && id > 0);
+      if (secondLevelIds.length) {
+        try {
+          const query = `query ($ids: [Int]) { Page(page: 1, perPage: 12) { media(id_in: $ids, type: ANIME) { id relations { edges { relationType node { id type title { romaji english native userPreferred } format episodes description(asHtml: false) startDate { year month day } coverImage { large } siteUrl } } } } } }`;
+          const response = await fetch("https://graphql.anilist.co", { method: "POST", headers, body: JSON.stringify({ query, variables: { ids: secondLevelIds } }) });
+          if (response.ok) {
+            const payload = await response.json();
+            const parents = Array.isArray(payload?.data?.Page?.media) ? payload.data.Page.media : [];
+            const known = new Set(relations.map((work: any) => String(work.id)));
+            for (const parent of parents) {
+              const parentTitle = parent.title?.english || parent.title?.romaji || parent.title?.native || "Related anime";
+              for (const edge of (Array.isArray(parent.relations?.edges) ? parent.relations.edges : [])) {
+                const node = edge?.node;
+                if (!node?.id || node.type !== "ANIME" || known.has(String(node.id)) || String(node.id) === String(source.id)) continue;
+                known.add(String(node.id));
+                relations.push({
+                  id: node.id, key: "anilist:" + node.id,
+                  title: node.title?.english || node.title?.romaji || node.title?.native || "Related anime",
+                  romaji: node.title?.romaji || "", format: node.format || "UNKNOWN",
+                  episodes: node.episodes ?? null, description: node.description || "",
+                  year: node.startDate?.year ?? null, start_date: dateText(node.startDate),
+                  poster: node.coverImage?.large || "", url: node.siteUrl || "",
+                  relation: edge.relationType || "OTHER",
+                  relation_label: relationLabels[edge.relationType] || "Related work",
+                  related_from: parent.id, related_from_title: parentTitle, depth: 3
+                });
+              }
+            }
+          }
+        } catch (deepExpansionError) {
+          console.warn("AniList third-level relationship lookup failed:", deepExpansionError);
+        }
+      }
       return jsonResponse({
         matched: true,
         source: {

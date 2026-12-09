@@ -178,6 +178,7 @@ let publicLandingManuallyDismissed=requestedAuthMode==='signin';
 let landingAuthRequested=requestedAuthMode==='signin';
 let publicLandingVisible=(!requestedHomeView||requestedHomeView==='home')&&!new URLSearchParams(location.search).get('profile')&&!landingAuthRequested;
 let discoverPage=1,discoverLoading=false,discoverHasMore=true,discoverItems=[],discoverRequestToken=0;
+let discoverWaitingForClient=false;
 let publicAnimeCollection=[];
 let detailEpisodeGuide=null;
 let detailSelectedSeason=1;
@@ -855,15 +856,37 @@ async function loadDiscover(reset=false){
   if(discoverLoading&&!reset)return;
   if(reset){discoverRequestToken++;discoverLoading=false;discoverPage=1;discoverItems=[];discoverHasMore=true;}
   if(!discoverHasMore)return;
+  // The Supabase SDK is loaded asynchronously. Wait for its ready event instead
+  // of reporting an empty catalogue when Discover is opened before it is ready.
+  if(!cloudClient){
+    if(window.supabase?.createClient)startCloud();
+    if(!cloudClient){
+      $('discoverResultsMeta').textContent='Connecting to the anime catalogue…';
+      $('discoverEmpty').hidden=true;
+      $('discoverLoadMoreBtn').disabled=true;
+      if(!discoverWaitingForClient){
+        discoverWaitingForClient=true;
+        window.addEventListener('animehub-supabase-ready',()=>{
+          discoverWaitingForClient=false;
+          if(currentView==='discover'){
+            if(!cloudClient&&window.supabase?.createClient)startCloud();
+            if(cloudClient)loadDiscover(true);
+          }
+        },{once:true});
+      }
+      return;
+    }
+  }
   discoverLoading=true;const token=++discoverRequestToken;$('discoverResultsMeta').textContent=reset?'Finding anime…':'Loading more anime…';$('discoverLoadMoreBtn').disabled=true;
   try{
-    if(!cloudClient)throw new Error('The catalogue is still connecting. Please try again shortly.');
     const query=$('discoverSearch').value.trim();
     const body={action:'discover',query,genre:$('discoverGenre').value,studio:$('discoverStudio').value.trim(),year:$('discoverYear').value,sort:$('discoverSort').value,page:discoverPage};
     const {data,error}=await cloudClient.functions.invoke('tmdb-search',{body});if(error)throw error;if(token!==discoverRequestToken)return;
     const results=Array.isArray(data?.results)?data.results:[];const seen=new Set(discoverItems.map(item=>String(item.id)));discoverItems.push(...results.filter(item=>!seen.has(String(item.id))));
     discoverHasMore=Boolean(data?.has_more)&&results.length>0;discoverPage++;$('discoverResultsTitle').textContent=$('discoverStudio').value.trim()?'Anime from '+$('discoverStudio').value.trim():(query?'Search results for “'+query+'”':'Popular anime');renderDiscover();
-  }catch(error){console.error('Anime Hub Discover:',error);$('discoverResultsMeta').textContent=error.message||'The catalogue is temporarily unavailable.';$('discoverEmpty').hidden=discoverItems.length>0;}
+    $('discoverResultsMeta').textContent=discoverItems.length?discoverItems.length+' anime shown'+(discoverHasMore?' · more available':''):'No anime found. Try another title or clear a filter.';
+    $('discoverEmpty').hidden=discoverItems.length>0;
+  }catch(error){console.error('Anime Hub Discover:',error);$('discoverResultsMeta').textContent=error.message||'The catalogue is temporarily unavailable.';$('discoverEmpty').hidden=true;}
   finally{if(token===discoverRequestToken){discoverLoading=false;$('discoverLoadMoreBtn').disabled=!discoverHasMore;}}
 }
 function addCatalogueEntry(item){

@@ -168,7 +168,47 @@
               <div id="profileSectionChoices" class="profile-section-choices"></div>
             </div>
             <label>Bio <span>Up to 160 characters</span><textarea id="profileBio" maxlength="160" rows="3" placeholder="A little about your anime tastes…"></textarea></label>
-            <div class="profile-theme-field"><div><strong>Hub &amp; profile theme</strong><span>Choose the colours for your whole Anime Hub and public profile. All four themes are free.</span></div><div class="profile-theme-options"><label class="theme-choice"><input type="radio" name="profileTheme" value="midnight"><span class="theme-swatch theme-midnight"></span><b>Midnight</b></label><label class="theme-choice"><input type="radio" name="profileTheme" value="sakura"><span class="theme-swatch theme-sakura"></span><b>Sakura</b></label><label class="theme-choice"><input type="radio" name="profileTheme" value="ocean"><span class="theme-swatch theme-ocean"></span><b>Ocean</b></label><label class="theme-choice"><input type="radio" name="profileTheme" value="ember"><span class="theme-swatch theme-ember"></span><b>Ember</b></label></div></div>
+            <div class="profile-theme-field">
+              <div><strong>Hub &amp; profile appearance</strong><span>Choose a ready-made theme or build your own. Your choice follows you across Anime Hub and your public profile.</span></div>
+              <div class="profile-theme-options">
+                <label class="theme-choice"><input type="radio" name="profileTheme" value="midnight"><span class="theme-swatch theme-midnight"></span><b>Midnight</b></label>
+                <label class="theme-choice"><input type="radio" name="profileTheme" value="sakura"><span class="theme-swatch theme-sakura"></span><b>Sakura</b></label>
+                <label class="theme-choice"><input type="radio" name="profileTheme" value="ocean"><span class="theme-swatch theme-ocean"></span><b>Ocean</b></label>
+                <label class="theme-choice"><input type="radio" name="profileTheme" value="ember"><span class="theme-swatch theme-ember"></span><b>Ember</b></label>
+                <label class="theme-choice"><input type="radio" name="profileTheme" value="emerald"><span class="theme-swatch theme-emerald"></span><b>Emerald</b></label>
+                <label class="theme-choice"><input type="radio" name="profileTheme" value="crimson"><span class="theme-swatch theme-crimson"></span><b>Crimson</b></label>
+                <label class="theme-choice"><input type="radio" name="profileTheme" value="amethyst"><span class="theme-swatch theme-amethyst"></span><b>Amethyst</b></label>
+                <label class="theme-choice"><input type="radio" name="profileTheme" value="arctic"><span class="theme-swatch theme-arctic"></span><b>Arctic</b></label>
+                <label class="theme-choice theme-choice-custom"><input type="radio" name="profileTheme" value="custom"><span class="theme-swatch theme-custom"></span><b>Custom</b></label>
+              </div>
+              <div class="profile-theme-custom-controls" id="profileThemeCustomControls" hidden>
+                <div class="profile-theme-palette-group"><strong>Background</strong><span>Choose the overall page shade.</span><div class="profile-theme-swatches">
+                  <label class="palette-choice"><input type="radio" name="profileBackground" value="midnight"><span style="--swatch:#100e18"></span><b>Midnight</b></label>
+                  <label class="palette-choice"><input type="radio" name="profileBackground" value="navy"><span style="--swatch:#101827"></span><b>Navy</b></label>
+                  <label class="palette-choice"><input type="radio" name="profileBackground" value="forest"><span style="--swatch:#101a18"></span><b>Forest</b></label>
+                  <label class="palette-choice"><input type="radio" name="profileBackground" value="charcoal"><span style="--swatch:#171719"></span><b>Charcoal</b></label>
+                </div></div>
+                <div class="profile-theme-palette-group"><strong>Panel colour</strong><span>Used for cards, menus and content surfaces.</span><div class="profile-theme-swatches">
+                  <label class="palette-choice"><input type="radio" name="profilePanel" value="purple"><span style="--swatch:#191624"></span><b>Purple</b></label>
+                  <label class="palette-choice"><input type="radio" name="profilePanel" value="navy"><span style="--swatch:#192333"></span><b>Navy</b></label>
+                  <label class="palette-choice"><input type="radio" name="profilePanel" value="green"><span style="--swatch:#1b2924"></span><b>Green</b></label>
+                  <label class="palette-choice"><input type="radio" name="profilePanel" value="burgundy"><span style="--swatch:#2a1b25"></span><b>Burgundy</b></label>
+                  <label class="palette-choice"><input type="radio" name="profilePanel" value="slate"><span style="--swatch:#242329"></span><b>Slate</b></label>
+                </div></div>
+                <div class="profile-theme-palette-group"><strong>Accent colour</strong><span>Highlights buttons, active navigation and key details.</span><div class="profile-theme-swatches">
+                  <label class="palette-choice"><input type="radio" name="profileAccent" value="purple"><span style="--swatch:#b18aff"></span><b>Purple</b></label>
+                  <label class="palette-choice"><input type="radio" name="profileAccent" value="sakura"><span style="--swatch:#ef91c1"></span><b>Sakura</b></label>
+                  <label class="palette-choice"><input type="radio" name="profileAccent" value="ocean"><span style="--swatch:#5bc3dc"></span><b>Ocean</b></label>
+                  <label class="palette-choice"><input type="radio" name="profileAccent" value="ember"><span style="--swatch:#ef9562"></span><b>Ember</b></label>
+                  <label class="palette-choice"><input type="radio" name="profileAccent" value="emerald"><span style="--swatch:#70d6a5"></span><b>Emerald</b></label>
+                  <label class="palette-choice"><input type="radio" name="profileAccent" value="crimson"><span style="--swatch:#f07886"></span><b>Crimson</b></label>
+                  <label class="palette-choice"><input type="radio" name="profileAccent" value="gold"><span style="--swatch:#e8c36a"></span><b>Gold</b></label>
+                  <label class="palette-choice"><input type="radio" name="profileAccent" value="ice"><span style="--swatch:#91bfff"></span><b>Ice</b></label>
+                </div></div>
+                <button type="button" class="subtle-button" id="resetProfileThemeBtn">Reset colours</button>
+              </div>
+              <div class="profile-theme-preview" id="profileThemePreview" aria-label="Theme preview" aria-live="polite"><div class="profile-theme-preview-top"><strong>Anime Hub</strong><span>LIVE PREVIEW</span></div><div class="profile-theme-preview-stats"><div><small>WATCHING</small><b>12</b></div><div><small>COMPLETED</small><b>28</b></div></div><div class="profile-theme-preview-card"><i></i><span><b>Currently watching</b><small>Your collection, your way.</small></span></div></div>
+            </div>
             <div class="profile-privacy">
               <label class="profile-toggle"><input id="profilePublic" type="checkbox"> Make my profile public</label>
               <label class="profile-toggle"><input id="collectionPublic" type="checkbox"> Show my anime collection publicly</label>

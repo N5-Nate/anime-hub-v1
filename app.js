@@ -603,18 +603,17 @@ function openLandingAuth(mode){
   publicLandingVisible=true;
   currentView='home';
   const panel=$('authPanel');
-  // Keep the existing authentication form outside the hidden app workspace.
-  // The public landing page stays visible behind it, avoiding a blank transition.
+  // Reveal credentials before rendering/hiding the workspace. If another
+  // render step fails, the sign-in form must still remain visible.
   if(panel&&panel.parentElement!==document.body)document.body.insertBefore(panel,document.querySelector('.app-shell'));
   document.body.classList.add('landing-auth-mode');
-  render();
   if(panel){
     panel.hidden=false;
     $('guestSignInBtn').hidden=true;
     setAuthMessage(mode==='signup'?'Create your free Anime Hub account to sync your collection across devices.':'Welcome back. Sign in to access your Anime Hub collection.');
-    // The panel is fixed over the landing page; do not scroll past the full-height landing section.
-    setTimeout(()=>$('authEmail')?.focus({preventScroll:true}),350);
   }
+  render();
+  if(panel)setTimeout(()=>$('authEmail')?.focus({preventScroll:true}),350);
 }
 function closeLandingAuth(){
   const panel=$('authPanel'),main=document.querySelector('.app-shell .main'),banner=$('workspaceBanner');
@@ -652,7 +651,13 @@ document.addEventListener('click',event=>{
   const target=event.target instanceof Element?event.target:event.target?.parentElement;
   if(!target)return;
   const landingAction=target.closest('#publicLanding [data-landing-action]');
-  if(landingAction){event.preventDefault();event.stopImmediatePropagation();openLandingAuth(landingAction.dataset.landingAction==='signup'?'signup':'signin');return;}
+  if(landingAction){
+    event.preventDefault();event.stopImmediatePropagation();
+    const action=landingAction.dataset.landingAction;
+    if(action==='explore'){publicLandingVisible=false;view('discover');}
+    else openLandingAuth(action==='signup'?'signup':'signin');
+    return;
+  }
   const settingsTrigger=target.closest('[data-view="settings"]');
   if(settingsTrigger){event.preventDefault();event.stopImmediatePropagation();navigateHubView('settings');return;}
   const brand=target.closest('.mobile-brand,.sidebar > .brand');
@@ -686,11 +691,7 @@ function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show')
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;if(e.target.closest('button,a,input,select,textarea'))return;const card=e.target.closest('[data-details],[data-public-details]');if(!card)return;e.preventDefault();if(card.hasAttribute('data-public-details'))openAnimeDetails(publicAnimeCollection[Number(card.dataset.publicDetails)],{readOnly:true,owner:'This member'});else openAnimeDetails(anime.find(a=>String(a.id)===card.dataset.details),{readOnly:false});});
 document.addEventListener('click',e=>{const target=e.target instanceof Element?e.target:e.target?.parentElement;if(!target)return;const v=target.closest('[data-view]');if(v)view(v.dataset.view);const edit=target.closest('[data-edit]');if(edit){openForm(anime.find(a=>String(a.id)===String(edit.dataset.edit)));return;}const publicDetails=target.closest('[data-public-details]');if(publicDetails){openAnimeDetails(publicAnimeCollection[Number(publicDetails.dataset.publicDetails)],{readOnly:true,owner:'This member'});return;}const details=target.closest('[data-details]');if(details&&!target.closest('button')){openAnimeDetails(anime.find(a=>String(a.id)===details.dataset.details),{readOnly:false});return;}const ep=target.closest('[data-ep]');if(ep){const a=anime.find(x=>x.id===ep.dataset.ep);if(Array.isArray(a.watchedEpisodes)&&a.episodeGuide?.seasons?.length){const next=a.episodeGuide.seasons.flatMap(s=>(s.episodes||[]).map(item=>({season:Number(s.number),episode:Number(item.number)}))).find(item=>!a.watchedEpisodes.includes(item.season+':'+item.episode));if(next){a.watchedEpisodes.push(next.season+':'+next.episode);a.seasons=a.episodeGuide.seasons.map(s=>({number:Number(s.number),episode:(s.episodes||[]).filter(item=>a.watchedEpisodes.includes(s.number+':'+item.number)).length,total:(s.episodes||[]).length}));const current=a.seasons.find(s=>s.number===next.season);a.currentSeason=current.number;a.episode=current.episode;a.total=current.total;const all=a.episodeGuide.seasons.flatMap(s=>s.episodes||[]).length;if(a.watchedEpisodes.length>=all){a.status='completed';toast('Completed — well done!');}else toast('Episode marked watched');}else toast('All available episodes are already watched');}else{const s=activeSeason(a);s.episode++;if(s.total&&s.episode>=s.total){s.episode=s.total;const next=a.seasons.find(x=>x.number===s.number+1);if(next){a.currentSeason=next.number;toast('Season complete — moved to next season');}else{a.status='completed';toast('Completed — well done!');}}a.episode=activeSeason(a).episode;a.total=activeSeason(a).total;}persist();}});
 ['addTopBtn','emptyAddBtn'].forEach(id=>$(id).addEventListener('click',()=>openForm()));$('emptyDiscoverBtn').addEventListener('click',()=>view('discover'));
-document.querySelectorAll('[data-landing-action]').forEach(button=>button.addEventListener('click',()=>{
-  const action=button.dataset.landingAction;
-  if(action==='explore'){publicLandingVisible=false;view('discover');}
-  else openLandingAuth(action);
-}));
+// Landing actions are handled once by the delegated click handler above.
 document.querySelectorAll('[data-close-anime]').forEach(button=>button.addEventListener('click',()=>{$('animeDialog').close();}));
 function saveAnime(e){
   if(e)e.preventDefault();

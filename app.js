@@ -228,26 +228,27 @@ function detailProgress(item){
   return {season,episode,total};
 }
 function detailWatchedSet(item,guide){
-  const isJujutsu=titleKey(item?.title||item?.catalogue?.title||'')==='jujutsu kaisen'&&guide?.seasons?.length===3;
-  const remapLegacyJujutsuKey=key=>{
-    if(!isJujutsu)return key;
+  const oldGuide=item?.episodeGuide;
+  const oldById=new Map();
+  const newById=new Map();
+  (oldGuide?.seasons||[]).forEach(season=>(season.episodes||[]).forEach(ep=>{
+    if(ep.id!==undefined&&ep.id!==null)oldById.set(String(ep.id),Number(season.number)+':'+Number(ep.number));
+  }));
+  (guide?.seasons||[]).forEach(season=>(season.episodes||[]).forEach(ep=>{
+    if(ep.id!==undefined&&ep.id!==null)newById.set(String(ep.id),Number(season.number)+':'+Number(ep.number));
+  }));
+  const migrateKey=key=>{
     const [seasonText,episodeText]=String(key).split(':');
-    const season=Number(seasonText),episode=Number(episodeText);
-    if(season!==1||!Number.isInteger(episode)||episode<1||episode>59)return key;
-    if(episode<=24)return '1:'+episode;
-    if(episode<=47)return '2:'+(episode-24);
-    return '3:'+(episode-47);
+    const oldSeason=Number(seasonText),oldEpisode=Number(episodeText);
+    const oldEntry=(oldGuide?.seasons||[]).find(season=>Number(season.number)===oldSeason)?.episodes?.find(ep=>Number(ep.number)===oldEpisode);
+    if(oldEntry?.id!==undefined&&newById.has(String(oldEntry.id)))return newById.get(String(oldEntry.id));
+    return key;
   };
-  if(Array.isArray(item.watchedEpisodes)&&item.watchedEpisodes.length)return new Set(item.watchedEpisodes.map(remapLegacyJujutsuKey));
+  if(Array.isArray(item.watchedEpisodes)&&item.watchedEpisodes.length)return new Set(item.watchedEpisodes.map(migrateKey));
   const set=new Set();
-  const legacyJujutsuCount=isJujutsu?Number((item.seasons||[]).find(s=>Number(s.number)===1)?.episode)||0:0;
-  if(legacyJujutsuCount>24){
-    for(let episode=1;episode<=Math.min(59,legacyJujutsuCount);episode++)set.add(remapLegacyJujutsuKey('1:'+episode));
-  }
   for(const season of guide?.seasons||[]){
     const saved=(item.seasons||[]).find(s=>Number(s.number)===Number(season.number));
     const count=Number(saved?.episode)||0;
-    if(isJujutsu&&Number(season.number)===1&&legacyJujutsuCount>24)continue;
     (season.episodes||[]).forEach(ep=>{if(Number(ep.number)<=count)set.add(Number(season.number)+':'+Number(ep.number));});
   }
   return set;
@@ -571,12 +572,15 @@ async function openAnimeDetails(item,options={}){
           const oldGuide=JSON.stringify(liveTarget.episodeGuide||null);
           const oldSeasons=JSON.stringify(liveTarget.seasons||[]);
           const oldCatalogue=JSON.stringify(liveTarget.catalogue||null);
+          const migratedWatched=Array.from(priorWatched);
+          const watchedChanged=JSON.stringify(liveTarget.watchedEpisodes||[])!==JSON.stringify(migratedWatched);
+          liveTarget.watchedEpisodes=migratedWatched;
           liveTarget.episodeGuide=data;
           liveTarget.catalogue={...catalogue};
           liveTarget.seasons=refreshedSeasons;
           if(current){liveTarget.currentSeason=current.number;liveTarget.episode=current.episode;liveTarget.total=current.total;}
           window.__animeHubDetailItem=liveTarget;
-          if(oldGuide!==JSON.stringify(data)||oldSeasons!==JSON.stringify(refreshedSeasons)||oldCatalogue!==JSON.stringify(liveTarget.catalogue))persist();
+          if(watchedChanged||oldGuide!==JSON.stringify(data)||oldSeasons!==JSON.stringify(refreshedSeasons)||oldCatalogue!==JSON.stringify(liveTarget.catalogue))persist();
           const nextEpisode=data.seasons.filter(season=>Number(season.number)>0).flatMap(season=>(season.episodes||[]).map(ep=>({season:Number(season.number),episode:Number(ep.number)}))).find(ep=>!priorWatched.has(ep.season+':'+ep.episode));
           if(nextEpisode)detailSelectedSeason=nextEpisode.season;
           else if(!data.seasons.some(season=>Number(season.number)===Number(detailSelectedSeason)))detailSelectedSeason=Number(data.seasons[0]?.number)||1;

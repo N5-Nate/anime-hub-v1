@@ -685,8 +685,27 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
     return;
   }
 
-  const isCloudCollection=workspace==='live'&&!!activeCloudUser;
-  const deletingUser=isCloudCollection?activeCloudUser:null;
+  // Resolve the live Supabase session at the moment of deletion. Do not
+  // silently treat a signed-in collection as local if auth state is still
+  // settling or the in-memory account reference is stale.
+  let deletingUser=null;
+  if(workspace==='live'&&cloudClient){
+    const {data:sessionData,error:sessionError}=await cloudClient.auth.getSession();
+    if(sessionError)throw sessionError;
+    const sessionUser=sessionData?.session?.user||null;
+    if(activeCloudUser?.id&&sessionUser?.id!==activeCloudUser.id){
+      toast('Your cloud session changed. Refresh the collection before deleting.');
+      editorAnimeRef=null;
+      return;
+    }
+    deletingUser=sessionUser;
+  }
+  if(workspace==='live'&&activeCloudUser&&!deletingUser){
+    toast('Your cloud session is not ready. Refresh before deleting so your cloud collection is protected.');
+    editorAnimeRef=null;
+    return;
+  }
+  const isCloudCollection=workspace==='live'&&!!deletingUser;
   const previousAnime=anime.slice();
   anime=anime.filter(item=>item!==selected&&String(item.id)!==String(selected.id));
   try{
@@ -705,11 +724,13 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
 
   cloudDeletionInProgress=true;clearTimeout(cloudSyncTimer);
   setSyncStatus('Deleting anime from your cloud collection…','busy');
+  console.info('Anime Hub: cloud delete started for active session',deletingUser.id,String(selected.id));
   try{
     while(workspace==='live'&&cloudSyncRunning)await new Promise(resolve=>setTimeout(resolve,100));
     if(!cloudClient)throw new Error('Cloud connection is unavailable. Please refresh and try again.');
-    const {error}=await cloudClient.from('anime_entries').delete().eq('user_id',deletingUser.id).eq('id',String(selected.id));
+    const {data:deletedRows,error}=await cloudClient.from('anime_entries').delete().eq('user_id',deletingUser.id).eq('id',String(selected.id)).select('id');
     if(error)throw error;
+    if(!deletedRows?.length)throw new Error('Supabase did not delete the selected row. Check the account permissions and try again.');
     const {data:remaining,error:checkError}=await cloudClient.from('anime_entries').select('id').eq('user_id',deletingUser.id).eq('id',String(selected.id));
     if(checkError)throw checkError;
     if(remaining?.length)throw new Error('The anime is still present in cloud storage.');

@@ -600,10 +600,12 @@ function syncPublicLanding(){
 function openLandingAuth(mode){
   landingAuthRequested=true;
   publicLandingManuallyDismissed=true;
-  publicLandingVisible=false;
+  publicLandingVisible=true;
   currentView='home';
+  const landing=$('publicLanding'),panel=$('authPanel');
+  if(landing&&panel&&!landing.contains(panel))landing.insertBefore(panel,landing.querySelector('.public-landing-main'));
+  landing?.classList.add('auth-mode');
   render();
-  const panel=$('authPanel');
   if(panel){
     panel.hidden=false;
     $('guestSignInBtn').hidden=true;
@@ -611,6 +613,17 @@ function openLandingAuth(mode){
     panel.scrollIntoView({behavior:'smooth',block:'center'});
     setTimeout(()=>$('authEmail')?.focus({preventScroll:true}),350);
   }
+}
+function closeLandingAuth(){
+  const landing=$('publicLanding'),panel=$('authPanel'),main=document.querySelector('.app-shell .main'),banner=$('workspaceBanner');
+  if(main&&panel&&landing?.contains(panel))main.insertBefore(panel,banner||main.firstChild);
+  landing?.classList.remove('auth-mode');
+  if(panel)panel.hidden=true;
+  if($('guestSignInBtn'))$('guestSignInBtn').hidden=false;
+  landingAuthRequested=false;
+  publicLandingManuallyDismissed=false;
+  publicLandingVisible=true;
+  syncPublicLanding();
 }
 function render(){syncPublicLanding();document.body.dataset.hubView=currentView;const discoverMode=currentView==='discover',settingsMode=currentView==='settings';$('discoverSection').hidden=!discoverMode;$('settingsPage').hidden=!settingsMode;$('welcome').hidden=discoverMode||settingsMode;document.querySelectorAll('.stats-grid,.main>.content-section').forEach(el=>el.hidden=discoverMode||settingsMode);const watching=anime.filter(a=>a.status==='watching'),watchlist=anime.filter(a=>a.status==='watchlist'),completed=anime.filter(a=>a.status==='completed'),favs=anime.filter(a=>a.favourite);$('statTotal').textContent=anime.length;$('statWatching').textContent=watching.length;$('statCompleted').textContent=completed.length;$('statFavourites').textContent=favs.length;grid('continueGrid',watching.slice(0,4));grid('watchlistGrid',watchlist.slice(0,4));let list=anime;if(currentView==='watching')list=watching;if(currentView==='watchlist')list=watchlist;if(currentView==='completed')list=completed;if(currentView==='favourites')list=favs;if(currentView==='interested')list=anime.filter(a=>a.status==='interested');if(currentView==='all'||currentView==='home'){const q=$('searchInput').value.toLowerCase(),f=$('statusFilter').value;list=anime.filter(a=>a.title.toLowerCase().includes(q)&&(f==='all'||a.status===f));}$('allGrid').innerHTML=list.length?list.map(card).join(''):'';$('emptyState').hidden=!!list.length;if(!list.length){const isTrulyEmpty=anime.length===0;const heading=$('emptyState').querySelector('h3');const copy=$('emptyState').querySelector('p');const add=$('emptyAddBtn');if(heading)heading.textContent=isTrulyEmpty?'Your anime universe starts here.':'No anime found in this view.';if(copy)copy.textContent=isTrulyEmpty?(activeCloudUser?'Add an anime you already love, or discover something new and start tracking your episodes.':'No account needed to get started. Add an anime, track your episodes and build your collection on this device. You can create an account later to sync it across devices.'):'Try another search or status filter, or add a new title to your collection.';if(add)add.textContent=isTrulyEmpty?'＋ Add your first anime':'＋ Add anime';}$('libraryTitle').textContent=({all:'All anime',watching:'Currently watching',watchlist:'Your watchlist',completed:'Completed anime',favourites:'Your favourites',interested:'Interested anime'})[currentView]||'Your library';$('librarySection').style.display=currentView==='home'?'none':'block';$('continueSection').style.display=currentView==='home'?'block':'none';document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===currentView));document.querySelectorAll('.mobile-nav a[href*="view="]').forEach(link=>{const match=link.getAttribute('href').match(/[?&]view=([^&]+)/);link.classList.toggle('active',!!match&&decodeURIComponent(match[1])===currentView);});$('pageCrumb').textContent=currentView==='discover'?'DISCOVER':currentView.toUpperCase();const settingsEmail=$('settingsAccountEmail'),settingsUsername=$('settingsAccountUsername');if(settingsEmail)settingsEmail.textContent=$('signedInEmail')?.textContent||'Not signed in';if(settingsUsername)settingsUsername.textContent=currentProfile?.username?'@'+currentProfile.username:'—';}
 function view(v){publicLandingManuallyDismissed=true;publicLandingVisible=false;currentView=v;if($('signedInProfileBanner'))$('signedInProfileBanner').hidden=!currentProfile?.banner_url||v!=='home';if(v==='all'){$('searchInput').value='';$('statusFilter').value='all';}render();if(v==='discover'){if(!discoverItems.length&&!discoverLoading)loadDiscover(true);$('discoverSection').scrollIntoView({behavior:'smooth',block:'start'});}else if(v==='settings')$('settingsPage').scrollIntoView({behavior:'smooth',block:'start'});else if(v!=='home')$('librarySection').scrollIntoView({behavior:'smooth',block:'start'});else window.scrollTo({top:0,behavior:'smooth'});}
@@ -2139,8 +2152,13 @@ async function handleAuthSession(session) {
   // Read the live route, not the initial page-load route. Auth can finish
   // after a guest has already navigated from the landing page to Discover.
   const activeRouteView = new URLSearchParams(location.search).get('view');
-  if(signedIn){publicLandingVisible=false;publicLandingManuallyDismissed=false;landingAuthRequested=false;}
-  else if((!activeRouteView||activeRouteView==='home')&&!publicLandingManuallyDismissed){currentView='home';publicLandingVisible=true;}
+  if(signedIn){
+    const landing=$('publicLanding'),panel=$('authPanel'),main=document.querySelector('.app-shell .main'),banner=$('workspaceBanner');
+    if(main&&panel&&landing?.contains(panel))main.insertBefore(panel,banner||main.firstChild);
+    landing?.classList.remove('auth-mode');
+    publicLandingVisible=false;publicLandingManuallyDismissed=false;landingAuthRequested=false;
+  }
+  else if(landingAuthRequested||((!activeRouteView||activeRouteView==='home')&&!publicLandingManuallyDismissed)){currentView='home';publicLandingVisible=true;}
   else publicLandingVisible=false;
   updateSessionWayfinding(signedIn);
   syncPublicLanding();
@@ -2159,7 +2177,7 @@ async function handleAuthSession(session) {
     return;
   }
   if (!signedIn) {
-    if (!activeRouteView || activeRouteView==='home') { currentView='home'; publicLandingVisible=!publicLandingManuallyDismissed; }
+    if (!activeRouteView || activeRouteView==='home') { currentView='home'; publicLandingVisible=landingAuthRequested||!publicLandingManuallyDismissed; }
     else publicLandingVisible=false;
     syncPublicLanding();
     clearTimeout(cloudSyncTimer);
@@ -2263,6 +2281,7 @@ async function authenticate(mode) {
 $('workspaceBtn').addEventListener('click', switchWorkspace);
 
 $('guestSignInBtn').addEventListener('click', () => { $('authPanel').hidden=false; $('guestSignInBtn').hidden=true; $('authPanel').scrollIntoView({behavior:'smooth',block:'center'}); $('authEmail').focus({preventScroll:true}); });
+$('landingAuthBackBtn')?.addEventListener('click', closeLandingAuth);
 $('signInBtn').addEventListener('click', () => authenticate('signin'));
 $('signUpBtn').addEventListener('click', () => authenticate('signup'));
 $('authForm').addEventListener('submit', e => { e.preventDefault(); authenticate('signin'); });

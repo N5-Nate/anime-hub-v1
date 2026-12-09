@@ -689,18 +689,16 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
     setDeleteStatus('Checking collection mode…','busy');
     if(workspace==='live'&&cloudClient){
       setDeleteStatus('Checking signed-in cloud account…','busy');
-      deletingUser=activeCloudUser||cloudUser;
+      // Use top-level activeCloudUser; cloudUser is scoped inside startCloud().
+      deletingUser=activeCloudUser;
       if(!deletingUser?.id){
         throw new Error('Your cloud account is not ready. Nothing was deleted. Refresh and try again.');
-      }
-      if(activeCloudUser?.id&&cloudUser?.id&&activeCloudUser.id!==cloudUser.id){
-        throw new Error('Your cloud account changed. Nothing was deleted. Refresh the collection before trying again.');
       }
     }
     setDeleteStatus('Checking account sign-in state…','busy');
     const authSignedInElement=$('authSignedIn');
     const signedInUi=!!authSignedInElement&&!authSignedInElement.hidden;
-    if(workspace==='live'&&(activeCloudUser||cloudUser||signedInUi)&&!deletingUser){
+    if(workspace==='live'&&signedInUi&&!deletingUser){
       throw new Error('Your account is signed in, but its cloud session is not ready. Nothing was deleted. Refresh and try again.');
     }
     setDeleteStatus('Account checks complete. Preparing deletion…','busy');

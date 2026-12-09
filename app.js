@@ -635,7 +635,14 @@ document.addEventListener('click',event=>{
   const target=event.target instanceof Element?event.target:event.target?.parentElement;
   if(!target)return;
   const brand=target.closest('.mobile-brand,.sidebar > .brand');
-  if(brand){event.preventDefault();event.stopImmediatePropagation();navigateHubView('home');return;}
+  if(brand){
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    // Use a clean home navigation instead of relying on an in-page route
+    // transition, which can fail to repaint correctly on mobile Safari.
+    location.assign(new URL('./?view=home',location.href).href);
+    return;
+  }
   const welcomeDiscover=target.closest('#exploreBtn');
   if(welcomeDiscover){event.preventDefault();event.stopImmediatePropagation();const destination=new URL('./?view=discover',location.href);location.assign(destination.href);return;}
   const discoverLink=target.closest('#publicLanding a[href*="view=discover"]');

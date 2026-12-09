@@ -10,6 +10,11 @@ let cloudSyncTimer=null;
 let cloudSyncRunning=false;
 let cloudSyncPending=false;
 let cloudDeletionInProgress=false;
+
+function setSyncStatus(message, state='') {
+  const el = $('syncStatus');
+  if (el) { el.textContent = message; el.dataset.state = state; }
+}
 let detailFilms=[];
 let detailSpecials=[];
 const HUB_THEMES = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','custom'];
@@ -1542,10 +1547,6 @@ $('findArtworkBtn').addEventListener('click', async () => {
 });
 let cloudUser = null;
 
-function setSyncStatus(message, state='') {
-  const el = $('syncStatus');
-  if (el) { el.textContent = message; el.dataset.state = state; }
-}
 function setAuthMessage(message) {
   const el = $('authMessage');
   if (el) el.textContent = message;

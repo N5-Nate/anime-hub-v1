@@ -51,7 +51,12 @@ function findAnimeDuplicate(candidate,excludingId=''){
     if(providerMatch)return providerMatch;
   }
   const keys=new Set(animeIdentityKeys(candidate));
-  return anime.find(existing=>existing.id!==excludingId&&animeIdentityKeys(existing).some(key=>keys.has(key)));
+  return anime.find(existing=>{
+    if(existing.id===excludingId)return false;
+    const existingProviderId=String(existing?.catalogue?.providerId||'');
+    if(candidateProviderId&&existingProviderId)return false;
+    return animeIdentityKeys(existing).some(key=>keys.has(key));
+  });
 }
 function mergeAnimeEntries(existing,incoming){
   const merged={...existing,...incoming,id:existing.id,title:existing.title||incoming.title};

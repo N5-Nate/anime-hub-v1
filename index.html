@@ -376,6 +376,18 @@
   </dialog>
   <div class="toast" id="toast" role="status"></div>
   <script>
+  // Capture startup exceptions so a failed app boot can report the actual cause.
+  window.__animeHubStartupErrors = [];
+  window.addEventListener('error', function(event) {
+    var detail = event.message || 'Script error';
+    if (event.filename) detail += ' (' + event.filename.split('/').pop() + (event.lineno ? ':' + event.lineno : '') + ')';
+    window.__animeHubStartupErrors.push(detail.slice(0, 180));
+  });
+  window.addEventListener('unhandledrejection', function(event) {
+    var reason = event.reason;
+    var detail = reason && reason.message ? reason.message : String(reason || 'Unhandled promise rejection');
+    window.__animeHubStartupErrors.push(('Promise: ' + detail).slice(0, 180));
+  });
   // Install sign-in feedback before loading any external scripts.
   document.addEventListener('click', function (event) {
     var target = event.target instanceof Element ? event.target : event.target && event.target.parentElement;
@@ -408,6 +420,7 @@
             : window.__animeHubAppFailed
               ? 'Anime Hub could not start correctly. Please refresh the page.'
               : 'Anime Hub loaded, but cloud sign-in did not initialise. Please refresh and try again.';
+          if (window.__animeHubStartupErrors && window.__animeHubStartupErrors.length) message.textContent += ' Startup detail: ' + window.__animeHubStartupErrors[0];
         }
       }
     }, 100);
@@ -436,7 +449,7 @@
     })
     .finally(function() {
       var app = document.createElement('script');
-      app.src = './app.js?v=20261209-auth-flow14';
+      app.src = './app.js?v=20261209-auth-flow15';
       app.onload = function() { window.__animeHubAppLoaded = true; };
       app.onerror = function() {
         window.__animeHubAppFailed = true;

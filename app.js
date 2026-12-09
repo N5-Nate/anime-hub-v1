@@ -317,7 +317,7 @@ function buildFranchiseOrders(data){
   edges.forEach(([from,to])=>{if(byId.has(from)&&byId.has(to)){outgoing.get(from).push(to);incoming.set(to,incoming.get(to)+1);}});
   const chronological=[],remaining=new Set(nodes.map(work=>String(work.id)));
   while(remaining.size){const available=[...remaining].filter(id=>incoming.get(id)===0).map(id=>byId.get(id)).sort((a,b)=>franchiseOrderDate(a)-franchiseOrderDate(b));const chosen=available[0]||byId.get([...remaining][0]);const id=String(chosen.id);chronological.push(chosen);remaining.delete(id);(outgoing.get(id)||[]).forEach(to=>incoming.set(to,Math.max(0,incoming.get(to)-1)));}
-  const rank=work=>({SEQUEL:1,SIDE_STORY:2,SPIN_OFF:3,MOVIE:4,PREQUEL:5,SUMMARY:6,COMPILATION:7,ALTERNATIVE:8}[work.relation]??4);
+  const rank=work=>({SEQUEL:1,SIDE_STORY:2,SPIN_OFF:3,MOVIE:4,PREQUEL:5,SUMMARY:6,FULL_STORY:7,COMPILATION:8,ALTERNATIVE:9}[work.relation]??4);
   const recommended=[...nodes].sort((a,b)=>{if(a.is_root)return -1;if(b.is_root)return 1;return Number(a.depth||9)-Number(b.depth||9)||rank(a)-rank(b)||franchiseOrderDate(a)-franchiseOrderDate(b);});
   return {recommended,chronological,release};
 }
@@ -648,7 +648,7 @@ async function openAnimeDetails(item,options={}){
           const titleCandidates=[catalogue.title,item.title,catalogue.originalTitle,...(Array.isArray(item.aliases)?item.aliases:[]),...(Array.isArray(catalogue.aliases)?catalogue.aliases:[])].filter((value,index,array)=>typeof value==='string'&&value.trim()&&array.indexOf(value)===index).slice(0,5);
           const {data:franchiseData,error:franchiseError}=await cloudClient.functions.invoke('tmdb-search',{body:{action:'franchise',anilist_id:Number(item.anilistId)||undefined,titles:titleCandidates}});
           if(franchiseError)throw franchiseError;
-          const franchiseRelationTypes=new Set(['PREQUEL','SEQUEL','SIDE_STORY','SPIN_OFF','SUMMARY','COMPILATION','PARENT','OTHER','ALTERNATIVE','ADAPTATION']);
+          const franchiseRelationTypes=new Set(['PREQUEL','SEQUEL','SIDE_STORY','SPIN_OFF','SUMMARY','FULL_STORY','COMPILATION','PARENT','OTHER','ALTERNATIVE','ADAPTATION']);
           const relations=(Array.isArray(franchiseData?.relations)?franchiseData.relations:[]).filter(work=>franchiseRelationTypes.has(String(work?.relation||'').toUpperCase()));
           renderFranchiseOrders({...franchiseData,relations});
           const films=relations.filter(work=>String(work.format||'').toUpperCase()==='MOVIE');

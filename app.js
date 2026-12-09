@@ -685,20 +685,28 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
 
   setDeleteStatus('Preparing deletion…','busy');
   let deletingUser=null;
-  if(workspace==='live'&&cloudClient){
-    deletingUser=activeCloudUser||cloudUser;
-    if(!deletingUser?.id){
-      setDeleteStatus('Your cloud account is not ready. Nothing was deleted. Refresh and try again.','error');
-      return;
+  try{
+    setDeleteStatus('Checking collection mode…','busy');
+    if(workspace==='live'&&cloudClient){
+      setDeleteStatus('Checking signed-in cloud account…','busy');
+      deletingUser=activeCloudUser||cloudUser;
+      if(!deletingUser?.id){
+        throw new Error('Your cloud account is not ready. Nothing was deleted. Refresh and try again.');
+      }
+      if(activeCloudUser?.id&&cloudUser?.id&&activeCloudUser.id!==cloudUser.id){
+        throw new Error('Your cloud account changed. Nothing was deleted. Refresh the collection before trying again.');
+      }
     }
-    if(activeCloudUser?.id&&cloudUser?.id&&activeCloudUser.id!==cloudUser.id){
-      setDeleteStatus('Your cloud account changed. Nothing was deleted. Refresh the collection before trying again.','error');
-      return;
+    setDeleteStatus('Checking account sign-in state…','busy');
+    const authSignedInElement=$('authSignedIn');
+    const signedInUi=!!authSignedInElement&&!authSignedInElement.hidden;
+    if(workspace==='live'&&(activeCloudUser||cloudUser||signedInUi)&&!deletingUser){
+      throw new Error('Your account is signed in, but its cloud session is not ready. Nothing was deleted. Refresh and try again.');
     }
-  }
-  const signedInUi=!!$('authSignedIn')&&!$('authSignedIn').hidden;
-  if(workspace==='live'&&(activeCloudUser||cloudUser||signedInUi)&&!deletingUser){
-    setDeleteStatus('Your account is signed in, but its cloud session is not ready. Nothing was deleted. Refresh and try again.','error');
+    setDeleteStatus('Account checks complete. Preparing deletion…','busy');
+  }catch(error){
+    console.error('Anime Hub could not prepare cloud deletion:',error);
+    setDeleteStatus('Could not prepare deletion. Nothing was deleted. '+(error?.message||'Unknown error. Please refresh and try again.'),'error');
     return;
   }
 

@@ -450,6 +450,7 @@ async function openAnimeDetails(item,options={}){
   window.__animeHubDetailItem=item;
   detailEpisodeReadOnly=!!options.readOnly;
   detailEpisodeGuide=item.episodeGuide||null;
+  detailSpecials=Array.isArray(detailEpisodeGuide?.specials)?detailEpisodeGuide.specials:[];
   detailSelectedSeason=Number.isFinite(Number(item.currentSeason))?Number(item.currentSeason):(Number(item.seasons?.[0]?.number)||1);
   const catalogue=item.catalogue||{};
   const title=esc(item.title||catalogue.title||'Anime details');
@@ -602,7 +603,7 @@ async function openAnimeDetails(item,options={}){
             return '<div class="franchise-work-card"><button type="button" class="related-movie-card franchise-open" data-franchise-id="'+Number(work.id)+'" data-franchise-title="'+esc(work.title||'Related anime')+'" data-franchise-romaji="'+esc(work.romaji||'')+'" data-franchise-poster="'+esc(poster)+'"><span class="related-movie-poster">'+(poster?'<img src="'+esc(poster)+'" alt="" loading="lazy">':'<span>ANIME</span>')+'</span><span class="related-movie-copy"><strong>'+esc(work.title||'Related anime')+'</strong><small>'+esc(work.relation_label||'Related work')+(meta?' · '+esc(meta):'')+'</small></span><span class="related-movie-open">View</span></button>'+(work.url?'<a class="franchise-external-link" href="'+esc(work.url)+'" target="_blank" rel="noopener noreferrer">AniList details ↗</a>':'')+'</div>';
           };
           detailFilms=franchiseData?.matched?films.map(work=>({...work,key:'anilist:'+work.id,provider:'anilist'})):[];
-          if(franchiseData?.matched){const mergedSpecials=[...detailSpecials,...specials.map(work=>({...work,key:'anilist:'+work.id,provider:'anilist'}))];detailSpecials=[...new Map(mergedSpecials.map(work=>[work.key,work])).values()];}
+          if(franchiseData?.matched){const mergedSpecials=[...detailSpecials,...specials.map(work=>({...work,key:'anilist:'+work.id,provider:'anilist'}))];const uniqueSpecials=new Map();mergedSpecials.forEach(work=>{const key=String(work.title||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+'|'+String(work.year||'');if(!uniqueSpecials.has(key))uniqueSpecials.set(key,work);});detailSpecials=[...uniqueSpecials.values()];}
           renderDetailEpisodeList();
           if(franchiseData?.matched&&relatedAnime.length){franchiseSection.hidden=false;franchiseList.innerHTML=relatedAnime.map(renderWork).join('');}
         }catch(franchiseError){console.warn('Could not load anime franchise relationships:',franchiseError);}

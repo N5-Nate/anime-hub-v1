@@ -427,7 +427,7 @@ Deno.serve(async (req: Request) => {
                 if (existingKeys.has(providerKey)) continue;
                 existingKeys.add(providerKey);
                 relations.push({
-                  id: providerKey,
+                  id: Number(entry.mal_id),
                   key: providerKey,
                   provider: "jikan",
                   provider_id: Number(entry.mal_id),

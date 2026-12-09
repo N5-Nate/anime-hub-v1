@@ -215,7 +215,7 @@ function displaySeasonLabel(season){
   if(/\bcour\b/i.test(raw))return 'Season '+number;
   if(localizedSeason){
     const part=raw.match(/\b(?:volume|vol\.?|part)\s*[-:#]?\s*(\d+)\b/i);
-    return 'Season '+number+(part?' · Part '+part[1]:'');
+    return 'Season '+Number(localizedSeason[1])+(part?' · Part '+part[1]:'');
   }
   if(/^season\s*\d+$/i.test(raw))return 'Season '+number;
   if(volume&&/^\s*(?:volume|vol\.?|part)\b/i.test(raw))return 'Season '+number+' · Part '+volume[1];

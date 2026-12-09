@@ -42,7 +42,49 @@ function scoreArtworkMatch(entry, item){
   return best;
 }
 function animeIdentityKeys(item){return [...new Set([item?.title,...(Array.isArray(item?.aliases)?item.aliases:[]),...(Array.isArray(item?.catalogue?.aliases)?item.catalogue.aliases:[])].map(titleKey).filter(Boolean))];}
-function findAnimeDuplicate(candidate,excludingId=''){const candidateProviderId=String(candidate?.catalogue?.providerId||'');const candidateProvider=String(candidate?.catalogue?.provider||'');const candidateMediaType=String(candidate?.catalogue?.mediaType||'');if(candidateProviderId){return anime.find(existing=>existing.id!==excludingId&&String(existing.catalogue?.providerId||'')===candidateProviderId&&String(existing.catalogue?.provider||'')===candidateProvider&&String(existing.catalogue?.mediaType||'')===candidateMediaType);}const keys=new Set(animeIdentityKeys(candidate));return anime.find(existing=>existing.id!==excludingId&&!existing.catalogue?.providerId&&animeIdentityKeys(existing).some(key=>keys.has(key)));}
+function findAnimeDuplicate(candidate,excludingId=''){
+  const candidateProviderId=String(candidate?.catalogue?.providerId||'');
+  const candidateProvider=String(candidate?.catalogue?.provider||'');
+  const candidateMediaType=String(candidate?.catalogue?.mediaType||'');
+  if(candidateProviderId){
+    const providerMatch=anime.find(existing=>existing.id!==excludingId&&String(existing.catalogue?.providerId||'')===candidateProviderId&&String(existing.catalogue?.provider||'')===candidateProvider&&String(existing.catalogue?.mediaType||'')===candidateMediaType);
+    if(providerMatch)return providerMatch;
+  }
+  const keys=new Set(animeIdentityKeys(candidate));
+  return anime.find(existing=>existing.id!==excludingId&&animeIdentityKeys(existing).some(key=>keys.has(key)));
+}
+function mergeAnimeEntries(existing,incoming){
+  const merged={...existing,...incoming,id:existing.id,title:existing.title||incoming.title};
+  const seasonMap=new Map();
+  [...(existing.seasons||[]),...(incoming.seasons||[])].forEach(season=>{
+    const number=Number(season?.number)||1;
+    const previous=seasonMap.get(number)||{number,episode:0,total:0};
+    seasonMap.set(number,{
+      ...previous,...season,number,
+      episode:Math.max(Number(previous.episode)||0,Number(season?.episode)||0),
+      total:Math.max(Number(previous.total)||0,Number(season?.total)||0)
+    });
+  });
+  merged.seasons=[...seasonMap.values()].sort((a,b)=>a.number-b.number);
+  merged.currentSeason=Math.max(Number(existing.currentSeason)||1,Number(incoming.currentSeason)||1);
+  let active=merged.seasons.find(season=>Number(season.number)===merged.currentSeason);
+  if(!active){active=merged.seasons[0]||{number:1,episode:0,total:0};merged.currentSeason=Number(active.number)||1;}
+  merged.episode=Number(active.episode)||0;
+  merged.total=Number(active.total)||0;
+  const watched=[...(existing.watchedEpisodes||[]),...(incoming.watchedEpisodes||[])];
+  if(watched.length)merged.watchedEpisodes=[...new Set(watched.map(String))];
+  const statusRank={interested:1,watchlist:2,dropped:3,paused:4,watching:5,completed:6};
+  const oldStatus=String(existing.status||''),newStatus=String(incoming.status||'');
+  merged.status=(statusRank[newStatus]||0)>=(statusRank[oldStatus]||0)?(newStatus||oldStatus):oldStatus;
+  merged.favourite=!!(existing.favourite||incoming.favourite);
+  merged.priority=incoming.priority||existing.priority||'';
+  const oldNote=String(existing.note||'').trim(),newNote=String(incoming.note||'').trim();
+  merged.note=oldNote&&newNote&&oldNote!==newNote?oldNote+'\n\n'+newNote:(newNote||oldNote);
+  merged.catalogue={...(existing.catalogue||{}),...(incoming.catalogue||{})};
+  merged.episodeGuide=incoming.episodeGuide||existing.episodeGuide;
+  merged.poster=incoming.poster||existing.poster||'';
+  return normalize(merged);
+}
 const starter = [
 ['Jujutsu Kaisen','completed'],['Dr. Stone','completed'],['Demon Slayer','completed'],['SPY×FAMILY','completed'],
 ['Alya Sometimes Hides Her Feelings in Russian','completed'],['The Fragrant Flower Blooms with Dignity','completed'],
@@ -1368,20 +1410,34 @@ async function mergeGuestCollectionIntoAccount(){
   if(!activeCloudUser||workspace!=='live')return;
   const guest=load(GUEST_KEY,false).map(normalize);
   if(!guest.length)return;
-  const additions=guest.filter(item=>!findAnimeDuplicate(item));
-  anime.push(...additions);
+  const targetUserId=activeCloudUser.id;
+  const additions=[];
+  let reconciled=0;
   try{
-    const rows=anime.map(item=>({user_id:activeCloudUser.id,id:String(item.id),data:item,updated_at:new Date().toISOString()}));
+    guest.forEach(item=>{
+      const duplicate=findAnimeDuplicate(item);
+      if(duplicate){
+        const index=anime.findIndex(existing=>existing.id===duplicate.id);
+        if(index>=0)anime[index]=mergeAnimeEntries(duplicate,item);
+        reconciled++;
+      }else{
+        anime.push(item);
+        additions.push(item);
+      }
+    });
+    if(activeCloudUser?.id!==targetUserId||workspace!=='live')throw new Error('Account changed before transfer could finish.');
+    const rows=anime.map(item=>({user_id:targetUserId,id:String(item.id),data:item,updated_at:new Date().toISOString()}));
     if(rows.length){const {error}=await cloudClient.from('anime_entries').upsert(rows,{onConflict:'user_id,id'});if(error)throw error;}
-    const {data,error:verifyError}=await cloudClient.from('anime_entries').select('id').eq('user_id',activeCloudUser.id);
+    const {data,error:verifyError}=await cloudClient.from('anime_entries').select('id').eq('user_id',targetUserId);
     if(verifyError)throw verifyError;
+    if(activeCloudUser?.id!==targetUserId||workspace!=='live')throw new Error('Account changed during transfer verification.');
     const verifiedIds=new Set((data||[]).map(row=>String(row.id)));
     const missing=anime.filter(item=>!verifiedIds.has(String(item.id)));
-    if(missing.length)throw new Error('Cloud verification failed for '+missing.length+' guest anime entries');
-    localStorage.setItem(userStorageKey(activeCloudUser.id),JSON.stringify(anime));
+    if(missing.length)throw new Error('Cloud verification failed for '+missing.length+' anime entries');
+    localStorage.setItem(userStorageKey(targetUserId),JSON.stringify(anime));
     localStorage.removeItem(GUEST_KEY);
     render();
-    setSyncStatus('Guest collection transferred and verified ('+additions.length+' new anime)','ok');
+    setSyncStatus('Guest collection transferred and verified ('+additions.length+' new, '+reconciled+' reconciled)','ok');
   }catch(error){
     console.error('Anime Hub guest collection transfer:',error);
     setSyncStatus('Your guest collection is still saved on this device. Transfer failed: '+(error.message||'Please try again'),'error');

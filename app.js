@@ -768,6 +768,27 @@ window.addEventListener('popstate',()=>{
   const next=new URLSearchParams(location.search).get('view')||'home';
   if(['home','watching','watchlist','completed','all','discover','settings'].includes(next))view(next);
 });
+// Bind Settings section tabs directly as well as through delegation. This
+// keeps the controls responsive on mobile browsers where an ancestor handler
+// can intercept a delegated click before it reaches the document listener.
+document.querySelectorAll('.settings-tab[data-settings-panel]').forEach(tab=>{
+  tab.addEventListener('click',event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    const key=tab.dataset.settingsPanel;
+    document.querySelectorAll('[data-settings-panel]').forEach(item=>item.classList.toggle('active',item===tab));
+    document.querySelectorAll('[data-settings-section]').forEach(panel=>{
+      const active=panel.dataset.settingsSection===key;
+      panel.hidden=!active;
+      panel.classList.toggle('active',active);
+    });
+    if(key==='appearance'){
+      const status=$('settingsThemeStatus');
+      if(status)status.textContent='Loading your saved appearance…';
+      loadSettingsTheme().catch(error=>{if(status)status.textContent='Could not load appearance settings: '+error.message;});
+    }
+  });
+});
 document.addEventListener('click',event=>{
   const target=event.target instanceof Element?event.target:null;
   if(!target)return;

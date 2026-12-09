@@ -1065,3 +1065,28 @@ dialog{border-color:color-mix(in srgb,var(--hub-accent),var(--line) 55%);backgro
   .public-collection-group .public-anime-card .card-meta{font-size:8px;gap:6px}
   .public-collection-group .public-anime-card .public-anime-genres{font-size:8px}
 }
+
+
+/* Ensure the public collection section itself spans the full profile column. */
+#publicCollectionSection{
+  display:block;
+  width:100%;
+  max-width:none;
+  min-width:0;
+  grid-column:1/-1;
+}
+#publicCollectionSection>.public-collection-heading,
+#publicCollectionSection>#publicAnimeGrid{
+  display:block;
+  width:100%;
+  max-width:none;
+  min-width:0;
+}
+#publicCollectionSection .public-collection-group{
+  display:block;
+  width:100%;
+  max-width:none;
+}
+#publicCollectionSection .public-collection-group h3{
+  width:100%;
+}

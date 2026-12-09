@@ -954,13 +954,8 @@ const cloud = cloudClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_
 // must not leave the visible sign-in form with inert buttons.
 $('guestSignInBtn').addEventListener('click', () => { $('authPanel').hidden=false; $('guestSignInBtn').hidden=true; $('authPanel').scrollIntoView({behavior:'smooth',block:'center'}); $('authEmail').focus({preventScroll:true}); });
 $('landingAuthBackBtn')?.addEventListener('click', closeLandingAuth);
-// Use a direct button click so browser form validation or form parsing cannot
-// prevent the authentication handler from running without feedback.
-$('signInBtn').addEventListener('click', e => {
-  e.preventDefault();
-  setAuthMessage('Signing you in…');
-  authenticate('signin');
-});
+// Sign-in click handling is delegated at document level so it remains responsive
+// even if cloud initialisation is delayed or fails.
 $('signUpBtn').addEventListener('click', () => authenticate('signup'));
 $('authForm').addEventListener('submit', e => e.preventDefault());
 $('resendConfirmationBtn').addEventListener('click', resendSignupConfirmation);
@@ -2338,11 +2333,28 @@ async function authenticate(mode) {
     $('signUpBtn').disabled = false;
   }
 }
+window.animeHubAuthenticate = authenticate;
 $('workspaceBtn').addEventListener('click', switchWorkspace);
 
 // Authentication listeners are registered immediately after the cloud client is created.
 if(currentView==='discover') loadDiscover(true);
 
 }
+// Always acknowledge a sign-in click, even if Supabase has not initialised.
+// This makes a startup problem visible instead of leaving an apparently dead button.
+document.addEventListener('click', event => {
+  const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+  const button = target?.closest('#signInBtn');
+  if (!button) return;
+  event.preventDefault();
+  if (button.disabled) return;
+  setAuthMessage('Signing you in…');
+  if (typeof window.animeHubAuthenticate === 'function') {
+    window.animeHubAuthenticate('signin');
+  } else {
+    setAuthMessage('Cloud sign-in is still connecting. Please wait a moment and try again.');
+  }
+}, true);
+
 window.addEventListener('animehub-supabase-ready', startCloud);
 if (window.supabase && window.supabase.createClient) startCloud();

@@ -387,11 +387,30 @@
     if (message) message.textContent = 'Connecting to the sign-in service…';
     if (typeof window.animeHubAuthenticate === 'function') {
       window.animeHubAuthenticate('signin');
-    } else if (message) {
-      message.textContent = window.__animeHubSdkFailed
-        ? 'The cloud sign-in library could not load. Please check your connection and try again.'
-        : 'The sign-in service is still starting. Please wait a moment and try again.';
+      return;
     }
+    // A tap can arrive while the SDK and application scripts are still loading.
+    // Wait briefly for cloud initialisation instead of asking the user to retry.
+    if (message) message.textContent = 'Finishing sign-in setup…';
+    var attempts = 0;
+    var waitForAuth = window.setInterval(function () {
+      attempts += 1;
+      if (typeof window.animeHubAuthenticate === 'function') {
+        window.clearInterval(waitForAuth);
+        window.animeHubAuthenticate('signin');
+        return;
+      }
+      if (window.__animeHubSdkFailed || window.__animeHubAppFailed || attempts >= 100) {
+        window.clearInterval(waitForAuth);
+        if (message) {
+          message.textContent = window.__animeHubSdkFailed
+            ? 'The cloud sign-in library could not load. Please check your connection and refresh.'
+            : window.__animeHubAppFailed
+              ? 'Anime Hub could not start correctly. Please refresh the page.'
+              : 'Anime Hub loaded, but cloud sign-in did not initialise. Please refresh and try again.';
+        }
+      }
+    }, 100);
   }, true);
 
   // Load Supabase first, then app.js. This removes the race caused by the
@@ -415,7 +434,9 @@
     .finally(function() {
       var app = document.createElement('script');
       app.src = './app.js?v=20261209-auth-flow13';
+      app.onload = function() { window.__animeHubAppLoaded = true; };
       app.onerror = function() {
+        window.__animeHubAppFailed = true;
         var message = document.getElementById('authMessage');
         if (message) message.textContent = 'Anime Hub could not load its application script. Please refresh the page.';
       };

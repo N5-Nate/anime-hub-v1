@@ -664,15 +664,16 @@ $('animeForm').addEventListener('submit',saveAnime);
 $('deleteAnimeBtn').addEventListener('click',async()=>{
   const id=String($('animeId').value||'');
   if(!id||!confirm('Delete this anime from your collection?'))return;
-  if(workspace==='live'&&!cloudUser){toast('Please sign in before deleting anime');return;}
+  const isCloudCollection=workspace==='live'&&!!cloudUser;
+  const isGuestCollection=workspace==='live'&&!cloudUser;
   const button=$('deleteAnimeBtn');
   button.disabled=true;
-  cloudDeletionInProgress=workspace==='live';
+  cloudDeletionInProgress=isCloudCollection;
   clearTimeout(cloudSyncTimer);
   try{
-    // Let any already-running save finish before deleting, so it cannot recreate this row.
-    while(workspace==='live'&&cloudSyncRunning) await new Promise(resolve=>setTimeout(resolve,100));
-    if(workspace==='live'){
+    // Only signed-in collections need cloud coordination and server deletion.
+    if(isCloudCollection){
+      while(workspace==='live'&&cloudSyncRunning) await new Promise(resolve=>setTimeout(resolve,100));
       const {error}=await cloud.from('anime_entries').delete().eq('user_id',cloudUser.id).eq('id',id);
       if(error)throw error;
       const {data:remaining,error:checkError}=await cloud.from('anime_entries').select('id').eq('user_id',cloudUser.id).eq('id',id);
@@ -681,15 +682,16 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
     }
     anime=anime.filter(a=>String(a.id)!==id);
     if(workspace==='test')localStorage.setItem(TEST_KEY,JSON.stringify(anime));
-    else localStorage.setItem(userStorageKey(cloudUser.id),JSON.stringify(anime));
+    else if(isGuestCollection)localStorage.setItem(GUEST_KEY,JSON.stringify(anime));
+    else if(isCloudCollection)localStorage.setItem(userStorageKey(cloudUser.id),JSON.stringify(anime));
     $('animeDialog').close();
     render();
-    toast('Anime deleted from your collection and cloud storage');
-    if(workspace==='live')setSyncStatus('Deletion saved and verified in cloud','ok');
+    toast(isCloudCollection?'Anime deleted from your collection and cloud storage':isGuestCollection?'Anime deleted from your guest collection':'Anime deleted from your test collection');
+    if(isCloudCollection)setSyncStatus('Deletion saved and verified in cloud','ok');
   }catch(error){
     console.error('Anime Hub delete failed:',error);
     toast('Could not delete anime: '+(error.message||'Please try again'));
-    if(workspace==='live')setSyncStatus('Delete failed · '+(error.message||'Please try again'),'error');
+    if(isCloudCollection)setSyncStatus('Delete failed · '+(error.message||'Please try again'),'error');
   }finally{
     cloudDeletionInProgress=false;
     button.disabled=false;

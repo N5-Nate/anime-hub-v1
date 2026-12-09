@@ -511,7 +511,9 @@ document.addEventListener('click',event=>{
   if(!target)return;
   const brand=target.closest('.mobile-brand,.sidebar > .brand');
   if(brand){event.preventDefault();event.stopImmediatePropagation();navigateHubView('home');return;}
-  const discoverLink=target.closest('#exploreBtn, #publicLanding a[href*="view=discover"]');
+  const welcomeDiscover=target.closest('#exploreBtn');
+  if(welcomeDiscover){event.preventDefault();event.stopImmediatePropagation();const destination=new URL('./?view=discover',location.href);location.assign(destination.href);return;}
+  const discoverLink=target.closest('#publicLanding a[href*="view=discover"]');
   if(discoverLink){event.preventDefault();event.stopImmediatePropagation();navigateHubView('discover');}
 },true);
 window.addEventListener('popstate',()=>{

@@ -4,6 +4,7 @@ const GUEST_KEY='anime-hub-guest-library-v1';
 const TEST_KEY='anime-hub-test-library-v1';
 let workspace='live';
 let activeCloudUser=null;
+let currentProfile=null;
 let cloudPersistHook=null;
 let cloudClient=null;
 // Shared cloud-sync coordination state: the delete handler is outside startCloud().
@@ -1121,7 +1122,6 @@ if(requestedPublicProfile) {
 }
 
 
-let currentProfile = null;
 let selectedProfileAvatar = null;
 let profileAvatarPreviewUrl = null;
 let selectedProfileBanner = null;

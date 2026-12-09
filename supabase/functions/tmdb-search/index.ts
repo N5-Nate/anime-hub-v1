@@ -32,6 +32,7 @@ Deno.serve(async (req: Request) => {
     let mediaType = "tv";
     let tmdbId = 0;
     let genreId = "";
+    let studio = "";
     let year = "";
     let sort = "popularity.desc";
     let page = 1;
@@ -43,9 +44,32 @@ Deno.serve(async (req: Request) => {
       if (typeof body?.media_type === "string") mediaType = body.media_type;
       if (Number.isInteger(body?.id)) tmdbId = body.id;
       if (typeof body?.genre === "string") genreId = body.genre;
+      if (typeof body?.studio === "string") studio = body.studio.trim().replace(/\s+/g, " ").slice(0, 80);
       if (typeof body?.year === "string") year = body.year;
       if (typeof body?.sort === "string") sort = body.sort;
       if (Number.isInteger(body?.page)) page = body.page;
+    }
+
+    // Public catalogue browsing is read-only. Rate-limit requests by a one-way hash of the client IP.
+    const clientIp = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clientIp + (Deno.env.get("SUPABASE_URL") ?? "")));
+    const bucket = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceKey) {
+      console.error("Missing SUPABASE_SERVICE_ROLE_KEY for public catalogue rate limiting");
+      return jsonResponse({ error: "The anime catalogue is temporarily unavailable." }, 503);
+    }
+    const limitResponse = await fetch((Deno.env.get("SUPABASE_URL") ?? "") + "/rest/v1/rpc/check_anime_hub_catalogue_rate_limit", {
+      method: "POST",
+      headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_bucket_key: bucket, p_limit: 60, p_window_seconds: 60 })
+    });
+    if (!limitResponse.ok) {
+      console.error("Catalogue rate-limit check failed:", limitResponse.status);
+      return jsonResponse({ error: "The anime catalogue is temporarily unavailable." }, 503);
+    }
+    if (await limitResponse.json() !== true) {
+      return jsonResponse({ error: "Too many catalogue requests. Please wait a minute and try again." }, 429);
     }
 
     const token = Deno.env.get("TMDB_READ_ACCESS_TOKEN");
@@ -59,26 +83,84 @@ Deno.serve(async (req: Request) => {
       page = Math.max(1, Math.min(500, Number.isInteger(page) ? page : 1));
       const allowedSorts = ["popularity.desc", "vote_average.desc", "first_air_date.desc"];
       if (!allowedSorts.includes(sort)) sort = "popularity.desc";
-      if (genreId && !/^(10759|10749|35|18|10765|9648|80|10766|10768|37|10751|10762)$/.test(genreId)) genreId = "";
+      const animeSubgenres: Record<string, string> = {
+        "anime:harem": "harem",
+        "anime:isekai": "isekai",
+        "anime:shounen": "shounen",
+        "anime:seinen": "seinen",
+        "anime:supernatural": "supernatural",
+      };
+      const subgenreQuery = animeSubgenres[genreId] ?? "";
+      if (genreId && !subgenreQuery && !/^(10759|10749|35|18|10765|9648|80|10766|10768|37|10751|10762)$/.test(genreId)) genreId = "";
+      if (subgenreQuery && query && !studio) query = ""; // Anime-specific tags are browse filters, not title-search filters.
+      if (subgenreQuery) {
+        const keywordSearchUrl = new URL("https://api.themoviedb.org/3/search/keyword");
+        keywordSearchUrl.searchParams.set("query", subgenreQuery);
+        keywordSearchUrl.searchParams.set("page", "1");
+        const keywordResponse = await fetch(keywordSearchUrl, {
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }
+        });
+        if (!keywordResponse.ok) {
+          console.error("TMDB anime keyword lookup failed:", keywordResponse.status);
+          return jsonResponse({ error: "This anime category is temporarily unavailable." }, 502);
+        }
+        const keywordPayload = await keywordResponse.json();
+        const normalizeKeyword = (value: string) => value.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().trim();
+        const keyword = (Array.isArray(keywordPayload.results) ? keywordPayload.results : [])
+          .find((item: any) => normalizeKeyword(String(item.name ?? "")) === normalizeKeyword(subgenreQuery));
+        if (!keyword?.id) {
+          return jsonResponse({ error: "TMDB does not currently provide a matching tag for this anime category." }, 502);
+        }
+        genreId = "anime-keyword:" + String(keyword.id);
+      }
       if (year && !/^\d{4}$/.test(year)) year = "";
-      const endpoint = query ? "search/tv" : "discover/tv";
+      let studioCompany: any = null;
+      if (studio) {
+        const normalizeCompany = (value: string) => value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        // TMDB's company search can behave inconsistently with mixed-case input.
+        // Retry with an uppercase variant so users do not need to match TMDB's casing.
+        const searchTerms = Array.from(new Set([studio, studio.toUpperCase()]));
+        const companies: any[] = [];
+        for (const searchTerm of searchTerms) {
+          const companyUrl = new URL("https://api.themoviedb.org/3/search/company");
+          companyUrl.searchParams.set("query", searchTerm);
+          companyUrl.searchParams.set("page", "1");
+          const companyResponse = await fetch(companyUrl, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
+          if (!companyResponse.ok) {
+            console.error("TMDB studio lookup failed:", companyResponse.status);
+            return jsonResponse({ error: "Studio search is temporarily unavailable. Please try again." }, 502);
+          }
+          const companyPayload = await companyResponse.json();
+          const matches = Array.isArray(companyPayload.results) ? companyPayload.results : [];
+          for (const item of matches) {
+            if (!companies.some((existing: any) => existing.id === item.id)) companies.push(item);
+          }
+          if (companies.some((item: any) => normalizeCompany(String(item.name ?? "")) === normalizeCompany(studio))) break;
+        }
+        studioCompany = companies.find((item: any) => normalizeCompany(String(item.name ?? "")) === normalizeCompany(studio)) ?? companies[0] ?? null;
+        if (!studioCompany?.id) return jsonResponse({ error: "No animation studio matched “" + studio + "”. Check the spelling or try another studio name." }, 404);
+      }
+      const endpoint = query && !studio ? "search/tv" : "discover/tv";
       const tmdbUrl = new URL("https://api.themoviedb.org/3/" + endpoint);
       tmdbUrl.searchParams.set("language", "en-US");
       tmdbUrl.searchParams.set("page", String(page));
-      if (query) {
+      if (query && !studio) {
         tmdbUrl.searchParams.set("query", query);
         tmdbUrl.searchParams.set("include_adult", "false");
       } else {
         tmdbUrl.searchParams.set("with_original_language", "ja");
-        // TMDB TV series do not have a Romance genre (10749 is movie-only).
-        // Use the Romance keyword instead, while retaining Animation as the anime filter.
-        if (genreId === "10749") {
+        // Anime-specific subgenres and Romance use TMDB keywords because they are not TV genres.
+        if (genreId.startsWith("anime-keyword:")) {
+          tmdbUrl.searchParams.set("with_genres", "16");
+          tmdbUrl.searchParams.set("with_keywords", genreId.slice("anime-keyword:".length));
+        } else if (genreId === "10749") {
           tmdbUrl.searchParams.set("with_genres", "16");
           tmdbUrl.searchParams.set("with_keywords", "9840");
         } else {
           tmdbUrl.searchParams.set("with_genres", genreId ? "16," + genreId : "16");
         }
         tmdbUrl.searchParams.set("sort_by", sort);
+        if (studioCompany) tmdbUrl.searchParams.set("with_companies", String(studioCompany.id));
         tmdbUrl.searchParams.set("vote_count.gte", "100");
         if (year) tmdbUrl.searchParams.set("first_air_date_year", year);
       }
@@ -91,7 +173,7 @@ Deno.serve(async (req: Request) => {
       }
       const payload = await response.json();
       let results = (Array.isArray(payload.results) ? payload.results : [])
-        .filter((item: any) => !query || (Array.isArray(item.genre_ids) && item.genre_ids.includes(16)))
+        .filter((item: any) => (studio ? Array.isArray(item.genre_ids) && item.genre_ids.includes(16) : (!query || (Array.isArray(item.genre_ids) && item.genre_ids.includes(16)))))
         .map((item: any) => ({
           id: item.id,
           media_type: "tv",
@@ -107,12 +189,13 @@ Deno.serve(async (req: Request) => {
           original_language: item.original_language ?? "",
           origin_country: Array.isArray(item.origin_country) ? item.origin_country : []
         }));
-      if (query && genreId) results = results.filter((item: any) => item.genre_ids.includes(Number(genreId)));
+      if (query && studio) { const titleQuery = query.toLowerCase(); results = results.filter((item: any) => String(item.title ?? "").toLowerCase().includes(titleQuery)); }
+      if (query && genreId && !studio) results = results.filter((item: any) => item.genre_ids.includes(Number(genreId)));
       if (query && year) results = results.filter((item: any) => (item.release_date || "").startsWith(year));
       if (query && sort === "vote_average.desc") results.sort((a: any, b: any) => b.vote_average - a.vote_average);
       else if (query && sort === "first_air_date.desc") results.sort((a: any, b: any) => (b.release_date || "").localeCompare(a.release_date || ""));
       return jsonResponse({
-        query, page: payload.page ?? page, total_results: payload.total_results ?? results.length,
+        query, studio: studioCompany?.name ?? "", page: payload.page ?? page, total_results: payload.total_results ?? results.length,
         has_more: (payload.page ?? page) < (payload.total_pages ?? page), results
       });
     }

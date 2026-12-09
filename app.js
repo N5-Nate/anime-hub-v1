@@ -172,7 +172,7 @@ const starter = [
 ['Oshi no Ko','watching'],['My Teen Romantic Comedy SNAFU','interested']
 ].map(([title,status,priority=''])=>({id:'seed-'+slug(title),title,status,priority,episode:title==='Oshi no Ko'?2:0,total:0,seasons:[{number:1,episode:title==='Oshi no Ko'?2:0,total:0}],currentSeason:1,poster:'',note:'',favourite:['Alya Sometimes Hides Her Feelings in Russian','The Fragrant Flower Blooms with Dignity','The Angel Next Door Spoils Me Rotten'].includes(title),anilistId:null}));
 const requestedHomeView=new URLSearchParams(location.search).get('view');
-let anime=[],currentView=['home','watching','watchlist','completed','all','discover'].includes(requestedHomeView)?requestedHomeView:'home',metadataBusy=false;
+let anime=[],currentView=['home','watching','watchlist','completed','all','discover','settings'].includes(requestedHomeView)?requestedHomeView:'home',metadataBusy=false;
 let publicLandingManuallyDismissed=false;
 let landingAuthRequested=false;
 let publicLandingVisible=(!requestedHomeView||requestedHomeView==='home')&&!new URLSearchParams(location.search).get('profile');

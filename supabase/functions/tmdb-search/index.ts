@@ -455,6 +455,81 @@ Deno.serve(async (req: Request) => {
           console.warn("Jikan relationship lookup failed; retaining AniList results:", jikanError);
         }
       }
+      // Kitsu is an independent relationship source. Exact title matching
+      // prevents similarly named works from being attached to this franchise.
+      for (const candidate of candidates.slice(0, 3)) {
+        try {
+          const kitsuUrl = new URL("https://kitsu.io/api/edge/anime");
+          kitsuUrl.searchParams.set("filter[text]", candidate);
+          kitsuUrl.searchParams.set("include", "mediaRelationships.destination");
+          kitsuUrl.searchParams.set("page[limit]", "10");
+          const kitsuResponse = await fetch(kitsuUrl.toString(), {
+            headers: { Accept: "application/vnd.api+json" },
+            signal: AbortSignal.timeout(8000)
+          });
+          if (!kitsuResponse.ok) {
+            console.warn("Kitsu relationship lookup returned", kitsuResponse.status);
+            continue;
+          }
+          const kitsuPayload = await kitsuResponse.json();
+          const kitsuItems = Array.isArray(kitsuPayload?.data) ? kitsuPayload.data : [];
+          const kitsuRoot = kitsuItems.find((entry: any) => {
+            const attrs = entry?.attributes || {};
+            const names = [attrs.canonicalTitle, attrs.titles?.en, attrs.titles?.en_jp,
+              attrs.titles?.ja_jp, ...(Array.isArray(attrs.abbreviatedTitles) ? attrs.abbreviatedTitles : [])]
+              .filter((value: unknown): value is string => typeof value === "string" && value.trim());
+            const wanted = normalizeTitle(candidate);
+            return names.some((name: string) => normalizeTitle(name) === wanted);
+          });
+          if (!kitsuRoot?.id) continue;
+          const included = Array.isArray(kitsuPayload?.included) ? kitsuPayload.included : [];
+          const includedById = new Map(included.map((entry: any) => [String(entry.id), entry]));
+          const rootId = String(kitsuRoot.id);
+          const existingTitles = new Set(relations.map((work: any) => normalizeTitle(work.title || "")));
+          const kitsuRelationMap: Record<string, string> = {
+            sequel: "SEQUEL", prequel: "PREQUEL", "side story": "SIDE_STORY",
+            "spin off": "SPIN_OFF", "parent story": "PARENT", summary: "SUMMARY",
+            "full story": "SEQUEL", "alternative version": "ALTERNATIVE",
+            "alternative setting": "ALTERNATIVE", adaptation: "ADAPTATION"
+          };
+          for (const rel of included.filter((entry: any) => entry?.type === "mediaRelationships")) {
+            const destinationRef = rel?.relationships?.destination?.data;
+            const destinationId = destinationRef?.id ? String(destinationRef.id) : "";
+            if (!destinationId || destinationId === rootId) continue;
+            const destination = includedById.get(destinationId);
+            if (!destination || destination.type !== "anime") continue;
+            const attrs = destination.attributes || {};
+            const title = attrs.canonicalTitle || attrs.titles?.en || attrs.titles?.en_jp || attrs.titles?.ja_jp || "Related anime";
+            const normalized = normalizeTitle(title);
+            if (!normalized || existingTitles.has(normalized)) continue;
+            existingTitles.add(normalized);
+            const rawRole = String(rel.attributes?.role || rel.attributes?.roleName || "")
+              .toLowerCase().replace(/[_-]+/g, " ").trim();
+            const relation = kitsuRelationMap[rawRole] || "OTHER";
+            const date = String(attrs.startDate || "");
+            const year = Number(date.slice(0, 4)) || null;
+            const subtype = String(attrs.subtype || "").toUpperCase();
+            const format = subtype === "MOVIE" ? "MOVIE" : subtype === "TV" ? "TV" :
+              subtype === "OVA" ? "OVA" : subtype === "ONA" ? "ONA" :
+              subtype === "SPECIAL" ? "SPECIAL" : "UNKNOWN";
+            relations.push({
+              id: Number(destinationId), key: "kitsu:" + destinationId,
+              provider: "kitsu", provider_id: Number(destinationId), title,
+              romaji: attrs.titles?.en_jp || "", format,
+              episodes: attrs.episodeCount ?? null,
+              description: attrs.synopsis || attrs.description || "",
+              year, start_date: date,
+              poster: attrs.posterImage?.large || attrs.posterImage?.original || "",
+              url: "https://kitsu.io/anime/" + encodeURIComponent(destinationId),
+              relation, relation_label: relationLabels[relation] || "Related work",
+              related_from: source.id, related_from_title: sourceTitle, depth: 1
+            });
+          }
+          break;
+        } catch (kitsuError) {
+          console.warn("Kitsu relationship lookup failed; retaining existing graph:", kitsuError);
+        }
+      }
       return jsonResponse({
         matched: true,
         source: {

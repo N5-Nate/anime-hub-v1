@@ -1,42 +1,65 @@
 # Anime Hub
 
-Your anime, your universe. A responsive, installable web-app starter.
+**Your anime, your universe.** Anime Hub is a responsive, installable anime collection and discovery app, built as a static web front end with Supabase for accounts and cloud data.
 
-## Current features
-- Responsive desktop and mobile layout
-- Add, edit and delete anime
-- Watching, watchlist, completed, on-hold, dropped and interested statuses
-- Full 34-title personal collection seeded without overwriting existing saved titles
-- Season-by-season progress editor (one season per line)
-- Automatic poster artwork and episode metadata lookup via AniList
-- Episode progress buttons
-- Priority tiers and favourites
-- Search and status filtering
-- Local browser storage with migration that appends missing collection entries
-- JSON import/export for backup and moving your collection
-- PWA manifest and service worker for install/offline shell
+## What it does
 
-## Important current limitation
-Anime data is still stored locally in each browser. Artwork lookup uses the public AniList GraphQL API. Cross-device cloud sync is not yet enabled; it requires a Supabase project URL and publishable/anon key plus database schema and authentication configuration. The app must not expose a Supabase service-role key.
+- Discover and search anime, with catalogue filters such as genre, studio, year and sort order.
+- Keep a personal collection with statuses, favourites, priority and episode progress.
+- Browse anime details, artwork, synopsis, ratings, trailers and episode information where catalogue data is available.
+- Track individual episodes across seasons, including supported specials and films.
+- Explore franchise connections with **Recommended**, **Chronological** and **Release order** viewing guides.
+- Sign in for a cloud-synchronised collection, or use the available guest/local experience.
+- Manage a profile, profile appearance and privacy settings, and share a public read-only profile when enabled.
+- Use the responsive mobile and desktop layouts, with installable PWA support.
+
+Catalogue and media coverage depends on the data returned by the connected providers; an unavailable trailer or relationship is shown as unavailable rather than treated as confirmed information.
+
+## Technology
+
+- Static HTML, CSS and JavaScript front end.
+- Supabase Auth, Postgres, Row Level Security and Edge Functions for account and cloud features.
+- TMDB catalogue/media integration through the Supabase `tmdb-search` Edge Function.
+- AniList relationship data is used as part of franchise discovery.
+- GitHub Pages deployment with a service worker for the installable app shell.
+
+The browser uses a **publishable** Supabase key. Never place a Supabase service-role key or other server secret in front-end code. Access to user data must remain protected by database policies and server-side checks.
 
 ## Run locally
-You can open `index.html` directly for basic use. For install/PWA features, serve the folder over HTTPS or localhost. For example, with Python installed:
+
+Serve the repository over localhost (rather than opening the HTML file directly) so browser modules, service-worker and PWA behaviour work as expected.
+
+With Python installed:
 
 ```bash
 python -m http.server 8000
 ```
 
-Then open http://localhost:8000.
+Then open [http://localhost:8000](http://localhost:8000).
 
-## Free deployment path
-A static host such as GitHub Pages can host this front end at no charge under its free offering. A later cloud-enabled release can use a free-tier database/auth provider such as Supabase. Free-tier limits and terms can change; verify them before relying on a provider for a public launch.
+The hosted app uses the configured Supabase project and its deployed Edge Functions. Local development that exercises cloud features therefore also depends on those services being available.
 
-## Next development milestone
-Connect Supabase for:
-- owner authentication
-- cloud database and poster storage
-- public read-only collection view
-- owner-only editing enforced by database row-level security
-- optional friend accounts and individual collections later
+## Deployment
 
-Never put a Supabase service-role key in browser code. Only use the public anon/publishable key with correctly configured row-level security.
+The production front end is hosted with GitHub Pages. Changes pushed to the deployment branch are published by the repository's GitHub Actions workflow.
+
+The service worker cache version in `sw.js` is deliberately updated when a release needs clients to fetch changed application assets. When checking a new deployment, refresh the app and allow the updated service worker to take control.
+
+## Beta testing
+
+Anime Hub is being prepared for a small, invited friends beta. Before widening access, validate the real user journeys on both mobile and desktop:
+
+1. Create an account, sign in and sign out.
+2. Add anime, update status and episode progress, refresh, and confirm the collection remains correct.
+3. Check franchise and episode guides against titles with different season, film and special structures.
+4. Confirm public profiles respect the owner's privacy settings.
+5. Check that catalogue or media-provider failures produce clear fallback messages and do not break the rest of the detail view.
+
+Use a designated test account for test scenarios. Do not use destructive tests against a real collection.
+
+## Project principles
+
+- Preserve existing collection data and user progress.
+- Prefer verified catalogue relationships over guessed viewing orders.
+- Keep the experience usable when optional catalogue or media data is missing.
+- Make the existing experience seamless before adding more features.

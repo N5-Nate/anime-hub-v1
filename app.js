@@ -704,11 +704,13 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
   if(!isCloudCollection){toast('Anime deleted from your collection');return;}
 
   cloudDeletionInProgress=true;clearTimeout(cloudSyncTimer);
+  setSyncStatus('Deleting anime from your cloud collection…','busy');
   try{
     while(workspace==='live'&&cloudSyncRunning)await new Promise(resolve=>setTimeout(resolve,100));
-    const {error}=await cloud.from('anime_entries').delete().eq('user_id',deletingUser.id).eq('id',String(selected.id));
+    if(!cloudClient)throw new Error('Cloud connection is unavailable. Please refresh and try again.');
+    const {error}=await cloudClient.from('anime_entries').delete().eq('user_id',deletingUser.id).eq('id',String(selected.id));
     if(error)throw error;
-    const {data:remaining,error:checkError}=await cloud.from('anime_entries').select('id').eq('user_id',deletingUser.id).eq('id',String(selected.id));
+    const {data:remaining,error:checkError}=await cloudClient.from('anime_entries').select('id').eq('user_id',deletingUser.id).eq('id',String(selected.id));
     if(checkError)throw checkError;
     if(remaining?.length)throw new Error('The anime is still present in cloud storage.');
     setSyncStatus('Deletion saved and verified in cloud','ok');

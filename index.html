@@ -376,6 +376,24 @@
   </dialog>
   <div class="toast" id="toast" role="status"></div>
   <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.dispatchEvent(new Event('animehub-supabase-ready'))" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';this.onload=function(){window.dispatchEvent(new Event('animehub-supabase-ready'))};"></script>
-  <script src="./app.js?v=20261209-auth-flow10"></script>
+  <script>
+  // Install sign-in feedback before the main app executes. This still works if
+  // app startup encounters an unrelated JavaScript error.
+  document.addEventListener('click', function (event) {
+    var target = event.target instanceof Element ? event.target : event.target && event.target.parentElement;
+    var button = target && target.closest('#signInBtn');
+    if (!button) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    var message = document.getElementById('authMessage');
+    if (message) message.textContent = 'Sign-in button clicked. Connecting to your account…';
+    if (typeof window.animeHubAuthenticate === 'function') {
+      window.animeHubAuthenticate('signin');
+    } else if (message) {
+      message.textContent = 'The sign-in service has not started. The page script or cloud connection failed to initialise.';
+    }
+  }, true);
+</script>
+<script src="./app.js?v=20261209-auth-flow11"></script>
 </body>
 </html>

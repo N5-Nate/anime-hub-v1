@@ -679,21 +679,22 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
   if(!confirm('Delete this anime from your collection?'))return;
   $('animeDialog').close();
 
+  // Use the user already established by the auth-state handler.
+  // Do not call auth.getSession() here: it can wait on the auth storage lock
+  // while auth-state processing is loading/syncing the collection.
   let deletingUser=null;
   if(workspace==='live'&&cloudClient){
-    const {data:sessionData,error:sessionError}=await cloudClient.auth.getSession();
-    if(sessionError){
-      toast('Could not verify your cloud session: '+(sessionError.message||'Please refresh and try again.'));
+    deletingUser=activeCloudUser||cloudUser;
+    if(!deletingUser?.id){
+      toast('Your cloud account is not ready. Nothing was deleted; refresh and try again.');
       editorAnimeRef=null;
       return;
     }
-    const sessionUser=sessionData?.session?.user||null;
-    if(activeCloudUser?.id&&sessionUser?.id!==activeCloudUser.id){
-      toast('Your cloud session changed. Refresh the collection before deleting.');
+    if(activeCloudUser?.id&&cloudUser?.id&&activeCloudUser.id!==cloudUser.id){
+      toast('Your cloud account changed. Refresh the collection before deleting.');
       editorAnimeRef=null;
       return;
     }
-    deletingUser=sessionUser;
   }
   const signedInUi=!!$('authSignedIn')&&!$('authSignedIn').hidden;
   if(workspace==='live'&&(activeCloudUser||cloudUser||signedInUi)&&!deletingUser){

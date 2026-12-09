@@ -1038,3 +1038,30 @@ dialog{border-color:color-mix(in srgb,var(--hub-accent),var(--line) 55%);backgro
   .public-collection-group .public-anime-card .card-meta{font-size:7px}
   .public-collection-group .public-anime-card .public-anime-genres{font-size:7px}
 }
+
+
+/* Public collection width correction: let each section grid fill its parent. */
+#publicAnimeGrid,.public-collection-group,.public-collection-group .anime-grid{
+  display:block;width:100%;max-width:none;min-width:0
+}
+.public-collection-group .anime-grid{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:stretch;gap:16px
+}
+.public-collection-group .public-anime-card{width:100%;min-width:0}
+.public-collection-group .public-anime-card .card-info h3{
+  font-size:12px;line-height:1.4;min-height:34px;
+  overflow-wrap:anywhere;text-overflow:clip
+}
+@media(max-width:900px){
+  .public-collection-group .anime-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+}
+@media(max-width:700px){
+  #publicAnimeGrid,.public-collection-group,.public-collection-group .anime-grid{width:100%;max-width:none}
+  .public-collection-group .anime-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .public-collection-group .public-anime-card .poster{height:160px}
+  .public-collection-group .public-anime-card .card-info{padding:11px}
+  .public-collection-group .public-anime-card .card-info h3{font-size:12px;min-height:34px}
+  .public-collection-group .public-anime-card .card-meta{font-size:8px;gap:6px}
+  .public-collection-group .public-anime-card .public-anime-genres{font-size:8px}
+}

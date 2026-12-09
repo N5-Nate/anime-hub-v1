@@ -665,39 +665,59 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
   const id=String($('animeId').value||'').trim();
   const title=$('animeTitle').value.trim();
   if(!id||!confirm('Delete this anime from your collection?'))return;
+
   const selected=anime.find(item=>String(item.id)===id)
     ||anime.find(item=>titleKey(item.title)===titleKey(title));
-  if(!selected){toast('Could not find this anime in the current collection. Close and reopen it, then try again.');return;}
+  if(!selected){
+    toast('Could not find this anime in the current collection. Close and reopen it, then try again.');
+    return;
+  }
+
   const isCloudCollection=workspace==='live'&&!!cloudUser;
+  const previousAnime=anime;
   const button=$('deleteAnimeBtn');
   button.disabled=true;
   cloudDeletionInProgress=isCloudCollection;
   clearTimeout(cloudSyncTimer);
+
   try{
     if(isCloudCollection){
       while(workspace==='live'&&cloudSyncRunning)await new Promise(resolve=>setTimeout(resolve,100));
-      const {error}=await cloud.from('anime_entries').delete().eq('user_id',cloudUser.id).eq('id',String(selected.id));
+      const {error}=await cloud.from('anime_entries').delete()
+        .eq('user_id',cloudUser.id).eq('id',String(selected.id));
       if(error)throw error;
-      const {data:remaining,error:checkError}=await cloud.from('anime_entries').select('id').eq('user_id',cloudUser.id).eq('id',String(selected.id));
+      const {data:remaining,error:checkError}=await cloud.from('anime_entries').select('id')
+        .eq('user_id',cloudUser.id).eq('id',String(selected.id));
       if(checkError)throw checkError;
       if(remaining?.length)throw new Error('The anime is still present in cloud storage.');
     }
-    const before=anime.length;
+
     anime=anime.filter(item=>item!==selected&&String(item.id)!==String(selected.id));
-    if(anime.length===before)throw new Error('The anime could not be removed from the in-memory collection.');
-    if(workspace==='test')localStorage.setItem(TEST_KEY,JSON.stringify(anime));
-    else if(!isCloudCollection)localStorage.setItem(GUEST_KEY,JSON.stringify(anime));
-    else localStorage.setItem(userStorageKey(cloudUser.id),JSON.stringify(anime));
-    const saved=JSON.parse(localStorage.getItem(workspace==='test'?TEST_KEY:isCloudCollection?userStorageKey(cloudUser.id):GUEST_KEY)||'[]');
-    if(saved.some(item=>String(item.id)===String(selected.id)))throw new Error('The anime was removed from the screen but remains in local storage.');
+    if(anime.length===previousAnime.length)throw new Error('The anime could not be removed from the collection.');
+
+    if(isCloudCollection){
+      localStorage.setItem(userStorageKey(cloudUser.id),JSON.stringify(anime));
+      const saved=JSON.parse(localStorage.getItem(userStorageKey(cloudUser.id))||'[]');
+      if(saved.some(item=>String(item.id)===String(selected.id)))throw new Error('The anime remains in local storage.');
+      render();
+    }else{
+      // Use the same persistence path as normal guest/test edits so the UI
+      // refreshes only after the correct local collection has been saved.
+      persist();
+      const storageKey=workspace==='test'?TEST_KEY:GUEST_KEY;
+      const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');
+      if(saved.some(item=>String(item.id)===String(selected.id)))throw new Error('The anime remains in local storage.');
+    }
+
     $('animeDialog').close();
-    render();
-    toast(isCloudCollection?'Anime deleted from your collection':'Anime deleted from your collection');
+    toast('Anime deleted from your collection');
     if(isCloudCollection)setSyncStatus('Deletion saved and verified in cloud','ok');
   }catch(error){
+    anime=previousAnime;
+    render();
     console.error('Anime Hub delete failed:',error);
-    toast('Could not delete anime: '+(error.message||'Please try again'));
-    if(isCloudCollection)setSyncStatus('Delete failed · '+(error.message||'Please try again'),'error');
+    toast('Could not delete anime: '+(error?.message||'Please try again'));
+    if(isCloudCollection)setSyncStatus('Delete failed · '+(error?.message||'Please try again'),'error');
   }finally{
     cloudDeletionInProgress=false;
     button.disabled=false;

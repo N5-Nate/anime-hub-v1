@@ -834,7 +834,7 @@ if(requestedPublicProfile) {
       if(data.collection_public) {
         $('publicCollectionSection').hidden=false;
         $('publicCollectionTitle').textContent=displayName+"'s collection";
-        $('publicCollectionSummary').textContent=animeList.length ? 'A look at the anime in this collection.' : 'This collection is public but does not have any anime in it yet.';
+        $('publicCollectionSummary').textContent=animeList.length ? 'A look at the anime in this collection.' : 'A personal anime collection will appear here as this member adds their favourites.';
         const sections=Array.isArray(data.collection_sections)&&data.collection_sections.length?data.collection_sections:['all'];
         const sectionDefs=[
           {key:'all',label:'All anime',items:animeList},
@@ -843,11 +843,14 @@ if(requestedPublicProfile) {
           {key:'watchlist',label:'Watchlist',items:animeList.filter(item=>item.status==='watchlist')},
           {key:'favourites',label:'Favourites',items:animeList.filter(item=>item.favourite)}
         ];
-        $('publicAnimeGrid').innerHTML=sections.map(key=>{
+        const visibleGroups=sections.map(key=>{
           const section=sectionDefs.find(item=>item.key===key);
           if(!section||!section.items.length)return '';
           return '<section class="public-collection-group"><h3><span>'+section.label+'</span><small>'+section.items.length+' '+(section.items.length===1?'TITLE':'TITLES')+'</small></h3><div class="anime-grid">'+section.items.map(renderPublicAnimeCard).join('')+'</div></section>';
-        }).join('')||'<div class="public-profile-empty">No anime in the selected sections yet.</div>';
+        }).join('');
+        $('publicAnimeGrid').innerHTML=visibleGroups||(animeList.length
+          ?'<div class="public-collection-empty"><div class="public-empty-mark">✦</div><div class="eyebrow">COLLECTION SECTIONS</div><h3>No titles in these sections yet</h3><p>This member has chosen which parts of their collection to show. There are no anime to display in the selected sections right now.</p></div>'
+          :'<div class="public-collection-empty"><div class="public-empty-mark">✦</div><div class="eyebrow">A COLLECTION IN THE MAKING</div><h3>This anime universe is just getting started</h3><p>There are no titles here yet. Check back later to see what this member adds to their collection.</p><a class="subtle-button" href="./">Explore Anime Hub</a></div>');
       }
     } catch(error) {
       console.error('Public Anime Hub profile:',error);
@@ -1988,8 +1991,8 @@ function updateSessionWayfinding(signedIn){
   if(welcomeButton){welcomeButton.innerHTML=signedIn?'Explore my library <span>→</span>':'Start discovering <span>→</span>';welcomeButton.href=signedIn?'./?view=all':'./?view=discover';}
   if(discoverCopy)discoverCopy.textContent=signedIn?'Explore Japanese animation, find something new and add it to your cloud-synced collection.':'Browse without signing up. Add anime to a guest collection saved on this device, then create an account whenever you want cloud sync.';
   if(collectionMode)collectionMode.textContent=signedIn?'CLOUD COLLECTION':'GUEST COLLECTION';
-  if(emptyHeading)emptyHeading.textContent=signedIn?'Your next favourite starts here.':'Your guest collection starts here.';
-  if(emptyCopy)emptyCopy.textContent=signedIn?'Your collection is waiting to take shape. Add a title you already love, or explore highly rated anime to find something new.':'You can add anime and track episodes without an account. Your guest collection stays on this device until you sign in to transfer it.';
+  if(emptyHeading)emptyHeading.textContent=signedIn?'Your anime universe starts here.':'Your guest collection starts here.';
+  if(emptyCopy)emptyCopy.textContent=signedIn?'Your library is ready for its first title. Add an anime you already love, or discover something new and start tracking your episodes.':'No account needed to get started. Add an anime, track your episodes and build your collection on this device. You can create an account later to sync it across devices.';
 }
 async function handleAuthSession(session) {
   cloudUser = session?.user || null;

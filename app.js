@@ -172,6 +172,7 @@ let detailEpisodeGuide=null;
 let detailSelectedSeason=1;
 let detailEpisodeReadOnly=true;
 let selectedCatalogueItem=null;
+let editorAnimeRef=null;
 let editorEpisodeGuide=null;
 let editorWatchedEpisodes=new Set();
 let editorSelectedSeason=1;
@@ -619,7 +620,7 @@ window.addEventListener('popstate',()=>{
   if(['home','watching','watchlist','completed','all','discover'].includes(next))view(next);
 });
 function seasonText(a){return a.seasons.map(s=>'S'+s.number+':'+s.episode+'/'+(s.total||'?')).join('\n');}
-function openForm(a){$('animeForm').reset();$('animeId').value=a?.id||'';$('modalTitle').textContent=a?'Edit anime':'Add anime';$('animeTitle').value=a?.title||'';selectedCatalogueItem=a?.catalogue?.provider==='tmdb'?{...a.catalogue,title:a.title}:null;editorEpisodeGuide=a?.episodeGuide||null;editorWatchedEpisodes=new Set(Array.isArray(a?.watchedEpisodes)?a.watchedEpisodes:[]);editorSelectedSeason=Number(a?.currentSeason)||1;$('catalogueResults').replaceChildren();$('catalogueSearchStatus').textContent=selectedCatalogueItem?'TMDB artwork linked · search again to replace it':'Search the catalogue to add official artwork and details';$('animeStatus').value=a?.status||'watching';$('animePriority').value=a?.priority||'';$('animeEpisode').value=a?.episode??0;$('animeTotal').value=a?.total||'';$('animePoster').value=a?.poster||'';$('animeNote').value=a?.note||'';$('animeFavourite').checked=!!a?.favourite;$('seasonData').value=a?seasonText(a):'S1:0/?';$('deleteAnimeBtn').hidden=!a;renderEpisodeTracker();$('animeDialog').showModal();}
+function openForm(a){editorAnimeRef=a||null;$('animeForm').reset();$('animeId').value=a?.id??'';$('modalTitle').textContent=a?'Edit anime':'Add anime';$('animeTitle').value=a?.title||'';selectedCatalogueItem=a?.catalogue?.provider==='tmdb'?{...a.catalogue,title:a.title}:null;editorEpisodeGuide=a?.episodeGuide||null;editorWatchedEpisodes=new Set(Array.isArray(a?.watchedEpisodes)?a.watchedEpisodes:[]);editorSelectedSeason=Number(a?.currentSeason)||1;$('catalogueResults').replaceChildren();$('catalogueSearchStatus').textContent=selectedCatalogueItem?'TMDB artwork linked · search again to replace it':'Search the catalogue to add official artwork and details';$('animeStatus').value=a?.status||'watching';$('animePriority').value=a?.priority||'';$('animeEpisode').value=a?.episode??0;$('animeTotal').value=a?.total||'';$('animePoster').value=a?.poster||'';$('animeNote').value=a?.note||'';$('animeFavourite').checked=!!a?.favourite;$('seasonData').value=a?seasonText(a):'S1:0/?';$('deleteAnimeBtn').hidden=!a;renderEpisodeTracker();$('animeDialog').showModal();}
 function renderEpisodeTracker(){const status=$('episodeTrackerStatus'),panel=$('episodeTrackerList'),select=$('episodeSeasonSelect');if(!editorEpisodeGuide?.seasons?.length){status.textContent='Load official seasons and episodes from the anime catalogue.';select.innerHTML='';panel.innerHTML='';return;}const seasons=editorEpisodeGuide.seasons;select.innerHTML=seasons.map(s=>'<option value="'+Number(s.number)+'" '+(Number(s.number)===Number(editorSelectedSeason)?'selected':'')+'>'+esc(s.name||('Season '+s.number))+'</option>').join('');const chosen=seasons.find(s=>Number(s.number)===Number(editorSelectedSeason))||seasons[0];editorSelectedSeason=Number(chosen.number);const episodes=chosen.episodes||[];const all=seasons.flatMap(s=>s.episodes||[]);const done=editorWatchedEpisodes.size;status.textContent=done+' of '+all.length+' episodes watched · '+(all.length?Math.round(done/all.length*100):0)+'% complete';panel.innerHTML=episodes.length?episodes.map(ep=>{const key=chosen.number+':'+ep.number,checked=editorWatchedEpisodes.has(key);return '<button type="button" class="episode-row '+(checked?'watched':'')+'" data-toggle-episode="'+key+'"><span class="episode-check">'+(checked?'✓':'○')+'</span><span class="episode-copy"><strong>EP '+Number(ep.number)+': '+esc(ep.name||('Episode '+ep.number))+'</strong>'+(ep.air_date?'<small>'+esc(ep.air_date)+'</small>':'')+'</span><span class="episode-state">'+(checked?'Watched':'Mark watched')+'</span></button>';}).join(''):'<p class="episode-empty">No episode list is available for this season.</p>';}
 async function loadEpisodeGuide(){const catalogue=selectedCatalogueItem||anime.find(x=>x.id===$('animeId').value)?.catalogue;if(!catalogue?.providerId){toast('Search and select this anime in the catalogue first');return;}if(catalogue.mediaType==='movie'){toast('This catalogue entry is a movie, so it has no season list');return;}const button=$('loadEpisodeGuideBtn');button.disabled=true;$('episodeTrackerStatus').textContent='Loading seasons and episodes…';try{const {data,error}=await cloudClient.functions.invoke('tmdb-search',{body:{action:'details',media_type:'tv',id:Number(catalogue.providerId)}});if(error)throw error;if(!data?.seasons?.length)throw new Error('No season information was returned');editorEpisodeGuide=data;const firstIncomplete=data.seasons.find(s=>(s.episodes||[]).some(ep=>!editorWatchedEpisodes.has(s.number+':'+ep.number)));editorSelectedSeason=Number(firstIncomplete?.number||data.seasons[0].number);renderEpisodeTracker();toast('Season and episode list loaded');}catch(error){console.error('Episode guide load failed',error);let detail=error?.message||'Please try again';try{const response=error?.context;if(response&&typeof response.clone==='function'){const payload=await response.clone().json();if(payload?.error)detail=payload.error+(payload.upstreamStatus?' (TMDB '+payload.upstreamStatus+')':'');}}catch{}$('episodeTrackerStatus').textContent='Could not load episodes: '+detail;}finally{button.disabled=false;}}
 $('loadEpisodeGuideBtn').addEventListener('click',loadEpisodeGuide);
@@ -628,7 +629,7 @@ document.addEventListener('click',e=>{const target=e.target instanceof Element?e
 function parseSeasons(text,episode,total){const rows=String(text||'').split(/\n|,/).map(x=>x.trim()).filter(Boolean),out=[];for(const row of rows){const m=row.match(/^S?(\d+)\s*:\s*(\d+)\s*\/\s*(\d+|\?)$/i);if(m)out.push({number:Number(m[1]),episode:Number(m[2]),total:m[3]==='?'?0:Number(m[3])});}if(!out.length)out.push({number:1,episode:Number(episode)||0,total:Number(total)||0});return out.sort((a,b)=>a.number-b.number);}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600);}
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;if(e.target.closest('button,a,input,select,textarea'))return;const card=e.target.closest('[data-details],[data-public-details]');if(!card)return;e.preventDefault();if(card.hasAttribute('data-public-details'))openAnimeDetails(publicAnimeCollection[Number(card.dataset.publicDetails)],{readOnly:true,owner:'This member'});else openAnimeDetails(anime.find(a=>String(a.id)===card.dataset.details),{readOnly:false});});
-document.addEventListener('click',e=>{const target=e.target instanceof Element?e.target:e.target?.parentElement;if(!target)return;const v=target.closest('[data-view]');if(v)view(v.dataset.view);const edit=target.closest('[data-edit]');if(edit){openForm(anime.find(a=>a.id===edit.dataset.edit));return;}const publicDetails=target.closest('[data-public-details]');if(publicDetails){openAnimeDetails(publicAnimeCollection[Number(publicDetails.dataset.publicDetails)],{readOnly:true,owner:'This member'});return;}const details=target.closest('[data-details]');if(details&&!target.closest('button')){openAnimeDetails(anime.find(a=>String(a.id)===details.dataset.details),{readOnly:false});return;}const ep=target.closest('[data-ep]');if(ep){const a=anime.find(x=>x.id===ep.dataset.ep);if(Array.isArray(a.watchedEpisodes)&&a.episodeGuide?.seasons?.length){const next=a.episodeGuide.seasons.flatMap(s=>(s.episodes||[]).map(item=>({season:Number(s.number),episode:Number(item.number)}))).find(item=>!a.watchedEpisodes.includes(item.season+':'+item.episode));if(next){a.watchedEpisodes.push(next.season+':'+next.episode);a.seasons=a.episodeGuide.seasons.map(s=>({number:Number(s.number),episode:(s.episodes||[]).filter(item=>a.watchedEpisodes.includes(s.number+':'+item.number)).length,total:(s.episodes||[]).length}));const current=a.seasons.find(s=>s.number===next.season);a.currentSeason=current.number;a.episode=current.episode;a.total=current.total;const all=a.episodeGuide.seasons.flatMap(s=>s.episodes||[]).length;if(a.watchedEpisodes.length>=all){a.status='completed';toast('Completed — well done!');}else toast('Episode marked watched');}else toast('All available episodes are already watched');}else{const s=activeSeason(a);s.episode++;if(s.total&&s.episode>=s.total){s.episode=s.total;const next=a.seasons.find(x=>x.number===s.number+1);if(next){a.currentSeason=next.number;toast('Season complete — moved to next season');}else{a.status='completed';toast('Completed — well done!');}}a.episode=activeSeason(a).episode;a.total=activeSeason(a).total;}persist();}});
+document.addEventListener('click',e=>{const target=e.target instanceof Element?e.target:e.target?.parentElement;if(!target)return;const v=target.closest('[data-view]');if(v)view(v.dataset.view);const edit=target.closest('[data-edit]');if(edit){openForm(anime.find(a=>String(a.id)===String(edit.dataset.edit)));return;}const publicDetails=target.closest('[data-public-details]');if(publicDetails){openAnimeDetails(publicAnimeCollection[Number(publicDetails.dataset.publicDetails)],{readOnly:true,owner:'This member'});return;}const details=target.closest('[data-details]');if(details&&!target.closest('button')){openAnimeDetails(anime.find(a=>String(a.id)===details.dataset.details),{readOnly:false});return;}const ep=target.closest('[data-ep]');if(ep){const a=anime.find(x=>x.id===ep.dataset.ep);if(Array.isArray(a.watchedEpisodes)&&a.episodeGuide?.seasons?.length){const next=a.episodeGuide.seasons.flatMap(s=>(s.episodes||[]).map(item=>({season:Number(s.number),episode:Number(item.number)}))).find(item=>!a.watchedEpisodes.includes(item.season+':'+item.episode));if(next){a.watchedEpisodes.push(next.season+':'+next.episode);a.seasons=a.episodeGuide.seasons.map(s=>({number:Number(s.number),episode:(s.episodes||[]).filter(item=>a.watchedEpisodes.includes(s.number+':'+item.number)).length,total:(s.episodes||[]).length}));const current=a.seasons.find(s=>s.number===next.season);a.currentSeason=current.number;a.episode=current.episode;a.total=current.total;const all=a.episodeGuide.seasons.flatMap(s=>s.episodes||[]).length;if(a.watchedEpisodes.length>=all){a.status='completed';toast('Completed — well done!');}else toast('Episode marked watched');}else toast('All available episodes are already watched');}else{const s=activeSeason(a);s.episode++;if(s.total&&s.episode>=s.total){s.episode=s.total;const next=a.seasons.find(x=>x.number===s.number+1);if(next){a.currentSeason=next.number;toast('Season complete — moved to next season');}else{a.status='completed';toast('Completed — well done!');}}a.episode=activeSeason(a).episode;a.total=activeSeason(a).total;}persist();}});
 ['addTopBtn','emptyAddBtn'].forEach(id=>$(id).addEventListener('click',()=>openForm()));$('emptyDiscoverBtn').addEventListener('click',()=>view('discover'));
 document.querySelectorAll('[data-landing-action]').forEach(button=>button.addEventListener('click',()=>{
   const action=button.dataset.landingAction;
@@ -662,35 +663,52 @@ function saveAnime(e){
 }
 $('animeForm').addEventListener('submit',saveAnime);
 $('deleteAnimeBtn').addEventListener('click',async()=>{
-  const id=String($('animeId').value||'').trim();
+  const id=String($('animeId').value??'').trim();
   const title=$('animeTitle').value.trim();
   if(!id||!confirm('Delete this anime from your collection?'))return;
-  const selected=anime.find(item=>String(item.id)===id)
-    ||anime.find(item=>titleKey(item.title)===titleKey(title));
-  if(!selected){toast('Could not find this anime in the current collection. Close and reopen it, then try again.');return;}
 
-  const isCloudCollection=workspace==='live'&&!!cloudUser;
+  // Resolve the exact object opened in the editor first. The hidden form ID is
+  // only a fallback because detail views can pass an enriched object snapshot.
+  const identityKeys=new Set(animeIdentityKeys(editorAnimeRef||{title}));
+  let selected=editorAnimeRef&&anime.includes(editorAnimeRef)?editorAnimeRef:null;
+  if(!selected)selected=anime.find(item=>String(item.id)===id)||null;
+  if(!selected&&identityKeys.size){
+    selected=anime.find(item=>animeIdentityKeys(item).some(key=>identityKeys.has(key)))||null;
+  }
+
+  // Close immediately after confirmation so no failed lookup/storage operation
+  // can leave the editor covering its own error message.
+  $('animeDialog').close();
+  if(!selected){
+    toast('Could not match this anime to your collection. Refresh the library and try again.');
+    editorAnimeRef=null;
+    return;
+  }
+
+  const isCloudCollection=workspace==='live'&&!!activeCloudUser;
+  const deletingUser=isCloudCollection?activeCloudUser:null;
   const previousAnime=anime.slice();
   anime=anime.filter(item=>item!==selected&&String(item.id)!==String(selected.id));
   try{
-    if(isCloudCollection)localStorage.setItem(userStorageKey(cloudUser.id),JSON.stringify(anime));
-    else localStorage.setItem(workspace==='test'?TEST_KEY:GUEST_KEY,JSON.stringify(anime));
-    $('animeDialog').close();
+    const storageKey=isCloudCollection?userStorageKey(deletingUser.id):(workspace==='test'?TEST_KEY:GUEST_KEY);
+    localStorage.setItem(storageKey,JSON.stringify(anime));
     render();
   }catch(error){
-    anime=previousAnime;render();
+    anime=previousAnime;
+    try{render();}catch(renderError){console.error('Anime Hub render after delete rollback failed:',renderError);}
     toast('Could not delete anime: '+(error?.message||'Please try again'));
+    editorAnimeRef=null;
     return;
   }
+  editorAnimeRef=null;
   if(!isCloudCollection){toast('Anime deleted from your collection');return;}
 
-  const button=$('deleteAnimeBtn');
-  button.disabled=true;cloudDeletionInProgress=true;clearTimeout(cloudSyncTimer);
+  cloudDeletionInProgress=true;clearTimeout(cloudSyncTimer);
   try{
     while(workspace==='live'&&cloudSyncRunning)await new Promise(resolve=>setTimeout(resolve,100));
-    const {error}=await cloud.from('anime_entries').delete().eq('user_id',cloudUser.id).eq('id',String(selected.id));
+    const {error}=await cloud.from('anime_entries').delete().eq('user_id',deletingUser.id).eq('id',String(selected.id));
     if(error)throw error;
-    const {data:remaining,error:checkError}=await cloud.from('anime_entries').select('id').eq('user_id',cloudUser.id).eq('id',String(selected.id));
+    const {data:remaining,error:checkError}=await cloud.from('anime_entries').select('id').eq('user_id',deletingUser.id).eq('id',String(selected.id));
     if(checkError)throw checkError;
     if(remaining?.length)throw new Error('The anime is still present in cloud storage.');
     setSyncStatus('Deletion saved and verified in cloud','ok');
@@ -698,13 +716,13 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
   }catch(error){
     console.error('Anime Hub cloud delete failed:',error);
     anime=previousAnime;
-    localStorage.setItem(userStorageKey(cloudUser.id),JSON.stringify(anime));
+    localStorage.setItem(userStorageKey(deletingUser.id),JSON.stringify(anime));
     render();
     setSyncStatus('Delete failed · '+(error?.message||'Please try again'),'error');
     toast('Cloud deletion failed. The anime has been restored.');
   }finally{
-    cloudDeletionInProgress=false;button.disabled=false;
-    if(cloudSyncPending&&cloudUser&&workspace==='live'){cloudSyncPending=false;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(syncCollectionToCloud,250);}
+    cloudDeletionInProgress=false;
+    if(cloudSyncPending&&activeCloudUser&&workspace==='live'){cloudSyncPending=false;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(syncCollectionToCloud,250);}
   }
 });
 

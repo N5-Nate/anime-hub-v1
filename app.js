@@ -612,7 +612,7 @@ function openLandingAuth(mode){
     panel.hidden=false;
     $('guestSignInBtn').hidden=true;
     setAuthMessage(mode==='signup'?'Create your free Anime Hub account to sync your collection across devices.':'Welcome back. Sign in to access your Anime Hub collection.');
-    panel.scrollIntoView({behavior:'smooth',block:'center'});
+    // The panel is fixed over the landing page; do not scroll past the full-height landing section.
     setTimeout(()=>$('authEmail')?.focus({preventScroll:true}),350);
   }
 }

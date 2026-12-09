@@ -854,8 +854,17 @@ if(requestedPublicProfile) {
       status.innerHTML='<div class="public-profile-empty"><div class="eyebrow">COULD NOT LOAD PROFILE</div><h1>Something went wrong</h1><p>Please refresh the page and try again.</p></div>';
     }
   }
+  function formatPublicAnimeTitle(value) {
+    const original=String(value||'Untitled anime').trim();
+    if(!original || original!==original.toLocaleUpperCase())return original;
+    const stylized=new Set(['SPY×FAMILY','BOFURI','FLCL','AKIRA']);
+    if(stylized.has(original))return original;
+    return original.toLocaleLowerCase().replace(/(^|[\\s:—-])([\\p{L}])/gu,(_,prefix,letter)=>prefix+letter.toLocaleUpperCase());
+  }
   function renderPublicAnimeCard(item) {
-    const title=esc(item.title||'Untitled anime');
+    const displayTitle=formatPublicAnimeTitle(item.title||'Untitled anime');
+    const title=esc(displayTitle);
+    const storedTitle=esc(item.title||'Untitled anime');
     const poster=/^https?:\/\//i.test(item.poster||'')?'<img loading="lazy" src="'+esc(item.poster)+'" alt="'+title+' poster" onerror="this.style.display=\'none\'">':'<div class="poster-placeholder">'+title.slice(0,2).toUpperCase()+'</div>';
     const watched=Array.isArray(item.watchedEpisodes)?item.watchedEpisodes.length:0;
     const guideTotal=item.episodeGuide?.seasons?.reduce((n,s)=>n+(Array.isArray(s.episodes)?s.episodes.length:0),0)||0;
@@ -863,7 +872,7 @@ if(requestedPublicProfile) {
     const rating=Number(item.catalogue?.vote_average||item.rating)>0?'★ '+Number(item.catalogue?.vote_average||item.rating).toFixed(1):'';
     const personalRating=Number(item.personalRating)>0?'★ '+Number(item.personalRating).toFixed(1)+'/5':'';
     const genres=animeGenreNames(item).slice(0,3).join(' · ');
-    return '<article class="anime-card public-anime-card anime-card-clickable" data-public-details="'+publicAnimeCollection.indexOf(item)+'" data-public-title="'+title+'" tabindex="0" role="button" aria-label="View details for '+title+'"><div class="poster">'+poster+'<span class="status-tag">'+esc(statusName(item.status))+'</span>'+(item.favourite?'<span class="favourite">♥</span>':'')+'</div><div class="card-info"><h3 title="'+title+'">'+title+'</h3><div class="card-meta"><span>'+esc(item.status==='watchlist'?(item.priority||'Plan to watch'):progress||statusName(item.status))+'</span>'+(rating?'<span class="public-anime-rating">'+esc(rating)+'</span>':'')+(personalRating?'<span class="public-anime-rating personal-card-rating" title="Member rating">'+esc(personalRating)+'</span>':'')+'</div>'+(genres?'<small class="public-anime-genres">'+esc(genres)+'</small>':'')+'</div></article>';
+    return '<article class="anime-card public-anime-card anime-card-clickable" data-public-details="'+publicAnimeCollection.indexOf(item)+'" data-public-title="'+storedTitle+'" tabindex="0" role="button" aria-label="View details for '+title+'"><div class="poster">'+poster+'<span class="status-tag">'+esc(statusName(item.status))+'</span>'+(item.favourite?'<span class="favourite">♥</span>':'')+'</div><div class="card-info"><h3 title="'+title+'">'+title+'</h3><div class="card-meta"><span>'+esc(item.status==='watchlist'?(item.priority||'Plan to watch'):progress||statusName(item.status))+'</span>'+(rating?'<span class="public-anime-rating">'+esc(rating)+'</span>':'')+(personalRating?'<span class="public-anime-rating personal-card-rating" title="Member rating">'+esc(personalRating)+'</span>':'')+'</div>'+(genres?'<small class="public-anime-genres">'+esc(genres)+'</small>':'')+'</div></article>';
   }
   const publicProfileRoot=$('publicProfilePage');
   if(publicProfileRoot&&!publicProfileRoot.dataset.detailClicksBound){

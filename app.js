@@ -793,7 +793,7 @@ const requestedPublicProfile = new URLSearchParams(location.search).get('profile
 if(requestedPublicProfile) {
   document.querySelector('.app-shell').hidden = true;
   const mobileNav = document.querySelector('.mobile-nav');
-  if (mobileNav) mobileNav.hidden = false;
+  if (mobileNav) mobileNav.hidden = true;
   $('publicProfilePage').hidden = false;
   async function loadPublicProfile() {
     const status = $('publicProfileStatus');

@@ -1319,3 +1319,14 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
   .public-profile-page{padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(22px + env(safe-area-inset-bottom))}
   .public-landing-header{padding-top:env(safe-area-inset-top)}
 }
+
+
+/* Settings page exit control */
+.settings-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.settings-heading-copy{min-width:0}
+.settings-close-button{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:38px}
+@media(max-width:700px){
+  .settings-heading{gap:10px}
+  .settings-close-button{min-height:36px;padding:8px 10px}
+  .settings-heading-copy p{max-width:42ch}
+}

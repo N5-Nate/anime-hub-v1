@@ -34,27 +34,25 @@
     try {
       const roleResult=await db.from('user_roles').select('role').eq('user_id',user.id).maybeSingle();
       fbState.role=roleResult.data?.role || 'user';
-      const [postsResult,mineResult]=await Promise.all([
+      const [postsResult,myStateResult]=await Promise.all([
         db.from('anime_hub_feedback_posts').select('id,title,body,category,visibility,assigned_role,status,owner_decision_note,created_at,updated_at').order('updated_at',{ascending:false}).limit(100),
-        db.from('anime_hub_feedback_posts').select('id').eq('author_id',user.id)
+        db.rpc('anime_hub_feedback_my_state')
       ]);
       if(postsResult.error) throw postsResult.error;
-      if(mineResult.error) throw mineResult.error;
+      if(myStateResult.error) throw myStateResult.error;
       fbState.items=postsResult.data||[];
-      fbState.ownIds=new Set((mineResult.data||[]).map(p=>p.id));
+      fbState.ownIds=new Set(myStateResult.data?.my_post_ids||[]);
+      fbState.votes=new Set(myStateResult.data?.my_vote_post_ids||[]);
       const ids=fbState.items.map(p=>p.id);
-      fbState.votes=new Set(); fbState.voteCounts=new Map(); fbState.commentCounts=new Map();
+      fbState.voteCounts=new Map(); fbState.commentCounts=new Map();
       if(ids.length){
-        const [votes,myVotes,comments]=await Promise.all([
+        const [votes,comments]=await Promise.all([
           db.from('anime_hub_feedback_votes').select('post_id').in('post_id',ids),
-          db.from('anime_hub_feedback_votes').select('post_id').eq('user_id',user.id).in('post_id',ids),
           db.from('anime_hub_feedback_comments').select('post_id,is_internal').in('post_id',ids)
         ]);
         if(votes.error) throw votes.error;
-        if(myVotes.error) throw myVotes.error;
         if(comments.error) throw comments.error;
         (votes.data||[]).forEach(v=>fbState.voteCounts.set(v.post_id,(fbState.voteCounts.get(v.post_id)||0)+1));
-        (myVotes.data||[]).forEach(v=>fbState.votes.add(v.post_id));
         (comments.data||[]).forEach(c=>{if(!c.is_internal)fbState.commentCounts.set(c.post_id,(fbState.commentCounts.get(c.post_id)||0)+1);});
       }
       renderFeedbackHub();
@@ -180,7 +178,7 @@
     const db=fbDb(),user=fbUser(); if(!db||!user)return;
     try{
       if(fbState.votes.has(post.id)){
-        const {error}=await db.from('anime_hub_feedback_votes').delete().eq('post_id',post.id).eq('user_id',user.id);if(error)throw error;
+        const {error}=await db.rpc('anime_hub_feedback_remove_vote',{p_post_id:post.id});if(error)throw error;
       }else{
         const {error}=await db.from('anime_hub_feedback_votes').insert({post_id:post.id,user_id:user.id});if(error)throw error;
       }

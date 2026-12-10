@@ -1,0 +1,71 @@
+name: Anime Hub role infrastructure validation
+
+on:
+  pull_request:
+    paths:
+      - 'app.js'
+      - 'feedback.js'
+      - 'index.html'
+      - 'styles.css'
+      - 'sw.js'
+      - 'supabase/migrations/**'
+      - '.github/workflows/role-infrastructure-validation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'app.js'
+      - 'feedback.js'
+      - 'index.html'
+      - 'styles.css'
+      - 'sw.js'
+      - 'supabase/migrations/**'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check feedback.js
+          node --check sw.js
+      - name: Run role infrastructure smoke checks
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const app = fs.readFileSync('app.js', 'utf8');
+          const feedback = fs.readFileSync('feedback.js', 'utf8');
+          const sw = fs.readFileSync('sw.js', 'utf8');
+          const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+          assert.equal(new Set(ids).size, ids.length, 'HTML must not contain duplicate IDs');
+          for (const id of [
+            'staffNavItem','staffWorkspaceBtn','staffDashboard','staffAccountPanel',
+            'staffUserSelect','staffRoleSelect','saveStaffRoleBtn','staffRoleList',
+            'rolePermissionPanel','rolePermissionList','roleAuditList'
+          ]) assert(ids.includes(id), 'Missing required role UI element: ' + id);
+          assert(app.includes("anime_hub_current_role_access"), 'App must load server-verified role access');
+          assert(app.includes("anime_hub_owner_set_role"), 'Owner appointment RPC must be wired');
+          assert(app.includes("anime_hub_owner_set_permission"), 'Permission override RPC must be wired');
+          assert(app.includes("'staff'"), 'Staff workspace route must be supported');
+          assert(feedback.includes("feedback.review_all"), 'Feedback Hub must respect all-review permission');
+          assert(feedback.includes("feedback.route"), 'Feedback Hub must respect routing permission');
+          assert(html.includes('20261210-roles1') && sw.includes('20261210-roles1'), 'App and PWA asset versions must match');
+          assert(sw.includes("anime-hub-v177"), 'PWA cache key must be bumped');
+          for (const name of [
+            '20261210221546_anime_hub_role_infrastructure_foundation.sql',
+            '20261210221603_anime_hub_role_permission_controls.sql',
+            '20261210221647_anime_hub_role_permission_override_reset.sql',
+            '20261210222000_preserve_role_audit_when_accounts_deleted.sql',
+            '20261210222036_enable_scoped_admin_member_account_management.sql',
+            '20261210222122_align_feedback_workflow_with_staff_permissions.sql'
+          ]) assert(fs.existsSync('supabase/migrations/' + name), 'Missing migration file: ' + name);
+          console.log('Role infrastructure smoke checks passed.');
+          NODE

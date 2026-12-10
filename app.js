@@ -2575,6 +2575,9 @@ function renderStaffDashboard(){
   const canReview=permissions.includes('feedback.review_all')||permissions.includes('feedback.review_assigned');
   $('staffFeedbackBtn').hidden=!canReview;
   $('staffQueueEmpty').hidden=canReview;
+  const canViewAccounts=role==='admin'&&permissions.includes('accounts.view');
+  $('staffAccountPanel').hidden=!canViewAccounts;
+  if(canViewAccounts)loadStaffAccounts();
 }
 async function refreshOwnerDashboard() {
   const panel=$('ownerPanel');
@@ -2596,6 +2599,46 @@ async function refreshOwnerDashboard() {
   if(currentView==='staff')render();
   if(ownerRoleActive)await loadOwnerUsers();
 }
+async function loadStaffAccounts(){
+  const list=$('staffAccountList');if(!list)return;
+  list.replaceChildren();
+  const {data,error}=await cloud.rpc('anime_hub_staff_list_accounts');
+  if(error){const p=document.createElement('p');p.className='owner-muted';p.textContent='Could not load member accounts: '+error.message;list.append(p);return;}
+  const query=String($('staffAccountSearch')?.value||'').trim().toLowerCase();
+  const accounts=(data||[]).filter(u=>String(u.email||'').toLowerCase().includes(query)||String(u.account_status||'active').includes(query));
+  if(!accounts.length){const p=document.createElement('p');p.className='owner-muted';p.textContent=query?'No member accounts match your search.':'No member accounts found.';list.append(p);return;}
+  const canManage=!!window.animeHubRoleAccess?.permissions?.includes('accounts.manage_status');
+  accounts.forEach(user=>{
+    const row=document.createElement('article');row.className='staff-account-row';
+    const info=document.createElement('div');info.className='staff-account-info';
+    const email=document.createElement('strong');email.textContent=user.email||'Member account';
+    const meta=document.createElement('span');meta.textContent=(user.account_status||'active').toUpperCase()+' · Joined '+formatAccountDate(user.created_at)+' · Last sign-in '+formatAccountDate(user.last_sign_in_at);
+    info.append(email,meta);
+    const button=document.createElement('button');button.type='button';button.className=user.account_status==='suspended'?'primary-button':'subtle-button';
+    button.textContent=user.account_status==='suspended'?'Restore member':'Suspend member';
+    button.disabled=!canManage;
+    button.addEventListener('click',()=>toggleStaffMemberAccess(user));
+    row.append(info,button);list.append(row);
+  });
+}
+async function toggleStaffMemberAccess(user){
+  const suspended=user.account_status==='suspended';
+  let reason=null;
+  if(suspended){
+    if(!confirm('Restore access for '+user.email+'?'))return;
+  }else{
+    reason=prompt('Optional reason for suspending '+user.email+':')||null;
+    if(!confirm('Suspend '+user.email+'? They will lose access to their collection until restored.'))return;
+  }
+  try{
+    const rpc=suspended?'anime_hub_restore_user':'anime_hub_suspend_user';
+    const args=suspended?{target_user:user.user_id}:{target_user:user.user_id,reason};
+    const {error}=await cloud.rpc(rpc,args);if(error)throw error;
+    await loadStaffAccounts();
+  }catch(e){alert('Could not update member access: '+e.message);}
+}
+$('refreshStaffAccountsBtn').addEventListener('click',loadStaffAccounts);
+$('staffAccountSearch').addEventListener('input',loadStaffAccounts);
 function renderStaffRoleManager(){
   const userSelect=$('staffUserSelect'),list=$('staffRoleList');
   if(!userSelect||!list)return;

@@ -8,7 +8,7 @@
   <title>Anime Hub</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261210-settings-auth-fix1">
+  <link rel="stylesheet" href="./styles.css?v=20261210-public-profile1">
 </head>
 <body>
   <section class="public-landing" id="publicLanding" hidden aria-labelledby="publicLandingTitle">
@@ -494,7 +494,7 @@
     })
     .finally(function() {
       var app = document.createElement('script');
-      app.src = './app.js?v=20261210-tester-audit3';
+      app.src = './app.js?v=20261210-public-profile1';
       app.onload = function() { window.__animeHubAppLoaded = true; };
       app.onerror = function() {
         window.__animeHubAppFailed = true;

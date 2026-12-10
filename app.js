@@ -1410,12 +1410,21 @@ if(requestedPublicProfile) {
         status.innerHTML = '<div class="public-profile-empty"><div class="eyebrow">PROFILE UNAVAILABLE</div><h1>This profile cannot be found</h1><p>It may not exist, or its owner may have made it private.</p></div>';
         return;
       }
-      const avatar = /^https?:\/\//i.test(data.avatar_url||'') ? data.avatar_url : '';
+      const safeProfileImageUrl = value => {
+        try {
+          const url = new URL(String(value||''));
+          return url.protocol === 'https:' ? url.href : '';
+        } catch (_) { return ''; }
+      };
+      const avatar = safeProfileImageUrl(data.avatar_url);
       const displayName = esc(data.display_name||data.username||'Anime Fan');
       const username = esc(data.username||requestedPublicProfile);
       const bio = esc(data.bio||'');
-      const animeList = Array.isArray(data.anime) ? data.anime : [];
-      const featuredList = Array.isArray(data.featured_anime) ? data.featured_anime : [];
+      const animeList = Array.isArray(data.anime) ? data.anime.filter(item=>item&&typeof item==='object') : [];
+      const featuredList = Array.isArray(data.featured_anime)
+        ? data.featured_anime.filter(item=>item&&typeof item==='object').slice(0,3)
+        : [];
+      const collectionIsPublic = data.collection_public === true;
       publicAnimeCollection=[...animeList,...featuredList.filter(item=>!animeList.some(entry=>entry.id===item.id))];
       const themeKey=HUB_THEMES.includes(data.theme_key)?data.theme_key:'midnight';
       applyHubTheme(themeKey,data.theme_settings);
@@ -1425,19 +1434,41 @@ if(requestedPublicProfile) {
       const favouriteCount=animeList.filter(a=>a.favourite).length;
       const episodeCount=animeList.reduce((sum,a)=>sum+(Array.isArray(a.watchedEpisodes)?a.watchedEpisodes.length:(Array.isArray(a.seasons)?a.seasons.reduce((n,s)=>n+Number(s.episode||0),0):Number(a.episode||0))),0);
       const hero = $('publicProfileHero');
-      const hasBanner=typeof data.banner_url==='string'&&data.banner_url.startsWith('https://');
-      hero.className='public-profile-hero theme-'+themeKey+(hasBanner?' has-custom-banner':'');
-      if(themeKey==='custom'){const selected=sanitizeHubThemeSettings(data.theme_settings);const accent=HUB_THEME_PALETTES.accents[selected.accent];const bg=HUB_THEME_PALETTES.backgrounds[selected.background];const panels=HUB_THEME_PALETTES.panels[selected.panel];hero.style.setProperty('--profile-accent',accent.accent);hero.style.background=`radial-gradient(ellipse at 90% 0%,${accent.accent}33,transparent 48%),linear-gradient(140deg,${bg.bg},${panels.panel})`;}else{hero.style.removeProperty('--profile-accent');hero.style.removeProperty('background');}
-      hero.style.setProperty('--profile-banner-image',hasBanner?'url("'+data.banner_url.replace(/["\\\\]/g,'')+'")':'none');
-      hero.style.setProperty('--profile-banner-x',(Number(data.banner_position_x??50))+'%');
-      hero.style.setProperty('--profile-banner-y',(Number(data.banner_position_y??50))+'%');
-      hero.style.setProperty('--profile-banner-zoom',String(Number(data.banner_zoom??1)));
-      hero.innerHTML = '<div class="public-profile-identity">'+(avatar?'<img class="public-profile-avatar" src="'+esc(avatar)+'" alt="">':'<div class="public-profile-avatar public-profile-avatar-fallback">✦</div>')+'<div class="public-profile-names"><div class="eyebrow">ANIME HUB MEMBER</div><h1>'+displayName+'</h1><p>@'+username+'</p></div></div>'+(bio?'<p class="public-profile-bio">'+bio+'</p>':'')+'<div class="public-profile-stats"><div><strong>'+animeList.length+'</strong><span>IN COLLECTION</span></div><div><strong>'+watchingCount+'</strong><span>WATCHING</span></div><div><strong>'+completedCount+'</strong><span>COMPLETED</span></div><div><strong>'+watchlistCount+'</strong><span>WATCHLIST</span></div><div><strong>'+favouriteCount+'</strong><span>FAVOURITES</span></div><div><strong>'+episodeCount.toLocaleString()+'</strong><span>EPISODES WATCHED</span></div></div>';
+      const bannerUrl = safeProfileImageUrl(data.banner_url);
+      const hasBanner = Boolean(bannerUrl);
+      const bannerX = Math.max(0,Math.min(100,Number(data.banner_position_x??50)||50));
+      const bannerY = Math.max(0,Math.min(100,Number(data.banner_position_y??50)||50));
+      const bannerZoom = Math.max(1,Math.min(3,Number(data.banner_zoom??1)||1));
+      hero.className='public-profile-hero theme-'+themeKey+(hasBanner?' has-custom-banner':'')+(!animeList.length&&!featuredList.length?' is-empty':'');
+      if(themeKey==='custom'){
+        const selected=sanitizeHubThemeSettings(data.theme_settings);
+        const accent=HUB_THEME_PALETTES.accents[selected.accent];
+        const bg=HUB_THEME_PALETTES.backgrounds[selected.background];
+        const panels=HUB_THEME_PALETTES.panels[selected.panel];
+        hero.style.setProperty('--profile-accent',accent.accent);
+        hero.style.setProperty('--profile-theme-glow',`radial-gradient(ellipse at 90% 0%,${accent.accent}33,transparent 48%),linear-gradient(140deg,${bg.bg}cc,${panels.panel}cc)`);
+      }else{
+        hero.style.removeProperty('--profile-accent');
+        hero.style.removeProperty('--profile-theme-glow');
+      }
+      hero.style.setProperty('--profile-banner-image',hasBanner?'url("'+bannerUrl.replace(/["\\\\]/g,'')+'")':'none');
+      hero.style.setProperty('--profile-banner-x',bannerX+'%');
+      hero.style.setProperty('--profile-banner-y',bannerY+'%');
+      hero.style.setProperty('--profile-banner-zoom',String(bannerZoom));
+      const stats = collectionIsPublic && animeList.length
+        ? '<div class="public-profile-stats"><div><strong>'+animeList.length+'</strong><span>IN COLLECTION</span></div><div><strong>'+watchingCount+'</strong><span>WATCHING</span></div><div><strong>'+completedCount+'</strong><span>COMPLETED</span></div><div><strong>'+watchlistCount+'</strong><span>WATCHLIST</span></div><div><strong>'+favouriteCount+'</strong><span>FAVOURITES</span></div><div><strong>'+episodeCount.toLocaleString()+'</strong><span>EPISODES WATCHED</span></div></div>'
+        : '';
+      const profileIntro = !collectionIsPublic
+        ? '<div class="public-profile-note"><span class="public-profile-note-mark">✦</span><div><strong>This member keeps their collection private</strong><p>You can still explore any anime they have chosen to feature here.</p></div></div>'
+        : (!animeList.length&&!featuredList.length
+          ? '<div class="public-profile-note"><span class="public-profile-note-mark">✦</span><div><strong>A new anime journey starts here</strong><p>This profile is ready to grow. Check back later to see the titles, favourites and milestones they add.</p></div></div>'
+          : '');
+      hero.innerHTML = '<div class="public-profile-identity">'+(avatar?'<img class="public-profile-avatar" src="'+esc(avatar)+'" alt="'+displayName+' avatar">':'<div class="public-profile-avatar public-profile-avatar-fallback" aria-hidden="true">✦</div>')+'<div class="public-profile-names"><div class="eyebrow">ANIME HUB MEMBER</div><h1>'+displayName+'</h1><p>@'+username+'</p></div></div>'+(bio?'<p class="public-profile-bio">'+bio+'</p>':'')+stats+profileIntro;
       if(featuredList.length) {
         $('publicFeaturedSection').hidden=false;
         $('publicFeaturedGrid').innerHTML=featuredList.map(renderPublicAnimeCard).join('');
       }
-      if(data.collection_public) {
+      if(collectionIsPublic) {
         $('publicCollectionSection').hidden=false;
         $('publicCollectionTitle').textContent=displayName+"'s collection";
         $('publicCollectionSummary').textContent=animeList.length ? 'A look at the anime in this collection.' : 'A personal anime collection will appear here as this member adds their favourites.';
@@ -1456,7 +1487,7 @@ if(requestedPublicProfile) {
         }).join('');
         $('publicAnimeGrid').innerHTML=visibleGroups||(animeList.length
           ?'<div class="public-collection-empty"><div class="public-empty-mark">✦</div><div class="eyebrow">COLLECTION SECTIONS</div><h3>No titles in these sections yet</h3><p>This member has chosen which parts of their collection to show. There are no anime to display in the selected sections right now.</p></div>'
-          :'<div class="public-collection-empty"><div class="public-empty-mark">✦</div><div class="eyebrow">A COLLECTION IN THE MAKING</div><h3>This anime universe is just getting started</h3><p>There are no titles here yet. Check back later to see what this member adds to their collection.</p><a class="subtle-button" href="./">Explore Anime Hub</a></div>');
+          :'<div class="public-collection-empty public-collection-empty-welcome"><div class="public-empty-mark">✦</div><div class="eyebrow">THE FIRST EPISODE</div><h3>Every great anime journey starts somewhere</h3><p>This collection is waiting for its first title. Check back soon to discover what this member watches, loves and recommends.</p><a class="subtle-button" href="./">Explore Anime Hub</a></div>');
       }
     } catch(error) {
       console.error('Public Anime Hub profile:',error);

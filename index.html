@@ -8,7 +8,7 @@
   <title>Anime Hub</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=20261210-public-profile1">
+  <link rel="stylesheet" href="./styles.css?v=20261210-password-toggle1">
 </head>
 <body>
   <section class="public-landing" id="publicLanding" hidden aria-labelledby="publicLandingTitle">
@@ -99,7 +99,7 @@
         <div class="auth-copy"><div class="eyebrow">CLOUD COLLECTION</div><h2>Keep your anime in sync</h2><p id="authMessage">Sign in or create an account to access your collection on any device.</p><button type="button" class="auth-back-link" id="landingAuthBackBtn">← Back to Anime Hub</button></div>
         <form id="authForm" class="auth-form">
           <label>Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-          <label>Password<input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"></label>
+          <label>Password<div class="password-input-wrap"><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"><button class="password-visibility-toggle" type="button" data-password-toggle="authPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
           <div class="auth-buttons"><button type="button" class="primary-button" id="signInBtn">Sign in</button><button type="button" class="subtle-button" id="signUpBtn">Create account</button></div>
           <button type="button" class="auth-link" id="forgotPasswordBtn">Forgot password?</button>
         </form>
@@ -126,8 +126,8 @@
           <h3>Choose a new password</h3>
           <p>Use at least 8 characters. Choose something unique to your Anime Hub account.</p>
           <form id="passwordUpdateForm">
-            <label>New password<input id="newAccountPassword" type="password" autocomplete="new-password" minlength="8" required></label>
-            <label>Confirm new password<input id="confirmAccountPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+            <label>New password<div class="password-input-wrap"><input id="newAccountPassword" type="password" autocomplete="new-password" minlength="8" required><button class="password-visibility-toggle" type="button" data-password-toggle="newAccountPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
+            <label>Confirm new password<div class="password-input-wrap"><input id="confirmAccountPassword" type="password" autocomplete="new-password" minlength="8" required><button class="password-visibility-toggle" type="button" data-password-toggle="confirmAccountPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
             <div class="auth-recovery-actions"><button type="submit" class="primary-button" id="saveRecoveredPasswordBtn">Update password</button></div>
           </form>
           <p class="auth-recovery-message" id="passwordUpdateMessage" role="status" aria-live="polite"></p>
@@ -494,7 +494,7 @@
     })
     .finally(function() {
       var app = document.createElement('script');
-      app.src = './app.js?v=20261210-public-profile1';
+      app.src = './app.js?v=20261210-password-toggle1';
       app.onload = function() { window.__animeHubAppLoaded = true; };
       app.onerror = function() {
         window.__animeHubAppFailed = true;

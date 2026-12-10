@@ -1176,7 +1176,7 @@ document.querySelectorAll('.settings-tab[data-settings-panel]').forEach(tab=>{
     if(key==='appearance'){
       const status=$('settingsThemeStatus');
       if(status)status.textContent='Loading your saved appearance…';
-      loadSettingsTheme().catch(error=>{if(status)status.textContent='Could not load appearance settings: '+error.message;});
+      window.loadSettingsTheme().catch(error=>{if(status)status.textContent='Could not load appearance settings: '+error.message;});
     }
   });
 });
@@ -1187,7 +1187,7 @@ document.addEventListener('click',event=>{
   if(tab){
     const key=tab.dataset.settingsPanel;
     if(key==='archive')renderArchivedAnime();
-    if(key==='appearance')loadSettingsTheme().catch(error=>{const status=$('settingsThemeStatus');if(status)status.textContent='Could not load appearance settings: '+error.message;});
+    if(key==='appearance')window.loadSettingsTheme().catch(error=>{const status=$('settingsThemeStatus');if(status)status.textContent='Could not load appearance settings: '+error.message;});
     document.querySelectorAll('[data-settings-panel]').forEach(item=>item.classList.toggle('active',item===tab));
     document.querySelectorAll('[data-settings-section]').forEach(panel=>{const active=panel.dataset.settingsSection===key;panel.hidden=!active;panel.classList.toggle('active',active);});
     return;
@@ -1906,7 +1906,7 @@ function restoreSettingsTheme(){
   setThemeControls('settings',saved.theme_key,saved.theme_settings);applyHubTheme(saved.theme_key,saved.theme_settings);renderProfileThemePreview(saved.theme_key,saved.theme_settings,'settingsThemePreview');
   const status=$('settingsThemeStatus');if(status)status.textContent=cloudUser?'Your saved appearance is restored.':'Your device appearance is restored.';
 }
-async function loadSettingsTheme(){
+window.loadSettingsTheme=async function loadSettingsTheme(){
   if(!cloudUser){
     const saved=readSavedGuestTheme();
     setThemeControls('settings',saved.theme_key,saved.theme_settings);
@@ -1920,7 +1920,7 @@ async function loadSettingsTheme(){
   currentProfile={...currentProfile,...data};setThemeControls('settings',data.theme_key||'midnight',data.theme_settings);
   renderProfileThemePreview(data.theme_key||'midnight',data.theme_settings,'settingsThemePreview');
   const status=$('settingsThemeStatus');if(status)status.textContent='Your saved appearance is up to date.';
-}
+};
 async function saveSettingsTheme(){
   const theme_key=document.querySelector('input[name="settingsTheme"]:checked')?.value||'midnight',theme_settings=readSettingsThemeSettings();
   const button=$('saveSettingsThemeBtn'),status=$('settingsThemeStatus');button.disabled=true;if(status)status.textContent='Saving appearance…';

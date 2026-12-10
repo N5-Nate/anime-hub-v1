@@ -50,9 +50,10 @@ after(async () => {
   if (server) await new Promise(resolve => server.close(resolve));
 });
 
-async function openFreshApp() {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+async function openFreshApp({ storage = null } = {}) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   const page = await context.newPage();
+  if (storage) await page.addInitScript(values => { if (sessionStorage.getItem('__animeHubTestSeeded')) return; for (const [key, value] of Object.entries(values)) localStorage.setItem(key, JSON.stringify(value)); sessionStorage.setItem('__animeHubTestSeeded', '1'); }, storage);
   await page.route('**/functions/v1/tmdb-search**', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
@@ -155,3 +156,200 @@ for (const viewport of [
 // The suite intentionally runs against isolated guest state.
 
 // Keep UI checks deterministic by stubbing catalogue discovery responses.
+
+
+async function enterGuestWorkspace(page) {
+  const landing = page.locator('#publicLanding');
+  if (await landing.isVisible().catch(() => false)) {
+    await page.getByRole('link', { name: /Explore anime/i }).click();
+    await page.waitForURL(/view=discover/);
+  }
+  await page.locator('#discoverSection').waitFor({ state: 'visible', timeout: 15000 });
+}
+
+const GUEST_LIBRARY_KEY = 'anime-hub-guest-library-v1';
+const GUEST_ARCHIVE_KEY = 'anime-hub-guest-archive-v1';
+
+function progressFixture() {
+  return {
+    id: 'browser-regression-fixture',
+    title: 'Browser Regression Fixture',
+    status: 'watching',
+    currentSeason: 1,
+    episode: 4,
+    total: 12,
+    seasons: [{ number: 1, episode: 4, total: 12 }],
+    episodeGuide: { seasons: [{ number: 1, name: 'Season 1', episodes: [{ number: 1, name: 'Opening' }, { number: 2, name: 'The Next Step' }, { number: 3, name: 'Aftermath' }] }] },
+    watchedEpisodes: ['1:1', '1:2', '1:3', '1:4'],
+    tvEpisodeStates: {
+      '1:1': { watched: true, updatedAt: 1700000000000 },
+      '1:2': { watched: true, updatedAt: 1700000000000 },
+      '1:3': { watched: true, updatedAt: 1700000000000 },
+      '1:4': { watched: true, updatedAt: 1700000000000 }
+    },
+    contentProgress: {
+      works: {
+        'tmdb:film:991': { watched: true, watchedEpisodes: [1, 2], watchedUpdatedAt: 1700000000000 }
+      }
+    },
+    note: 'Progress must survive archive and restore.'
+  };
+}
+
+test('guest can add anime and retain manual episode progress after reload', async () => {
+  const { context, page, pageErrors } = await openFreshApp();
+  try {
+    await enterGuestWorkspace(page);
+    await page.evaluate(() => window.openForm());
+    await page.locator('#animeTitle').fill('Browser Test: Progress Persistence');
+    await page.locator('#animeStatus').selectOption('watching');
+    await page.locator('details.manual-progress summary').click();
+    await page.locator('#animeEpisode').fill('3');
+    await page.locator('#animeTotal').fill('12');
+    await page.locator('#seasonData').fill('S1:3/12');
+    await page.locator('#saveAnimeBtn').click();
+    await page.waitForFunction(() => {
+      const items = JSON.parse(localStorage.getItem('anime-hub-guest-library-v1') || '[]');
+      return items.some(item => item.title === 'Browser Test: Progress Persistence' && item.episode === 3);
+    });
+    const beforeReload = await page.evaluate(() => JSON.parse(localStorage.getItem('anime-hub-guest-library-v1') || '[]')
+      .find(item => item.title === 'Browser Test: Progress Persistence'));
+    assert.equal(beforeReload.status, 'watching');
+    assert.equal(beforeReload.seasons[0].episode, 3);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await enterGuestWorkspace(page);
+    const afterReload = await page.evaluate(() => JSON.parse(localStorage.getItem('anime-hub-guest-library-v1') || '[]')
+      .find(item => item.title === 'Browser Test: Progress Persistence'));
+    assert.equal(afterReload.episode, 3);
+    assert.equal(afterReload.seasons[0].total, 12);
+    assert.deepEqual(pageErrors, [], 'adding and reloading guest progress should not throw browser errors');
+  } finally {
+    await context.close();
+  }
+});
+
+test('guest archive and restore preserve the complete anime progress record', async () => {
+  const fixture = progressFixture();
+  const { context, page, pageErrors } = await openFreshApp({ storage: { [GUEST_LIBRARY_KEY]: [fixture] } });
+  try {
+    await enterGuestWorkspace(page);
+    const archived = await page.evaluate(async () => {
+      const current = JSON.parse(localStorage.getItem('anime-hub-guest-library-v1'))[0];
+      return window.archiveAnimeEntry(current);
+    });
+    assert.equal(archived, true);
+    const afterArchive = await page.evaluate(() => ({
+      library: JSON.parse(localStorage.getItem('anime-hub-guest-library-v1') || '[]'),
+      archive: JSON.parse(localStorage.getItem('anime-hub-guest-archive-v1') || '[]')
+    }));
+    assert.equal(afterArchive.library.length, 0);
+    assert.equal(afterArchive.archive.length, 1);
+    assert.deepEqual(afterArchive.archive[0].tvEpisodeStates, fixture.tvEpisodeStates);
+    assert.equal(afterArchive.archive[0].contentProgress.works['tmdb:film:991'].watched, true);
+    assert.deepEqual(afterArchive.archive[0].contentProgress.works['tmdb:film:991'].watchedEpisodes, ['1', '2']);
+    assert.equal(afterArchive.archive[0].episode, 4);
+
+    const restored = await page.evaluate(async () => {
+      const archivedEntry = JSON.parse(localStorage.getItem('anime-hub-guest-archive-v1'))[0];
+      const item = await window.restoreArchivedAnime(archivedEntry);
+      return { title: item.title, id: item.id };
+    });
+    assert.equal(restored.id, fixture.id);
+    const afterRestore = await page.evaluate(() => ({
+      library: JSON.parse(localStorage.getItem('anime-hub-guest-library-v1') || '[]'),
+      archive: JSON.parse(localStorage.getItem('anime-hub-guest-archive-v1') || '[]')
+    }));
+    assert.equal(afterRestore.library.length, 1);
+    assert.equal(afterRestore.archive.length, 0);
+    assert.deepEqual(afterRestore.library[0].tvEpisodeStates, fixture.tvEpisodeStates);
+    assert.deepEqual(afterRestore.library[0].contentProgress, afterArchive.archive[0].contentProgress);
+    assert.equal(afterRestore.library[0].episode, 4);
+    assert.deepEqual(pageErrors, [], 'archive and restore should not throw browser errors');
+  } finally {
+    await context.close();
+  }
+});
+
+test('guest import is blocked without changing local collection data', async () => {
+  const fixture = progressFixture();
+  const { context, page, pageErrors } = await openFreshApp({ storage: { [GUEST_LIBRARY_KEY]: [fixture] } });
+  try {
+    await enterGuestWorkspace(page);
+    await page.locator('#importInput').setInputFiles({
+      name: 'import-attempt.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ app: 'Anime Hub', version: 3, anime: [{ id: 'untrusted-import', title: 'Must Not Import' }], archivedAnime: [] }))
+    });
+    await page.waitForFunction(() => document.getElementById('toast')?.textContent.includes('Please sign in before importing'));
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('anime-hub-guest-library-v1') || '[]'));
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].id, fixture.id);
+    assert.equal(saved.some(item => item.id === 'untrusted-import'), false);
+    assert.deepEqual(pageErrors, [], 'blocked guest import should not throw browser errors');
+  } finally {
+    await context.close();
+  }
+});
+
+test('guest export includes both active and archived collection data', async () => {
+  const active = progressFixture();
+  const archived = { ...progressFixture(), id: 'archived-regression-fixture', title: 'Archived Regression Fixture' };
+  const { context, page, pageErrors } = await openFreshApp({
+    storage: { [GUEST_LIBRARY_KEY]: [active], [GUEST_ARCHIVE_KEY]: [archived] }
+  });
+  try {
+    await enterGuestWorkspace(page);
+    const downloadPromise = page.waitForEvent('download');
+    await page.locator('#exportBtn').click();
+    const download = await downloadPromise;
+    assert.equal(download.suggestedFilename(), 'anime-hub-collection.json');
+    const downloadPath = await download.path();
+    const exported = JSON.parse(require('node:fs').readFileSync(downloadPath, 'utf8'));
+    assert.equal(exported.app, 'Anime Hub');
+    assert.equal(exported.anime.length, 1);
+    assert.equal(exported.anime[0].id, active.id);
+    assert.equal(exported.archivedAnime.length, 1);
+    assert.equal(exported.archivedAnime[0].id, archived.id);
+    assert.deepEqual(pageErrors, [], 'guest export should not throw browser errors');
+  } finally {
+    await context.close();
+  }
+});
+
+
+test('episode checklist changes persist across a browser reload', async () => {
+  const fixture = {
+    ...progressFixture(),
+    episode: 1,
+    seasons: [{ number: 1, episode: 1, total: 12 }],
+    watchedEpisodes: ['1:1'],
+    tvEpisodeStates: { '1:1': { watched: true, updatedAt: 1700000000000 } }
+  };
+  const { context, page, pageErrors } = await openFreshApp({ storage: { [GUEST_LIBRARY_KEY]: [fixture] } });
+  try {
+    await enterGuestWorkspace(page);
+    await page.evaluate(async () => {
+      const item = JSON.parse(localStorage.getItem('anime-hub-guest-library-v1'))[0];
+      await window.openAnimeDetails(item);
+    });
+    const episode = page.locator('#detailEpisodeList button[data-detail-toggle-episode="1:2"]');
+    await episode.waitFor({ state: 'visible', timeout: 15000 });
+    await episode.click();
+    await page.waitForFunction(() => {
+      const item = JSON.parse(localStorage.getItem('anime-hub-guest-library-v1') || '[]')[0];
+      return item?.tvEpisodeStates?.['1:2']?.watched === true;
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await enterGuestWorkspace(page);
+    await page.evaluate(async () => {
+      const item = JSON.parse(localStorage.getItem('anime-hub-guest-library-v1'))[0];
+      await window.openAnimeDetails(item);
+    });
+    const persistedEpisode = page.locator('#detailEpisodeList button[data-detail-toggle-episode="1:2"]');
+    await persistedEpisode.waitFor({ state: 'visible', timeout: 15000 });
+    assert.equal(await persistedEpisode.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(pageErrors, [], 'episode progress should persist without browser errors');
+  } finally {
+    await context.close();
+  }
+});

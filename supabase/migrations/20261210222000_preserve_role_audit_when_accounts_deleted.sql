@@ -1,0 +1,2 @@
+alter table private.anime_hub_role_audit drop constraint if exists anime_hub_role_audit_target_user_id_fkey;
+alter table private.anime_hub_permission_audit drop constraint if exists anime_hub_permission_audit_target_user_id_fkey;

@@ -149,3 +149,5 @@ for (const viewport of [
     }
   });
 }
+
+// Browser suite runs against a disposable local browser profile.

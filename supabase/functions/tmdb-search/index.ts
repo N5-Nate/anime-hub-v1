@@ -542,6 +542,104 @@ Deno.serve(async (req: Request) => {
           console.warn("Kitsu relationship lookup failed; retaining existing graph:", kitsuError);
         }
       }
+      // Supplement AniList/Kitsu/Jikan relationships with TMDB's movie catalogue.
+      // Some franchise films are missing or inconsistently linked in anime databases,
+      // even when the TV seasons are present. Match movie titles against distinctive
+      // words from the selected series title, then merge only plausible franchise films.
+      try {
+        const movieSearchTerms = [...new Set([sourceTitle, ...candidates.slice(0, 3)]
+          .map((value: string) => String(value || "").trim())
+          .filter(Boolean))].slice(0, 3);
+        const sourceWords = normalizeTitle(sourceTitle).split(" ")
+          .filter((word: string) => word.length >= 4 && !["that", "with", "from", "your", "into"].includes(word));
+        const knownMovieTitles = new Set(relations
+          .filter((work: any) => String(work.format || "").toUpperCase() === "MOVIE")
+          .map((work: any) => normalizeTitle(work.title || "")));
+        for (const term of movieSearchTerms) {
+          const movieUrl = new URL("https://api.themoviedb.org/3/search/movie");
+          movieUrl.searchParams.set("query", term);
+          movieUrl.searchParams.set("include_adult", "false");
+          movieUrl.searchParams.set("language", "en-US");
+          movieUrl.searchParams.set("page", "1");
+          const movieResponse = await fetch(movieUrl, {
+            headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+            signal: AbortSignal.timeout(8000)
+          });
+          if (!movieResponse.ok) {
+            console.warn("TMDB franchise movie lookup returned", movieResponse.status, "for", term);
+            continue;
+          }
+          const moviePayload = await movieResponse.json();
+          for (const movie of (Array.isArray(moviePayload.results) ? moviePayload.results : [])) {
+            const title = String(movie.title || movie.original_title || "").trim();
+            const normalized = normalizeTitle(title);
+            // TMDB can return stage/event recordings alongside theatrical anime films.
+            // Keep genuine franchise film entries, including theatrical compilation
+            // releases, but never surface stage performances as films.
+            if (/stage/i.test(title) || /special edition|recap|compilation/i.test(title) || /\\barc\\b/i.test(title)) continue;
+            if (!movie.id || !normalized || knownMovieTitles.has(normalized)) continue;
+            const sharedWords = sourceWords.filter((word: string) => normalized.includes(word));
+            const minimumMatches = sourceWords.length <= 2 ? sourceWords.length : 2;
+            if (sharedWords.length < minimumMatches) continue;
+            knownMovieTitles.add(normalized);
+            const releaseDate = String(movie.release_date || "");
+            relations.push({
+              id: Number(movie.id),
+              key: "tmdb:" + String(movie.id),
+              provider: "tmdb",
+              provider_id: Number(movie.id),
+              title,
+              romaji: "",
+              format: "MOVIE",
+              episodes: null,
+              description: movie.overview || "",
+              year: Number(releaseDate.slice(0, 4)) || null,
+              start_date: releaseDate,
+              poster: movie.poster_path ? "https://image.tmdb.org/t/p/w500" + movie.poster_path : "",
+              url: "https://www.themoviedb.org/movie/" + String(movie.id),
+              relation: "OTHER",
+              relation_label: "Film",
+              related_from: source.id,
+              related_from_title: sourceTitle,
+              depth: 1
+            });
+          }
+        }
+      } catch (movieLookupError) {
+        console.warn("TMDB franchise movie enrichment failed; retaining anime relationships:", movieLookupError);
+      }
+
+      // Curate the combined relationship graph for the Films selector.
+      // Exclude stage productions and TV-arc recap/special-edition releases;
+      // keep standalone franchise feature films such as Mugen Train and Infinity Castle.
+      const isQuintessentialQuintuplets = /quintessential quintuplets|go toubun|gotoubun|5 toubun/.test(
+        normalizeTitle([sourceTitle, ...candidates].join(" "))
+      );
+      const curatedRelations = relations.filter((work: any) => {
+        const title = String(work.title || "");
+        const normalized = normalizeTitle(title);
+        // Exclude unrelated fan-made/crossover catalogue entries.
+        if (/if saitama was in jujutsu kaisen/i.test(normalized)) return false;
+        // TQQ's anniversary concert is an event recording, not an anime watch-order entry.
+        if (isQuintessentialQuintuplets && /5th anniversary event|anniversary event|yokohama arena/i.test(title)) return false;
+        // The 2023 Quintuplets~ release is the two-episode ∽ anime special,
+        // despite some catalogue sources labelling it as a movie.
+        if (isQuintessentialQuintuplets && /^the quintessential quintuplets(?: 2023)?$/.test(normalized)) {
+          work.format = "SPECIAL";
+          work.relation_label = "Special";
+        }
+        if (String(work.format || "").toUpperCase() !== "MOVIE") return true;
+        const relation = String(work.relation || "").toUpperCase();
+        // SUMMARY/COMPILATION entries are recap features, not standalone story films.
+        if (["SUMMARY", "COMPILATION", "FULL_STORY"].includes(relation)) return false;
+        // Remove known Demon Slayer recap/theatrical compilation titles and stage works.
+        if (/stage|special edition|recap|compilation/i.test(title)) return false;
+        if (/\\barc\\b|hashira training|hashira meeting|mt natagumo|natagumo|swordsmith village|entertainment district|sibling.?s bond|asakusa|tsuzumi mansion/i.test(title)) return false;
+        // The supplementary TMDB query occasionally returns unverified numbered
+        // Infinity Castle sequel placeholders; only retain the named first film.
+        if (/infinity castle\\s+(?:part\\s*)?[23]\\b/i.test(title)) return false;
+        return Boolean(normalized);
+      });
       return jsonResponse({
         matched: true,
         source: {
@@ -555,7 +653,7 @@ Deno.serve(async (req: Request) => {
           poster: source.coverImage?.large || "",
           url: source.siteUrl || ""
         },
-        relations
+        relations: curatedRelations
       });
     }
 

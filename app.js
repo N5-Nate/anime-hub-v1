@@ -14,6 +14,7 @@ let cloudSyncTimer=null;
 let cloudSyncRunning=false;
 let cloudSyncPending=false;
 let cloudDeletionInProgress=false;
+let guestTransferRunning=false;
 
 function setSyncStatus(message, state='') {
   const el = $('syncStatus');
@@ -2153,13 +2154,19 @@ async function syncCollectionToCloud() {
   }
 }
 async function mergeGuestCollectionIntoAccount(){
-  if(!activeCloudUser||workspace!=='live')return;
+  if(!activeCloudUser||workspace!=='live'||guestTransferRunning)return;
   const guest=load(GUEST_KEY,false).map(normalize);
   const guestArchive=loadArchiveStorage(GUEST_ARCHIVE_KEY);
   if(!guest.length&&!guestArchive.length)return;
   const targetUserId=activeCloudUser.id;
   const additions=[];
   let reconciled=0;
+  guestTransferRunning=true;
+  const stableJson=value=>{
+    if(Array.isArray(value))return '['+value.map(stableJson).join(',')+']';
+    if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableJson(value[key])).join(',')+'}';
+    return JSON.stringify(value);
+  };
   try{
     guest.forEach(item=>{
       const duplicate=findAnimeDuplicate(item);
@@ -2175,16 +2182,19 @@ async function mergeGuestCollectionIntoAccount(){
     if(activeCloudUser?.id!==targetUserId||workspace!=='live')throw new Error('Account changed before transfer could finish.');
     const rows=anime.map(item=>({user_id:targetUserId,id:String(item.id),data:item,updated_at:new Date().toISOString()}));
     if(rows.length){const {error}=await cloudClient.from('anime_entries').upsert(rows,{onConflict:'user_id,id'});if(error)throw error;}
-    if(guestArchive.length){const archivedRows=guestArchive.map(item=>({user_id:targetUserId,id:String(item.id),data:item,archived_at:new Date().toISOString(),updated_at:new Date().toISOString()}));const {error}=await cloudClient.from('anime_archive').upsert(archivedRows,{onConflict:'user_id,id'});if(error)throw error;}
-    const {data,error:verifyError}=await cloudClient.from('anime_entries').select('id,data').eq('user_id',targetUserId);
+    if(guestArchive.length){
+      const archivedRows=guestArchive.map(item=>({user_id:targetUserId,id:String(item.id),data:item,archived_at:item.archivedAt||new Date().toISOString(),updated_at:new Date().toISOString()}));
+      const {error}=await cloudClient.from('anime_archive').upsert(archivedRows,{onConflict:'user_id,id'});if(error)throw error;
+    }
+    const [{data,error:verifyError},{data:verifiedArchive,error:archiveVerifyError}]=await Promise.all([
+      cloudClient.from('anime_entries').select('id,data').eq('user_id',targetUserId),
+      cloudClient.from('anime_archive').select('id,data').eq('user_id',targetUserId)
+    ]);
     if(verifyError)throw verifyError;
+    if(archiveVerifyError)throw archiveVerifyError;
     if(activeCloudUser?.id!==targetUserId||workspace!=='live')throw new Error('Account changed during transfer verification.');
-    const stableJson=value=>{
-      if(Array.isArray(value))return '['+value.map(stableJson).join(',')+']';
-      if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableJson(value[key])).join(',')+'}';
-      return JSON.stringify(value);
-    };
     const verifiedRows=new Map((data||[]).map(row=>[String(row.id),row.data]));
+    const verifiedArchiveRows=new Map((verifiedArchive||[]).map(row=>[String(row.id),row.data]));
     const missing=[];
     const mismatched=[];
     anime.forEach(item=>{
@@ -2192,7 +2202,16 @@ async function mergeGuestCollectionIntoAccount(){
       if(!verifiedRows.has(id))missing.push(id);
       else if(stableJson(verifiedRows.get(id))!==stableJson(item))mismatched.push(id);
     });
-    if(missing.length||mismatched.length)throw new Error('Cloud verification failed ('+missing.length+' missing, '+mismatched.length+' content mismatches)');
+    const missingArchive=[];
+    const mismatchedArchive=[];
+    guestArchive.forEach(item=>{
+      const id=String(item.id);
+      if(!verifiedArchiveRows.has(id))missingArchive.push(id);
+      else if(stableJson(verifiedArchiveRows.get(id))!==stableJson(item))mismatchedArchive.push(id);
+    });
+    if(missing.length||mismatched.length||missingArchive.length||mismatchedArchive.length){
+      throw new Error('Cloud verification failed (library: '+missing.length+' missing / '+mismatched.length+' mismatched; archive: '+missingArchive.length+' missing / '+mismatchedArchive.length+' mismatched)');
+    }
     archivedAnime=[...archivedAnime.filter(item=>!guestArchive.some(g=>String(g.id)===String(item.id))),...guestArchive.filter(item=>!anime.some(active=>String(active.id)===String(item.id)))];
     localStorage.setItem(userStorageKey(targetUserId),JSON.stringify(anime));
     localStorage.setItem(userArchiveStorageKey(targetUserId),JSON.stringify(archivedAnime));
@@ -2202,9 +2221,10 @@ async function mergeGuestCollectionIntoAccount(){
   }catch(error){
     console.error('Anime Hub guest collection transfer:',error);
     setSyncStatus('Your guest collection is still saved on this device. Transfer failed: '+(error.message||'Please try again'),'error');
+  }finally{
+    guestTransferRunning=false;
   }
 }
-
 async function loadCloudCollection(user) {
   if (workspace !== 'live') return;
   setSyncStatus('Checking your cloud collection…', 'busy');

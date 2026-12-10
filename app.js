@@ -1268,7 +1268,32 @@ $('discoverSearchBtn').addEventListener('click',()=>loadDiscover(true));$('disco
 
 $('searchInput').addEventListener('input',render);$('statusFilter').addEventListener('change',render);$('exportBtn').addEventListener('click',exportData);
 function exportData(){const blob=new Blob([JSON.stringify({app:'Anime Hub',version:3,workspace,anime,archivedAnime},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=workspace==='test'?'anime-hub-test-collection.json':'anime-hub-collection.json';a.click();URL.revokeObjectURL(url);}
-$('importInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text()),incoming=Array.isArray(data)?data:data.anime;if(!Array.isArray(incoming))throw Error();if(workspace==='live'&&!activeCloudUser){toast('Please sign in before importing into an account');return;}const unique=new Map();for(const item of incoming.map(normalize)){const keys=animeIdentityKeys(item);const existingKey=keys.find(key=>unique.has(key));if(existingKey)continue;for(const key of keys)unique.set(key,item);}anime=[...new Set(unique.values())];persist();toast('Collection imported · duplicates removed');}catch{toast('That file is not a valid Anime Hub export');}e.target.value='';});
+$('importInput').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const data=JSON.parse(await file.text()),incoming=Array.isArray(data)?data:data.anime,incomingArchive=Array.isArray(data?.archivedAnime)?data.archivedAnime.map(normalize):[];
+  if(!Array.isArray(incoming))throw new Error('This file does not contain a valid Anime Hub collection.');
+  if(workspace==='live'&&!activeCloudUser){toast('Please sign in before importing into an account');return;}
+  const unique=new Map();
+  for(const item of incoming.map(normalize)){const keys=animeIdentityKeys(item),existingKey=keys.find(key=>unique.has(key));if(existingKey)continue;for(const key of keys)unique.set(key,item);}
+  anime=[...new Set(unique.values())];persist();
+  if(incomingArchive.length){
+   const archiveMap=new Map(archivedAnime.map(item=>[String(item.id),item]));
+   incomingArchive.forEach(item=>{if(!anime.some(active=>String(active.id)===String(item.id)))archiveMap.set(String(item.id),item);});
+   const nextArchive=[...archiveMap.values()];
+   if(workspace==='live'&&activeCloudUser){
+    const rows=nextArchive.map(item=>({user_id:activeCloudUser.id,id:String(item.id),data:item,archived_at:item.archivedAt||new Date().toISOString(),updated_at:new Date().toISOString()}));
+    if(rows.length){const {error}=await cloudClient.from('anime_archive').upsert(rows,{onConflict:'user_id,id'});if(error)throw error;}
+    const {data:verified,error:verifyError}=await cloudClient.from('anime_archive').select('id').eq('user_id',activeCloudUser.id);
+    if(verifyError)throw verifyError;
+    const ids=new Set((verified||[]).map(row=>String(row.id)));if(nextArchive.some(item=>!ids.has(String(item.id))))throw new Error('Archive import could not be verified.');
+   }
+   archivedAnime=nextArchive;persistArchiveLocal();
+  }
+  toast('Collection imported · duplicates removed'+(incomingArchive.length?' · archive included':''));
+ }catch(error){toast('Import failed: '+(error.message||'Please check the file and try again.'));}
+ e.target.value='';
+});
 // Legacy AniList artwork requests are disabled. New catalogue providers will be connected through the Anime Hub search system.
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});render();
 

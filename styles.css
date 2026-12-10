@@ -1453,3 +1453,11 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 .role-audit-detail span,.role-audit-row time{font-size:9px;color:var(--muted)}
 .role-audit-row time{white-space:nowrap}
 @media(max-width:700px){.role-audit-row{align-items:flex-start;flex-direction:column}}
+
+.staff-account-search{width:100%;margin:12px 0;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:#110f19;color:#f4effb;font-size:10px}
+.staff-account-list{display:grid;gap:7px}
+.staff-account-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.staff-account-info{display:grid;gap:5px;min-width:0}
+.staff-account-info strong{font-size:10px;overflow-wrap:anywhere}
+.staff-account-info span{font-size:9px;color:var(--muted)}
+@media(max-width:700px){.staff-account-row{align-items:flex-start;flex-direction:column}.staff-account-row button{width:100%}}

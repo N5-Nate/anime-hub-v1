@@ -102,6 +102,23 @@ test('primary navigation opens Settings, All Anime and Watchlist', async () => {
   }
 });
 
+test('Feedback & Ideas opens for guests and prompts members to sign in', async () => {
+  const { context, page, pageErrors } = await openFreshApp();
+  try {
+    await page.waitForFunction(() => typeof window.loadAnimeHubFeedback === 'function', null, { timeout: 15000 });
+    await page.locator('#publicLanding').waitFor({ state: 'visible', timeout: 15000 });
+    await page.getByRole('link', { name: /Explore anime/i }).click();
+    await page.waitForURL(/view=discover/);
+    await page.locator('.side-nav [data-view="feedback"]').click();
+    await page.waitForURL(/view=feedback/);
+    await page.locator('#feedbackSection').waitFor({ state: 'visible' });
+    await page.getByRole('heading', { name: /Sign in to join the conversation/i }).waitFor({ state: 'visible' });
+    assert.deepEqual(pageErrors, [], 'the feedback route should not throw uncaught browser errors');
+  } finally {
+    await context.close();
+  }
+});
+
 test('password visibility control toggles without submitting the form', async () => {
   const { context, page, pageErrors } = await openFreshApp();
   try {

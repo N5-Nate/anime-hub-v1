@@ -441,10 +441,10 @@ test('iPhone standalone layout and service-worker cache boundaries are hardened'
   const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
   const worker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   assert.match(html, /name="viewport" content="[^"]*viewport-fit=cover/);
-  assert.match(css, /env\\(safe-area-inset-top\\)/);
-  assert.match(css, /env\\(safe-area-inset-bottom\\)/);
-  assert.match(worker, /key\\.startsWith\\(CACHE_PREFIX\\)/);
-  assert.match(worker, /event\\.request\\.mode === 'navigate'/);
+  assert.match(css, /env\(safe-area-inset-top\)/);
+  assert.match(css, /env\(safe-area-inset-bottom\)/);
+  assert.match(worker, /key\.startsWith\(CACHE_PREFIX\)/);
+  assert.match(worker, /event\.request\.mode === 'navigate'/);
   assert.match(worker, /status: 503/);
-  assert.doesNotMatch(worker, /keys\\.filter\\(key => key !== CACHE\\)/);
+  assert.doesNotMatch(worker, /keys\.filter\(key => key !== CACHE\)/);
 });

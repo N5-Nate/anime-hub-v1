@@ -43,7 +43,7 @@ The hosted app uses the configured Supabase project and its deployed Edge Functi
 
 The production front end is hosted with GitHub Pages. Changes pushed to the deployment branch are published by the repository's GitHub Actions workflow.
 
-The service worker cache version in `sw.js` is deliberately updated when a release needs clients to fetch changed application assets. When checking a new deployment, refresh the app and allow the updated service worker to take control.
+Bump the cache version in `sw.js` on every release that changes application assets. The installed app checks for a new service worker when it opens; the new worker takes control and reloads the page so the latest HTML, CSS and JavaScript are used. When checking a deployment, reopen the installed app while online and allow the update to finish.
 
 ## Beta testing
 

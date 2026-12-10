@@ -151,6 +151,7 @@ function mergeAnimeEntries(existing,incoming){
   merged.catalogue={...(existing.catalogue||{}),...(incoming.catalogue||{})};
   merged.episodeGuide=incoming.episodeGuide||existing.episodeGuide;
   merged.poster=incoming.poster||existing.poster||'';
+  merged.contentProgress=mergeContentProgress(existing.contentProgress,incoming.contentProgress);
   return normalize(merged);
 }
 const starter = [
@@ -204,7 +205,50 @@ document.addEventListener('error',event=>{
   fallback.setAttribute('aria-label','Artwork unavailable');
   image.replaceWith(fallback);
 },true);
-function normalize(a){a={...a};a.seasons=Array.isArray(a.seasons)&&a.seasons.length?a.seasons:[{number:1,episode:Number(a.episode)||0,total:Number(a.total)||0}];a.currentSeason=Number(a.currentSeason)||a.seasons[0].number||1;const active=a.seasons.find(s=>Number(s.number)===a.currentSeason)||a.seasons[0];a.episode=Number(active.episode)||0;a.total=Number(active.total)||0;return a;}
+function normalizeContentProgress(value){
+  const source=value&&typeof value==='object'?value:{};
+  const works=source.works&&typeof source.works==='object'?source.works:{};
+  const normalized={};
+  Object.entries(works).forEach(([key,work])=>{
+    if(!key||!work||typeof work!=='object')return;
+    normalized[String(key)]={
+      ...work,
+      watched:!!work.watched,
+      watchedEpisodes:[...new Set((Array.isArray(work.watchedEpisodes)?work.watchedEpisodes:[]).map(String))]
+    };
+  });
+  return {works:normalized};
+}
+function mergeContentProgress(existing,incoming){
+  const oldWorks=normalizeContentProgress(existing).works;
+  const newWorks=normalizeContentProgress(incoming).works;
+  const works={};
+  [...new Set([...Object.keys(oldWorks),...Object.keys(newWorks)])].forEach(key=>{
+    const oldWork=oldWorks[key]||{},newWork=newWorks[key]||{};
+    works[key]={
+      ...oldWork,...newWork,
+      watched:!!(oldWork.watched||newWork.watched),
+      watchedEpisodes:[...new Set([...(oldWork.watchedEpisodes||[]),...(newWork.watchedEpisodes||[])].map(String))]
+    };
+  });
+  return {works};
+}
+function contentWorkKey(work){
+  return String(work?.key||((work?.provider||'anilist')+':'+String(work?.id??''))).trim();
+}
+function contentWorkProgress(item,key){
+  return normalizeContentProgress(item?.contentProgress).works[String(key)]||{watched:false,watchedEpisodes:[]};
+}
+function normalize(a){
+  a={...a};
+  a.seasons=Array.isArray(a.seasons)&&a.seasons.length?a.seasons:[{number:1,episode:Number(a.episode)||0,total:Number(a.total)||0}];
+  a.currentSeason=Number(a.currentSeason)||a.seasons[0].number||1;
+  const active=a.seasons.find(s=>Number(s.number)===a.currentSeason)||a.seasons[0];
+  a.episode=Number(active.episode)||0;
+  a.total=Number(active.total)||0;
+  a.contentProgress=normalizeContentProgress(a.contentProgress);
+  return a;
+}
 // Keep provider episode-group structure, but present season labels consistently in English.
 function displaySeasonLabel(season){
   const number=Math.max(1,Number(season?.number)||1);
@@ -296,7 +340,17 @@ function renderDetailProgressSummary(item){
   const guide=detailEpisodeGuide,all=(guide?.seasons||[]).flatMap(s=>(s.episodes||[]).map(ep=>({season:Number(s.number),episode:Number(ep.number)})));
   const watched=detailWatchedSet(item,guide),done=watched.size,next=all.find(ep=>!watched.has(ep.season+':'+ep.episode));
   const pos=item.status==='completed'?'Completed':next?'Season '+next.season+' · Episode '+next.episode:'Not started';
-  grid.innerHTML='<div><small>STATUS</small><strong>'+esc(statusName(item.status))+'</strong></div><div><small>CURRENT POSITION</small><strong>'+esc(pos)+'</strong></div><div><small>WATCHED</small><strong>'+(all.length?done+' / '+all.length+' episodes':(detailProgress(item).episode+' episodes'))+'</strong></div>';
+  const works=[...detailSpecials.map(work=>({work,type:'special'})),...detailFilms.map(work=>({work,type:'film'}))];
+  let extraDone=0,extraTotal=0;
+  works.forEach(({work,type})=>{
+    const progress=contentWorkProgress(item,contentWorkKey(work));
+    const count=type==='special'?Math.max(0,Number(work.episodes)||0):0;
+    if(count){extraTotal+=count;extraDone+=Math.min(count,(progress.watchedEpisodes||[]).length);}
+    else{extraTotal++;if(progress.watched)extraDone++;}
+  });
+  const tvLabel=all.length?done+' / '+all.length+' TV eps':detailProgress(item).episode+' TV eps';
+  const extraLabel=extraTotal?' · '+extraDone+' / '+extraTotal+' extras':'';
+  grid.innerHTML='<div><small>STATUS</small><strong>'+esc(statusName(item.status))+'</strong></div><div><small>CURRENT POSITION</small><strong>'+esc(pos)+'</strong></div><div><small>WATCHED</small><strong>'+tvLabel+extraLabel+'</strong></div>';
 }
 let franchiseOrderData=null;
 let franchiseOrderMode='recommended';
@@ -367,17 +421,27 @@ function renderDetailEpisodeList(){
     const date=selectedWork.air_date||selectedWork.start_date||'';
     status.textContent=kind+' details'+(meta?' · '+meta:'');
     const specialCount=kind==='Special'?Math.max(0,Number(selectedWork.episodes)||0):0;
+    const workKey=contentWorkKey(selectedWork);
+    const progress=contentWorkProgress(currentItem,workKey);
+    const editable=!detailEpisodeReadOnly&&anime.some(entry=>String(entry.id)===String(currentItem.id));
     if(specialCount>0){
       const episodeTitles=Array.isArray(selectedWork.episodeTitles)?selectedWork.episodeTitles:[];
       const episodeDates=Array.isArray(selectedWork.episodeDates)?selectedWork.episodeDates:[];
+      const watchedEpisodes=new Set(progress.watchedEpisodes||[]);
+      const completed=watchedEpisodes.size>=specialCount;
       list.innerHTML='<div class="detail-special-episodes">'+Array.from({length:specialCount},(_,index)=>{
+        const episodeNumber=String(index+1),isWatched=watchedEpisodes.has(episodeNumber);
         const episodeDate=episodeDates[index]||'';
         const episodeTitle=episodeTitles[index]||('Episode '+(index+1));
-        return '<article class="detail-episode"><span class="detail-episode-mark">'+(index+1)+'</span><span class="detail-episode-copy"><strong>Episode '+(index+1)+': '+esc(episodeTitle)+'</strong>'+(episodeDate?'<small>'+esc(episodeDate)+'</small>':'')+'</span></article>';
-      }).join('')+'</div>'+(description?'<p class="detail-special-overview">'+esc(description)+'</p>':'')+(selectedWork.url?'<small><a href="'+esc(selectedWork.url)+'" target="_blank" rel="noopener noreferrer">Source details ↗</a></small>':'');
+        const body='<span class="detail-episode-mark">'+(isWatched?'✓':index+1)+'</span><span class="detail-episode-copy"><strong>Episode '+(index+1)+': '+esc(episodeTitle)+'</strong>'+(episodeDate?'<small>'+esc(episodeDate)+'</small>':'')+'</span><span class="detail-episode-state">'+(isWatched?'Watched':'Mark watched')+'</span>';
+        return editable?'<button type="button" class="detail-episode detail-episode-button '+(isWatched?'is-watched':'')+'" data-content-work-episode="'+esc(workKey)+'" data-content-episode="'+episodeNumber+'" aria-pressed="'+isWatched+'">'+body+'</button>':'<article class="detail-episode '+(isWatched?'is-watched':'')+'">'+body+'</article>';
+      }).join('')+'</div><p class="detail-work-progress">'+watchedEpisodes.size+' of '+specialCount+' episodes watched'+(completed?' · Complete':'')+'</p>'+(description?'<p class="detail-special-overview">'+esc(description)+'</p>':'')+(selectedWork.url?'<small><a href="'+esc(selectedWork.url)+'" target="_blank" rel="noopener noreferrer">Source details ↗</a></small>':'');
     }else{
-      list.innerHTML='<article class="detail-episode"><span class="detail-episode-copy"><strong>'+esc(selectedWork.title||kind)+'</strong>'+(date?'<small>'+esc(date)+'</small>':'')+'<p>'+esc(description)+'</p>'+(selectedWork.url?'<small><a href="'+esc(selectedWork.url)+'" target="_blank" rel="noopener noreferrer">Source details ↗</a></small>':'')+'</span></article>';
+      const isWatched=!!progress.watched;
+      const body='<span class="detail-episode-mark">'+(isWatched?'✓':'○')+'</span><span class="detail-episode-copy"><strong>'+esc(selectedWork.title||kind)+'</strong>'+(date?'<small>'+esc(date)+'</small>':'')+'<p>'+esc(description)+'</p></span><span class="detail-episode-state">'+(isWatched?'Watched':'Mark watched')+'</span>';
+      list.innerHTML=(editable?'<button type="button" class="detail-episode detail-episode-button '+(isWatched?'is-watched':'')+'" data-content-work-toggle="'+esc(workKey)+'" aria-pressed="'+isWatched+'">'+body+'</button>':'<article class="detail-episode '+(isWatched?'is-watched':'')+'">'+body+'</article>')+(selectedWork.url?'<small><a href="'+esc(selectedWork.url)+'" target="_blank" rel="noopener noreferrer">Source details ↗</a></small>':'');
     }
+    renderDetailProgressSummary(currentItem);
     return;
   }
   if(!seasons.length){
@@ -423,6 +487,31 @@ function toggleDetailEpisode(key){
   toast(!next&&all.length?'All episodes watched · marked completed':watched.has(key)?'Episode marked watched':'Episode marked unwatched');
 }
 
+function toggleContentWorkProgress(key,episodeNumber=null){
+  if(detailEpisodeReadOnly)return;
+  const source=window.__animeHubDetailItem||{};
+  const target=anime.find(entry=>String(entry.id)===String(source.id));
+  if(!target){toast('Add this anime to your library before tracking extras');return;}
+  const work=[...detailSpecials,...detailFilms].find(entry=>contentWorkKey(entry)===String(key));
+  if(!work)return;
+  const current=contentWorkProgress(target,key);
+  const next={...current,provider:work.provider||'',providerId:String(work.id??''),format:work.format||'',title:work.title||''};
+  if(episodeNumber!==null){
+    const watched=new Set(next.watchedEpisodes||[]);
+    const episode=String(episodeNumber);
+    if(watched.has(episode))watched.delete(episode);else watched.add(episode);
+    next.watchedEpisodes=[...watched];
+    next.watched=Number(work.episodes)>0&&watched.size>=Number(work.episodes);
+  }else{
+    next.watched=!next.watched;
+  }
+  target.contentProgress=normalizeContentProgress(target.contentProgress);
+  target.contentProgress.works[String(key)]=next;
+  window.__animeHubDetailItem=target;
+  persist();
+  renderDetailEpisodeList();
+  toast(episodeNumber!==null?(next.watched?'Special completed':'Special episode progress updated'):(next.watched?'Marked watched':'Marked unwatched'));
+}
 function normalizeAnimeSeasonGuide(item,data){
   if(!Array.isArray(data?.seasons))return data;
   const specials=[];
@@ -745,7 +834,7 @@ document.addEventListener('click',e=>{
 },true);
 document.addEventListener('click',e=>{const target=e.target instanceof Element?e.target:e.target?.parentElement;const tab=target?.closest('[data-franchise-order]');if(!tab)return;e.preventDefault();franchiseOrderMode=tab.getAttribute('data-franchise-order')||'recommended';document.querySelectorAll('[data-franchise-order]').forEach(button=>button.classList.toggle('is-active',button===tab));renderFranchiseOrderView();},true);
 document.addEventListener('change',e=>{const target=e.target instanceof Element?e.target:null;if(!target||target.id!=='detailSeasonSelect')return;const value=String(target.value||'');if(value.startsWith('film:')||value.startsWith('special:')){detailSelectedWorkKey=value;renderDetailEpisodeList();return;}detailSelectedWorkKey='';detailSelectedSeason=Number(value.replace(/^season:/,''))||1;renderDetailEpisodeList();},true);
-document.addEventListener('click',e=>{const target=e.target instanceof Element?e.target:e.target?.parentElement;const franchiseButton=target?.closest('[data-franchise-id]');if(franchiseButton){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();const id=franchiseButton.getAttribute('data-franchise-id');const title=franchiseButton.getAttribute('data-franchise-title')||'Related anime';const aliases=[franchiseButton.getAttribute('data-franchise-romaji')||''];const poster=franchiseButton.getAttribute('data-franchise-poster')||'';openAnimeDetails({id:'franchise-'+id,title,aliases,status:'interested',poster},{readOnly:true,owner:'Franchise relationship'});return;}const button=target?.closest('#detailEpisodeList button[data-detail-toggle-episode]');if(!button)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();toggleDetailEpisode(button.getAttribute('data-detail-toggle-episode'));},true);
+document.addEventListener('click',e=>{const target=e.target instanceof Element?e.target:e.target?.parentElement;const franchiseButton=target?.closest('[data-franchise-id]');if(franchiseButton){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();const id=franchiseButton.getAttribute('data-franchise-id');const title=franchiseButton.getAttribute('data-franchise-title')||'Related anime';const aliases=[franchiseButton.getAttribute('data-franchise-romaji')||''];const poster=franchiseButton.getAttribute('data-franchise-poster')||'';openAnimeDetails({id:'franchise-'+id,title,aliases,status:'interested',poster},{readOnly:true,owner:'Franchise relationship'});return;}const workEpisode=target?.closest('#detailEpisodeList button[data-content-work-episode]');if(workEpisode){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();toggleContentWorkProgress(workEpisode.getAttribute('data-content-work-episode'),workEpisode.getAttribute('data-content-episode'));return;}const workToggle=target?.closest('#detailEpisodeList button[data-content-work-toggle]');if(workToggle){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();toggleContentWorkProgress(workToggle.getAttribute('data-content-work-toggle'));return;}const button=target?.closest('#detailEpisodeList button[data-detail-toggle-episode]');if(!button)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();toggleDetailEpisode(button.getAttribute('data-detail-toggle-episode'));},true);
 
 function card(a){const s=activeSeason(a),guide=a.episodeGuide,watched=Array.isArray(a.watchedEpisodes)?a.watchedEpisodes:[],allEpisodes=guide?.seasons?.flatMap(x=>x.episodes||[])||[],total=allEpisodes.length,done=watched.length,pct=total?Math.min(100,Math.round(done/total*100)):(s.total?Math.min(100,Math.round(s.episode/s.total*100)):0);const progressLabel=total?done+' / '+total+' eps':('S'+s.number+' · EP '+s.episode+(s.total?' / '+s.total:''));const fallback=esc(String(a.title||'Anime').slice(0,2).toUpperCase());const poster=a.poster?'<img loading="lazy" decoding="async" data-anime-artwork data-anime-artwork-id="'+esc(a.id)+'" data-artwork-fallback-class="poster-placeholder" data-artwork-fallback-label="'+fallback+'" src="'+esc(a.poster)+'" alt="'+esc(a.title)+' poster">':'<div class="poster-placeholder">'+fallback+'</div>';return '<article class="anime-card anime-card-clickable" data-details="'+esc(a.id)+'" tabindex="0" role="button" aria-label="View details for '+esc(a.title)+'"><div class="poster">'+poster+'<span class="status-tag">'+statusName(a.status)+'</span>'+(a.favourite?'<span class="favourite">♥</span>':'')+'</div><div class="card-info"><h3 title="'+esc(a.title)+'">'+esc(a.title)+'</h3><div class="card-meta"><span>'+(a.status==='watchlist'?(a.priority||'Unranked'):a.status==='interested'?'Interested':progressLabel)+'</span><span>'+(total||s.total?pct+'%':'')+'</span></div>'+(a.status!=='watchlist'&&a.status!=='interested'?'<div class="progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="card-actions"><button class="mini-button" data-edit="'+a.id+'">Edit</button>'+(a.status==='watching'?'<button class="mini-button" data-ep="'+a.id+'">+ Episode</button>':'')+'</div></div></article>';}
 function grid(id,items){$(id).innerHTML=items.length?items.map(card).join(''):'<div class="muted-empty">Nothing here yet.</div>';}
@@ -906,7 +995,7 @@ function saveAnime(e){
     let current=seasons.find(s=>s.number===Number(old?.currentSeason))||seasons[0];
     let status=$('animeStatus').value;
     if(editorEpisodeGuide?.seasons?.length){const allEpisodes=editorEpisodeGuide.seasons.flatMap(s=>(s.episodes||[]).map(ep=>({season:Number(s.number),episode:Number(ep.number)})));seasons=editorEpisodeGuide.seasons.map(s=>({number:Number(s.number),episode:(s.episodes||[]).filter(ep=>editorWatchedEpisodes.has(s.number+':'+ep.number)).length,total:(s.episodes||[]).length}));const next=seasons.find(s=>s.episode<s.total)||seasons[seasons.length-1];current=next||seasons[0];if(allEpisodes.length&&editorWatchedEpisodes.size>=allEpisodes.length)status='completed';}
-    const a={...(old||{}),id:old?.id||id||'a'+Date.now(),title,status,priority:$('animePriority').value,episode:current.episode,total:current.total,seasons,currentSeason:current.number,episodeGuide:editorEpisodeGuide||old?.episodeGuide||null,watchedEpisodes:editorEpisodeGuide?Array.from(editorWatchedEpisodes):(old?.watchedEpisodes||[]),poster:$('animePoster').value.trim()||(selectedCatalogueItem?.poster_path?'https://image.tmdb.org/t/p/w500'+selectedCatalogueItem.poster_path:'')||old?.poster||'',catalogue:selectedCatalogueItem?{...selectedCatalogueItem,provider:'tmdb'}:(old?.catalogue||null),note:$('animeNote').value.trim(),favourite:$('animeFavourite').checked};
+    const a={...(old||{}),id:old?.id||id||'a'+Date.now(),title,status,priority:$('animePriority').value,episode:current.episode,total:current.total,seasons,currentSeason:current.number,episodeGuide:editorEpisodeGuide||old?.episodeGuide||null,watchedEpisodes:editorEpisodeGuide?Array.from(editorWatchedEpisodes):(old?.watchedEpisodes||[]),contentProgress:normalizeContentProgress(old?.contentProgress),poster:$('animePoster').value.trim()||(selectedCatalogueItem?.poster_path?'https://image.tmdb.org/t/p/w500'+selectedCatalogueItem.poster_path:'')||old?.poster||'',catalogue:selectedCatalogueItem?{...selectedCatalogueItem,provider:'tmdb'}:(old?.catalogue||null),note:$('animeNote').value.trim(),favourite:$('animeFavourite').checked};
     if(old)anime=anime.map(x=>x.id===old.id?a:x);else anime.unshift(a);
     persist();
     $('animeDialog').close();

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $fb = id => document.getElementById(id);
-  const fbState = { items: [], selected: null, role: 'user', votes: new Set(), voteCounts: new Map(), commentCounts: new Map(), comments: [], events: [], loading: false };
+  const fbState = { items: [], selected: null, role: 'user', ownIds: new Set(), votes: new Set(), voteCounts: new Map(), commentCounts: new Map(), comments: [], events: [], loading: false };
   const fbStatus = {
     new:'New', under_review:'Under review', needs_information:'Needs information',
     awaiting_owner:'Awaiting Owner decision', approved:'Approved',
@@ -34,19 +34,27 @@
     try {
       const roleResult=await db.from('user_roles').select('role').eq('user_id',user.id).maybeSingle();
       fbState.role=roleResult.data?.role || 'user';
-      const {data:posts,error}=await db.from('anime_hub_feedback_posts').select('*').order('updated_at',{ascending:false}).limit(100);
-      if(error) throw error;
-      fbState.items=posts||[];
+      const [postsResult,mineResult]=await Promise.all([
+        db.from('anime_hub_feedback_posts').select('id,title,body,category,visibility,assigned_role,status,owner_decision_note,created_at,updated_at').order('updated_at',{ascending:false}).limit(100),
+        db.from('anime_hub_feedback_posts').select('id').eq('author_id',user.id)
+      ]);
+      if(postsResult.error) throw postsResult.error;
+      if(mineResult.error) throw mineResult.error;
+      fbState.items=postsResult.data||[];
+      fbState.ownIds=new Set((mineResult.data||[]).map(p=>p.id));
       const ids=fbState.items.map(p=>p.id);
       fbState.votes=new Set(); fbState.voteCounts=new Map(); fbState.commentCounts=new Map();
       if(ids.length){
-        const [votes,comments]=await Promise.all([
-          db.from('anime_hub_feedback_votes').select('post_id,user_id').in('post_id',ids),
+        const [votes,myVotes,comments]=await Promise.all([
+          db.from('anime_hub_feedback_votes').select('post_id').in('post_id',ids),
+          db.from('anime_hub_feedback_votes').select('post_id').eq('user_id',user.id).in('post_id',ids),
           db.from('anime_hub_feedback_comments').select('post_id,is_internal').in('post_id',ids)
         ]);
         if(votes.error) throw votes.error;
+        if(myVotes.error) throw myVotes.error;
         if(comments.error) throw comments.error;
-        (votes.data||[]).forEach(v=>{fbState.voteCounts.set(v.post_id,(fbState.voteCounts.get(v.post_id)||0)+1);if(v.user_id===user.id)fbState.votes.add(v.post_id);});
+        (votes.data||[]).forEach(v=>fbState.voteCounts.set(v.post_id,(fbState.voteCounts.get(v.post_id)||0)+1));
+        (myVotes.data||[]).forEach(v=>fbState.votes.add(v.post_id));
         (comments.data||[]).forEach(c=>{if(!c.is_internal)fbState.commentCounts.set(c.post_id,(fbState.commentCounts.get(c.post_id)||0)+1);});
       }
       renderFeedbackHub();
@@ -122,7 +130,7 @@
     const user=fbUser(), filter=$fb('feedbackFilter')?.value||'all';
     let items=[...fbState.items];
     if(filter==='popular')items.sort((a,b)=>(fbState.voteCounts.get(b.id)||0)-(fbState.voteCounts.get(a.id)||0));
-    if(filter==='mine')items=items.filter(p=>p.author_id===user?.id);
+    if(filter==='mine')items=items.filter(p=>fbState.ownIds.has(p.id));
     if(filter==='owner')items=items.filter(p=>p.status==='awaiting_owner');
     if(filter==='queue')items=items.filter(p=>fbCanManage(p));
     if(!items.length){list.append(fbText('p','feedback-empty',filter==='mine'?'You have not submitted any ideas yet.':'Nothing to show here just yet.'));return;}
@@ -135,7 +143,7 @@
       const title=fbText('button','feedback-card-title',post.title); title.type='button'; title.addEventListener('click',()=>openFeedbackItem(post.id));
       const summary=fbText('p','feedback-card-summary',fbPostSummary(post));
       const foot=document.createElement('div'); foot.className='feedback-card-footer';
-      const left=fbText('span','', (post.author_id===user?.id?'You':'Member')+' · '+fbDate(post.created_at));
+      const left=fbText('span','', (fbState.ownIds.has(post.id)?'You':'Member')+' · '+fbDate(post.created_at));
       const right=fbText('span','', (fbState.voteCounts.get(post.id)||0)+' votes · '+(fbState.commentCounts.get(post.id)||0)+' comments');
       foot.append(left,right);
       const actions=document.createElement('div'); actions.className='feedback-card-actions';
@@ -193,8 +201,8 @@
     if(post.owner_decision_note)detail.append(fbText('p','feedback-owner-note','Owner decision: '+post.owner_decision_note));
     const db=fbDb();
     const [{data:comments,error:commentsError},{data:events,error:eventsError}]=await Promise.all([
-      db.from('anime_hub_feedback_comments').select('*').eq('post_id',id).order('created_at',{ascending:true}),
-      db.from('anime_hub_feedback_events').select('*').eq('post_id',id).order('created_at',{ascending:true})
+      db.from('anime_hub_feedback_comments').select('id,post_id,body,is_internal,created_at').eq('post_id',id).order('created_at',{ascending:true}),
+      db.from('anime_hub_feedback_events').select('id,event_type,from_status,to_status,note,created_at').eq('post_id',id).order('created_at',{ascending:true})
     ]);
     if(commentsError)throw commentsError;if(eventsError)throw eventsError;
     fbState.comments=comments||[];fbState.events=events||[];
@@ -203,7 +211,7 @@
     if(!fbState.comments.length)discussion.append(fbText('p','feedback-empty','No comments yet. Start the conversation.'));
     fbState.comments.forEach(comment=>{
       const item=document.createElement('article');item.className='feedback-comment'+(comment.is_internal?' feedback-internal-note':'');
-      const label=comment.is_internal?'Staff-only note':(comment.author_id===fbUser()?.id?'You':'Member');
+      const label=comment.is_internal?'Staff-only note':'Member';
       item.append(fbText('div','feedback-comment-meta',label+' · '+fbDate(comment.created_at)),fbText('p','',comment.body));discussion.append(item);
     });
     const canManage=fbCanManage(post);

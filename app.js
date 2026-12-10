@@ -1304,10 +1304,10 @@ $('importInput').addEventListener('change',async e=>{
   if(workspace==='live'&&!activeCloudUser){toast('Please sign in before importing into an account');return;}
   const unique=new Map();
   for(const item of incoming.map(normalize)){const keys=animeIdentityKeys(item),existingKey=keys.find(key=>unique.has(key));if(existingKey)continue;for(const key of keys)unique.set(key,item);}
-  anime=[...new Set(unique.values())];persist();
+  const importedAnime=[...new Set(unique.values())];
   if(incomingArchive.length){
    const archiveMap=new Map(archivedAnime.map(item=>[String(item.id),item]));
-   incomingArchive.forEach(item=>{if(!anime.some(active=>String(active.id)===String(item.id)))archiveMap.set(String(item.id),item);});
+   incomingArchive.forEach(item=>{if(!importedAnime.some(active=>String(active.id)===String(item.id)))archiveMap.set(String(item.id),item);});
    const nextArchive=[...archiveMap.values()];
    if(workspace==='live'&&activeCloudUser){
     const rows=nextArchive.map(item=>({user_id:activeCloudUser.id,id:String(item.id),data:item,archived_at:item.archivedAt||new Date().toISOString(),updated_at:new Date().toISOString()}));
@@ -1318,6 +1318,9 @@ $('importInput').addEventListener('change',async e=>{
    }
    archivedAnime=nextArchive;persistArchiveLocal();
   }
+  // Only replace the active collection after the archive portion has succeeded.
+  // A failed cloud archive upload must not leave a half-imported local library.
+  anime=importedAnime;persist();
   toast('Collection imported · duplicates removed'+(incomingArchive.length?' · archive included':''));
  }catch(error){toast('Import failed: '+(error.message||'Please check the file and try again.'));}
  e.target.value='';

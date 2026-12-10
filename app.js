@@ -2541,10 +2541,11 @@ function renderStaffDashboard(){
   if(nav)nav.hidden=!isStaff;
   if(shortcut)shortcut.hidden=!isStaff;
   if(!access){
-    $('staffDashboardTitle').textContent='Checking staff access';
-    $('staffDashboardDescription').textContent='Verifying your Anime Hub role and permissions…';
+    const signedIn=!!cloudUser;
+    $('staffDashboardTitle').textContent=signedIn?'Checking staff access':'Staff sign-in required';
+    $('staffDashboardDescription').textContent=signedIn?'Verifying your Anime Hub role and permissions…':'Sign in with an appointed staff account to open this workspace.';
     $('staffPermissionList').replaceChildren();
-    const p=document.createElement('p');p.className='owner-muted';p.textContent='Your workspace will appear once your account has been checked.';$('staffPermissionList').append(p);
+    const p=document.createElement('p');p.className='owner-muted';p.textContent=signedIn?'Your workspace will appear once your account has been checked.':'This area is reserved for appointed Anime Hub staff.';$('staffPermissionList').append(p);
     $('staffFeedbackBtn').hidden=true;$('staffQueueEmpty').hidden=false;
     return;
   }

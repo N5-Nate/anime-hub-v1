@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="./styles.css?v=20261210-feedback2">
+  <link rel="stylesheet" href="./styles.css?v=20261210-feedback3">
 </head>
 <body>
   <section class="public-landing" id="publicLanding" hidden aria-labelledby="publicLandingTitle">
@@ -505,11 +505,11 @@
     })
     .finally(function() {
       var app = document.createElement('script');
-      app.src = './app.js?v=20261210-feedback2';
+      app.src = './app.js?v=20261210-feedback3';
       app.onload = function() {
         window.__animeHubAppLoaded = true;
         var feedback = document.createElement('script');
-        feedback.src = './feedback.js?v=20261210-feedback2';
+        feedback.src = './feedback.js?v=20261210-feedback3';
         feedback.onerror = function() { window.__animeHubFeedbackFailed = true; };
         document.body.appendChild(feedback);
       };

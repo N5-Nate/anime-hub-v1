@@ -410,7 +410,9 @@ function catalogueWorkYear(work){
 function sameCatalogueWork(left,right){
   if(catalogueWorkIdentity(left)===catalogueWorkIdentity(right))return true;
   const leftFormat=String(left?.format||'').toUpperCase(),rightFormat=String(right?.format||'').toUpperCase();
-  if(leftFormat&&rightFormat&&leftFormat!=='UNKNOWN'&&rightFormat!=='UNKNOWN'&&leftFormat!==rightFormat)return false;
+  const extras=new Set(['SPECIAL','OVA','ONA']);
+  const compatibleFormat=!leftFormat||!rightFormat||leftFormat==='UNKNOWN'||rightFormat==='UNKNOWN'||leftFormat===rightFormat||(extras.has(leftFormat)&&extras.has(rightFormat));
+  if(!compatibleFormat)return false;
   const rightAliases=new Set(catalogueWorkAliases(right));
   if(!catalogueWorkAliases(left).some(alias=>rightAliases.has(alias)))return false;
   const leftYear=catalogueWorkYear(left),rightYear=catalogueWorkYear(right);
@@ -445,9 +447,14 @@ function buildFranchiseOrders(data){
   const identity=work=>catalogueWorkIdentity(work);
   const byId=new Map(nodes.map(work=>[identity(work),work]));
   const release=[...nodes].sort((a,b)=>franchiseOrderDate(a)-franchiseOrderDate(b)||String(a.title||'').localeCompare(String(b.title||'')));
+  const canonicalIdentity=work=>{
+    const match=nodes.find(node=>sameCatalogueWork(node,work));
+    return identity(match||work);
+  };
   const edges=[];
   relations.forEach(work=>{
-    const from='anilist:'+String(work.related_from||source.id),to=identity(work);
+    const from=canonicalIdentity({provider:'anilist',key:'anilist:'+String(work.related_from||source.id),id:work.related_from||source.id});
+    const to=canonicalIdentity(work);
     if(work.relation==='PREQUEL')edges.push([to,from]);
     else if(work.relation==='SEQUEL')edges.push([from,to]);
   });

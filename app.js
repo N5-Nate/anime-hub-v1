@@ -2333,7 +2333,7 @@ async function mergeGuestCollectionIntoAccount(){
   }catch(error){
     // Keep the in-memory account library untouched on failure. Guest source data
     // is deliberately retained until cloud and local verification both succeed.
-    anime=baseAnime;
+    if(activeCloudUser?.id===targetUserId&&workspace==='live')anime=baseAnime;
     console.error('Anime Hub guest collection transfer:',error);
     setSyncStatus('Your guest collection is still saved on this device. Transfer failed: '+(error.message||'Please try again'),'error');
   }finally{

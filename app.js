@@ -2924,6 +2924,7 @@ function updateSessionWayfinding(signedIn){
 async function handleAuthSession(session) {
   cloudUser = session?.user || null;
   window.animeHubCurrentUser = cloudUser;
+  window.dispatchEvent(new Event('animehub-session-updated'));
   activeCloudUser = cloudUser;
   const signedIn = !!cloudUser;
   // Read the live route, not the initial page-load route. Auth can finish

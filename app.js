@@ -211,10 +211,18 @@ function normalizeContentProgress(value){
   const normalized={};
   Object.entries(works).forEach(([key,work])=>{
     if(!key||!work||typeof work!=='object')return;
+    const episodeStates=work.episodeStates&&typeof work.episodeStates==='object'?{...work.episodeStates}:{};
+    (Array.isArray(work.watchedEpisodes)?work.watchedEpisodes:[]).forEach(episode=>{
+      const id=String(episode);
+      if(!episodeStates[id])episodeStates[id]={watched:true,updatedAt:Number(work.updatedAt)||0};
+    });
+    const watchedEpisodes=Object.entries(episodeStates).filter(([,state])=>state&&state.watched).map(([id])=>String(id));
     normalized[String(key)]={
       ...work,
       watched:!!work.watched,
-      watchedEpisodes:[...new Set((Array.isArray(work.watchedEpisodes)?work.watchedEpisodes:[]).map(String))]
+      watchedUpdatedAt:Number(work.watchedUpdatedAt)||0,
+      episodeStates,
+      watchedEpisodes
     };
   });
   return {works:normalized};
@@ -225,10 +233,19 @@ function mergeContentProgress(existing,incoming){
   const works={};
   [...new Set([...Object.keys(oldWorks),...Object.keys(newWorks)])].forEach(key=>{
     const oldWork=oldWorks[key]||{},newWork=newWorks[key]||{};
+    const oldStamp=Number(oldWork.watchedUpdatedAt)||0,newStamp=Number(newWork.watchedUpdatedAt)||0;
+    const episodeStates={...(oldWork.episodeStates||{})};
+    Object.entries(newWork.episodeStates||{}).forEach(([id,state])=>{
+      const previous=episodeStates[id];
+      if(!previous||Number(state?.updatedAt||0)>=Number(previous.updatedAt||0))episodeStates[id]=state;
+    });
+    const latest=newStamp>=oldStamp?newWork:oldWork;
     works[key]={
-      ...oldWork,...newWork,
-      watched:!!(oldWork.watched||newWork.watched),
-      watchedEpisodes:[...new Set([...(oldWork.watchedEpisodes||[]),...(newWork.watchedEpisodes||[])].map(String))]
+      ...oldWork,...newWork,...latest,
+      watched:!!latest.watched,
+      watchedUpdatedAt:Math.max(oldStamp,newStamp),
+      episodeStates,
+      watchedEpisodes:Object.entries(episodeStates).filter(([,state])=>state&&state.watched).map(([id])=>String(id))
     };
   });
   return {works};
@@ -495,15 +512,18 @@ function toggleContentWorkProgress(key,episodeNumber=null){
   const work=[...detailSpecials,...detailFilms].find(entry=>contentWorkKey(entry)===String(key));
   if(!work)return;
   const current=contentWorkProgress(target,key);
+  const now=Date.now();
   const next={...current,provider:work.provider||'',providerId:String(work.id??''),format:work.format||'',title:work.title||''};
   if(episodeNumber!==null){
-    const watched=new Set(next.watchedEpisodes||[]);
-    const episode=String(episodeNumber);
-    if(watched.has(episode))watched.delete(episode);else watched.add(episode);
-    next.watchedEpisodes=[...watched];
-    next.watched=Number(work.episodes)>0&&watched.size>=Number(work.episodes);
+    const episode=String(episodeNumber),episodeStates={...(next.episodeStates||{})};
+    const wasWatched=!!episodeStates[episode]?.watched;
+    episodeStates[episode]={watched:!wasWatched,updatedAt:now};
+    next.episodeStates=episodeStates;
+    next.watchedEpisodes=Object.entries(episodeStates).filter(([,state])=>state&&state.watched).map(([id])=>String(id));
+    next.watched=Number(work.episodes)>0&&next.watchedEpisodes.length>=Number(work.episodes);
   }else{
     next.watched=!next.watched;
+    next.watchedUpdatedAt=now;
   }
   target.contentProgress=normalizeContentProgress(target.contentProgress);
   target.contentProgress.works[String(key)]=next;

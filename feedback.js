@@ -275,12 +275,5 @@
       if(fbUser())loadAnimeHubFeedback(true); else renderFeedbackGuest();
     }
   });
-  if(window.animeHubCloud?.auth?.onAuthStateChange){
-    window.animeHubCloud.auth.onAuthStateChange((event,session)=>{
-      if(typeof currentView!=='undefined'&&currentView==='feedback'){
-        if(session?.user)loadAnimeHubFeedback(true); else renderFeedbackGuest();
-      }
-    });
-  }
   if(typeof currentView!=='undefined'&&currentView==='feedback')loadAnimeHubFeedback(true);
 })();

@@ -1328,7 +1328,7 @@ window.animeHubAuthenticate = authenticate;
 
 // Attach authentication controls immediately. An unrelated profile or workspace setup error
 // must not leave the visible sign-in form with inert buttons.
-$('guestSignInBtn').addEventListener('click', () => { $('authPanel').hidden=false; $('guestSignInBtn').hidden=true; $('authPanel').scrollIntoView({behavior:'smooth',block:'center'}); $('authEmail').focus({preventScroll:true}); });
+$('guestSignInBtn').addEventListener('click', () => openLandingAuth('signin'));
 $('landingAuthBackBtn')?.addEventListener('click', closeLandingAuth);
 // Sign-in click handling is delegated at document level so it remains responsive
 // even if cloud initialisation is delayed or fails.

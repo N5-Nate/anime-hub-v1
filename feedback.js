@@ -11,8 +11,8 @@
   const fbRole = {admin:'Administrator',developer:'Developer',moderator:'Moderator'};
   const fbFinal = ['approved','in_development','completed','declined','deferred'];
   const fbDb = () => window.animeHubCloud;
-  const fbUser = () => typeof cloudUser !== 'undefined' ? cloudUser : null;
-  const fbOwner = () => fbState.role === 'owner' || (typeof ownerRoleActive !== 'undefined' && ownerRoleActive);
+  const fbUser = () => window.animeHubCurrentUser || null;
+  const fbOwner = () => fbState.role === 'owner';
   const fbCanManage = post => fbOwner() || fbState.role === post.assigned_role;
   const fbText = (tag, cls, value) => { const el=document.createElement(tag); if(cls)el.className=cls; el.textContent=value ?? ''; return el; };
   const fbButton = (label, cls, action) => { const b=fbText('button',cls,label); b.type='button'; b.addEventListener('click',action); return b; };

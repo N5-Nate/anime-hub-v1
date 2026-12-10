@@ -6,6 +6,7 @@ const GUEST_ARCHIVE_KEY='anime-hub-guest-archive-v1';
 const TEST_ARCHIVE_KEY='anime-hub-test-archive-v1';
 let workspace='live';
 let activeCloudUser=null;
+let lastAuthSessionSignature=null;
 let currentProfile=null;
 let cloudPersistHook=null;
 let cloudClient=null;
@@ -1374,8 +1375,16 @@ $('cancelPasswordRecoveryBtn').addEventListener('click', () => {
 });
 $('passwordUpdateForm').addEventListener('submit', e => { e.preventDefault(); updateRecoveredPassword(); });
 $('signOutBtn').addEventListener('click', async () => {
-  const { error } = await cloud.auth.signOut();
-  if (error) setSyncStatus('Sign-out failed: ' + error.message, 'error');
+  const button = $('signOutBtn');
+  button.disabled = true;
+  setSyncStatus('Signing out…', 'busy');
+  try {
+    const { error } = await cloud.auth.signOut();
+    if (error) throw error;
+  } catch (error) {
+    setSyncStatus('Sign-out failed: ' + (error.message || 'Please try again.'), 'error');
+    button.disabled = false;
+  }
 });
 cloud.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY') {
@@ -1386,12 +1395,19 @@ cloud.auth.onAuthStateChange((event, session) => {
     $('passwordUpdatePanel').hidden = false;
     $('passwordUpdateMessage').textContent = 'Choose a new password for your Anime Hub account.';
   }
-  // Defer database work outside the auth callback to avoid blocking auth event processing.
+  // Token refreshes do not change the signed-in account and must not reload its library.
+  if (event === 'TOKEN_REFRESHED') return;
+  const signature = session?.user?.id
+    ? String(session.user.id) + ':' + String(session.access_token || '')
+    : 'signed-out';
+  if (signature === lastAuthSessionSignature && event !== 'PASSWORD_RECOVERY') return;
+  lastAuthSessionSignature = signature;
+  // Supabase's INITIAL_SESSION event is the single source of truth for startup state.
+  // Keep getSession only as a diagnostic so it cannot process the same session twice.
   setTimeout(() => handleAuthSession(session), 0);
 });
-cloud.auth.getSession().then(({ data, error }) => {
+cloud.auth.getSession().then(({ error }) => {
   if (error) setSyncStatus('Authentication error: ' + error.message, 'error');
-  else if (data.session) handleAuthSession(data.session);
 });
 
 
@@ -2808,8 +2824,6 @@ async function updateRecoveredPassword() {
     passwordRecoveryActive = false;
     $('passwordUpdatePanel').hidden = true;
     $('passwordUpdateForm').reset();
-    const { data } = await cloud.auth.getSession();
-    if (data.session) await handleAuthSession(data.session);
     setAuthMessage('Your password has been updated successfully. You are now signed in.');
   } catch (error) {
     console.error('Anime Hub password update:', error);

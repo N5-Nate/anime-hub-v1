@@ -136,6 +136,7 @@
       const card=document.createElement('article'); card.className='feedback-card';
       const top=document.createElement('div'); top.className='feedback-card-top';
       const meta=fbText('div','feedback-card-meta',fbCategory[post.category]||'Feedback');
+      meta.append(fbText('span','feedback-route-tag','To '+fbRoleLabel(post.assigned_role)));
       if(post.visibility==='private')meta.append(fbText('span','feedback-private-tag','PRIVATE'));
       top.append(meta,fbText('span','feedback-status status-'+post.status,fbPostStatus(post.status)));
       const title=fbText('button','feedback-card-title',post.title); title.type='button'; title.addEventListener('click',()=>openFeedbackItem(post.id));
@@ -193,7 +194,7 @@
     detail.hidden=false;detail.replaceChildren();
     detail.append(fbText('div','eyebrow','FEEDBACK DISCUSSION'));
     const header=document.createElement('div');header.className='feedback-detail-heading';
-    const copy=document.createElement('div');copy.append(fbText('h2','',post.title),fbText('p','',fbCategory[post.category]+' · '+fbPostStatus(post.status)+' · '+fbDate(post.created_at)));
+    const copy=document.createElement('div');copy.append(fbText('h2','',post.title),fbText('p','',fbCategory[post.category]+' · To '+fbRoleLabel(post.assigned_role)+' · '+fbPostStatus(post.status)+' · '+fbDate(post.created_at)));
     header.append(copy,fbButton('Close','subtle-button',()=>{detail.hidden=true;fbState.selected=null;}));detail.append(header);
     detail.append(fbText('p','feedback-detail-body',post.body));
     if(post.owner_decision_note)detail.append(fbText('p','feedback-owner-note','Owner decision: '+post.owner_decision_note));

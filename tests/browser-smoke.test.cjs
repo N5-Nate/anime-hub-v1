@@ -415,3 +415,22 @@ test('episode checklist changes persist across a browser reload', async () => {
     await context.close();
   }
 });
+
+
+test('iPhone home-screen install assets and service-worker precache are complete', async () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+  const worker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  assert.match(html, /apple-mobile-web-app-capable/);
+  assert.match(html, /rel="apple-touch-icon" href="\.\/assets\/apple-touch-icon\.png"/);
+  assert.equal(manifest.name, 'Anime Hub');
+  assert.equal(manifest.display, 'standalone');
+  for (const icon of manifest.icons) {
+    assert.equal(fs.existsSync(path.join(root, icon.src.replace(/^\.\//, ''))), true, icon.src + ' should exist');
+  }
+  const precache = worker.match(/const FILES = \[(.*?)\];/s)?.[1] || '';
+  const paths = [...precache.matchAll(/'([^']+)'/g)].map(match => match[1]);
+  for (const asset of paths) {
+    assert.equal(fs.existsSync(path.join(root, asset.replace(/^\.\//, ''))), true, asset + ' should exist');
+  }
+});

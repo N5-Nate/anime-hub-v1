@@ -2,6 +2,8 @@ window.__animeHubAppEntered = true;
 const LIVE_KEY='anime-hub-library-v1';
 const GUEST_KEY='anime-hub-guest-library-v1';
 const TEST_KEY='anime-hub-test-library-v1';
+const GUEST_ARCHIVE_KEY='anime-hub-guest-archive-v1';
+const TEST_ARCHIVE_KEY='anime-hub-test-archive-v1';
 let workspace='live';
 let activeCloudUser=null;
 let currentProfile=null;
@@ -193,7 +195,7 @@ const starter = [
 ].map(([title,status,priority=''])=>({id:'seed-'+slug(title),title,status,priority,episode:title==='Oshi no Ko'?2:0,total:0,seasons:[{number:1,episode:title==='Oshi no Ko'?2:0,total:0}],currentSeason:1,poster:'',note:'',favourite:['Alya Sometimes Hides Her Feelings in Russian','The Fragrant Flower Blooms with Dignity','The Angel Next Door Spoils Me Rotten'].includes(title),anilistId:null}));
 const requestedHomeView=new URLSearchParams(location.search).get('view');
 const requestedAuthMode=new URLSearchParams(location.search).get('auth');
-let anime=[],currentView=['home','watching','watchlist','completed','all','discover','settings'].includes(requestedHomeView)?requestedHomeView:'home',metadataBusy=false;
+let anime=[],archivedAnime=[],currentView=['home','watching','watchlist','completed','all','discover','settings'].includes(requestedHomeView)?requestedHomeView:'home',metadataBusy=false;
 let publicLandingManuallyDismissed=requestedAuthMode==='signin';
 let landingAuthRequested=requestedAuthMode==='signin';
 let publicLandingVisible=(!requestedHomeView||requestedHomeView==='home')&&!new URLSearchParams(location.search).get('profile')&&!landingAuthRequested;
@@ -301,8 +303,57 @@ function displaySeasonLabel(season){
 }
 function load(key=LIVE_KEY,includeStarter=true){try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(!Array.isArray(saved))return includeStarter?starter.map(normalize):[];const merged=saved.map(normalize);if(includeStarter){const names=new Set(merged.map(a=>slug(a.title)));starter.forEach(s=>{if(!names.has(slug(s.title)))merged.push(normalize(s));});}return merged;}catch{return includeStarter?starter.map(normalize):[];}}
 function userStorageKey(userId){return 'anime-hub-library-user-'+String(userId);}
+function userArchiveStorageKey(userId){return 'anime-hub-archive-user-'+String(userId);}
+function loadArchiveStorage(key){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value.map(normalize):[];}catch{return [];}}
+function findArchivedAnimeDuplicate(candidate){
+ const pid=String(candidate?.catalogue?.providerId||''),provider=String(candidate?.catalogue?.provider||''),type=String(candidate?.catalogue?.mediaType||'');
+ if(pid){const match=archivedAnime.find(a=>String(a.catalogue?.providerId||'')===pid&&String(a.catalogue?.provider||'')===provider&&String(a.catalogue?.mediaType||'')===type);if(match)return match;}
+ const keys=new Set(animeIdentityKeys(candidate));return archivedAnime.find(a=>animeIdentityKeys(a).some(k=>keys.has(k)))||null;
+}
+async function archiveAnimeEntry(selected){
+ if(workspace!=='live'||!activeCloudUser){
+  const key=workspace==='test'?TEST_ARCHIVE_KEY:GUEST_ARCHIVE_KEY,nextArchive=[...archivedAnime.filter(a=>String(a.id)!==String(selected.id)),normalize(selected)],nextAnime=anime.filter(a=>String(a.id)!==String(selected.id));
+  localStorage.setItem(key,JSON.stringify(nextArchive));localStorage.setItem(workspace==='test'?TEST_KEY:GUEST_KEY,JSON.stringify(nextAnime));archivedAnime=nextArchive;anime=nextAnime;return true;
+ }
+ const user=activeCloudUser,id=String(selected.id);if(!cloudClient)throw new Error('Cloud connection is unavailable.');
+ const until=Date.now()+15000;while(cloudSyncRunning&&Date.now()<until)await new Promise(resolve=>setTimeout(resolve,100));if(cloudSyncRunning)throw new Error('Cloud sync is still running. Try again shortly.');
+ cloudDeletionInProgress=true;clearTimeout(cloudSyncTimer);
+ try{
+  const {error:ae}=await cloudClient.from('anime_archive').upsert({user_id:user.id,id,data:selected,archived_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:'user_id,id'});if(ae)throw ae;
+  const {data:av,error:ave}=await cloudClient.from('anime_archive').select('id').eq('user_id',user.id).eq('id',id);if(ave)throw ave;if(!av?.length)throw new Error('Archive copy could not be verified.');
+  const {data:deleted,error:de}=await cloudClient.from('anime_entries').delete().eq('user_id',user.id).eq('id',id).select('id');
+  if(de||!deleted?.length){await cloudClient.from('anime_archive').delete().eq('user_id',user.id).eq('id',id);throw de||new Error('Active record was not removed; your anime remains in the library.');}
+  anime=anime.filter(a=>String(a.id)!==id);archivedAnime=[...archivedAnime.filter(a=>String(a.id)!==id),normalize(selected)];
+  localStorage.setItem(userStorageKey(user.id),JSON.stringify(anime));localStorage.setItem(userArchiveStorageKey(user.id),JSON.stringify(archivedAnime));return true;
+ }finally{cloudDeletionInProgress=false;if(cloudSyncPending&&activeCloudUser?.id===user.id&&workspace==='live'){cloudSyncPending=false;cloudPersistHook?.();}}
+}
+async function restoreArchivedAnime(entry,candidate=null){
+ const archived=archivedAnime.find(a=>String(a.id)===String(entry.id))||entry;
+ const active=anime.find(a=>String(a.id)===String(archived.id));
+ let restored=active?mergeAnimeEntries(active,archived):normalize(archived);if(candidate)restored=mergeAnimeEntries(restored,candidate);restored.id=String(archived.id);
+ if(workspace==='live'&&activeCloudUser){
+  const user=activeCloudUser;const {error}=await cloudClient.from('anime_entries').upsert({user_id:user.id,id:String(restored.id),data:restored,updated_at:new Date().toISOString()},{onConflict:'user_id,id'});if(error)throw error;
+  const {data:check,error:ce}=await cloudClient.from('anime_entries').select('id').eq('user_id',user.id).eq('id',String(restored.id));if(ce)throw ce;if(!check?.length)throw new Error('Restored record could not be verified.');
+  const {error:ae}=await cloudClient.from('anime_archive').delete().eq('user_id',user.id).eq('id',String(restored.id));if(ae)console.warn('Archive cleanup will be retried on next load.',ae);
+ }
+ if(!active)anime.push(restored);else{const i=anime.findIndex(a=>String(a.id)===String(restored.id));if(i>=0)anime[i]=restored;}
+ archivedAnime=archivedAnime.filter(a=>String(a.id)!==String(archived.id));
+ if(workspace==='test')localStorage.setItem(TEST_KEY,JSON.stringify(anime));else if(activeCloudUser){localStorage.setItem(userStorageKey(activeCloudUser.id),JSON.stringify(anime));localStorage.setItem(userArchiveStorageKey(activeCloudUser.id),JSON.stringify(archivedAnime));}else{localStorage.setItem(GUEST_KEY,JSON.stringify(anime));localStorage.setItem(GUEST_ARCHIVE_KEY,JSON.stringify(archivedAnime));}
+ render();renderArchivedAnime();return restored;
+}
+async function permanentlyDeleteArchivedAnime(entry){
+ if(!confirm('Permanently delete '+entry.title+' and all saved progress? This cannot be undone.'))return;
+ const id=String(entry.id);if(workspace==='live'&&activeCloudUser){const {data,error}=await cloudClient.from('anime_archive').delete().eq('user_id',activeCloudUser.id).eq('id',id).select('id');if(error)throw error;if(!data?.length)throw new Error('Archived record could not be found or deleted.');}
+ archivedAnime=archivedAnime.filter(a=>String(a.id)!==id);
+ const key=workspace==='test'?TEST_ARCHIVE_KEY:activeCloudUser?userArchiveStorageKey(activeCloudUser.id):GUEST_ARCHIVE_KEY;localStorage.setItem(key,JSON.stringify(archivedAnime));renderArchivedAnime();toast(entry.title+' permanently deleted.');
+}
+function renderArchivedAnime(){
+ const list=$('archivedAnimeList'),status=$('archiveStatus');if(!list)return;list.replaceChildren();if(status)status.textContent=archivedAnime.length+' archived '+(archivedAnime.length===1?'title':'titles');
+ if(!archivedAnime.length){const p=document.createElement('p');p.className='settings-note';p.textContent='Your archive is empty. Removed anime will be kept here with all progress until you restore or permanently delete it.';list.append(p);return;}
+ archivedAnime.forEach(entry=>{const card=document.createElement('article');card.className='settings-card';const copy=document.createElement('div');copy.className='settings-card-copy';const title=document.createElement('h3');title.textContent=entry.title||'Untitled anime';const info=document.createElement('p');info.textContent='Status: '+statusName(entry.status||'interested')+' · all progress retained';const actions=document.createElement('div');actions.className='archive-actions';const restore=document.createElement('button');restore.type='button';restore.className='primary-button';restore.textContent='Restore to library';restore.addEventListener('click',async()=>{restore.disabled=true;try{const item=await restoreArchivedAnime(entry);toast(item.title+' restored with its progress.');}catch(e){toast('Restore failed: '+(e.message||'Please try again.'));restore.disabled=false;}});const remove=document.createElement('button');remove.type='button';remove.className='danger-button';remove.textContent='Delete permanently';remove.addEventListener('click',async()=>{remove.disabled=true;try{await permanentlyDeleteArchivedAnime(entry);}catch(e){toast('Permanent deletion failed: '+(e.message||'Please try again.'));remove.disabled=false;}});actions.append(restore,remove);copy.append(title,info,actions);card.append(copy);list.append(card);});
+}
 function persist(){if(workspace==='test'){localStorage.setItem(TEST_KEY,JSON.stringify(anime));}else if(!activeCloudUser){localStorage.setItem(GUEST_KEY,JSON.stringify(anime));}else{localStorage.setItem(userStorageKey(activeCloudUser.id),JSON.stringify(anime));}render();if(workspace==='live'&&activeCloudUser&&cloudPersistHook)cloudPersistHook();}
-function switchWorkspace(){if(!ownerRoleActive){updateWorkspaceAccess();return;}const next=workspace==='live'?'test':'live';if(next==='live'&&!confirm('Return to your REAL collection? Your test collection will remain safely separate.'))return;if(next==='test'&&!confirm('Enter isolated TEST MODE? Changes here will not be saved to your real collection or cloud account.'))return;workspace=next;anime=workspace==='test'?load(TEST_KEY,false):[];currentView='home';$('workspaceBtn').textContent=workspace==='test'?'↩ Return to live collection':'🧪 Test Mode';updateWorkspaceAccess();render();if(workspace==='live'&&activeCloudUser){loadCloudCollection(activeCloudUser).catch(error=>setSyncStatus('Could not reload cloud collection: '+(error.message||'Please try again'),'error'));}else if(workspace==='test')setSyncStatus('TEST MODE · local-only · cloud sync disabled','busy');else setSyncStatus('Sign in to view your private collection');toast(workspace==='test'?'Test workspace opened':'Live collection restored');}
+function switchWorkspace(){if(!ownerRoleActive){updateWorkspaceAccess();return;}const next=workspace==='live'?'test':'live';if(next==='live'&&!confirm('Return to your REAL collection? Your test collection will remain safely separate.'))return;if(next==='test'&&!confirm('Enter isolated TEST MODE? Changes here will not be saved to your real collection or cloud account.'))return;workspace=next;anime=workspace==='test'?load(TEST_KEY,false):[];archivedAnime=workspace==='test'?loadArchiveStorage(TEST_ARCHIVE_KEY):loadArchiveStorage(userArchiveStorageKey(activeCloudUser?.id||''));currentView='home';$('workspaceBtn').textContent=workspace==='test'?'↩ Return to live collection':'🧪 Test Mode';updateWorkspaceAccess();render();if(workspace==='live'&&activeCloudUser){loadCloudCollection(activeCloudUser).catch(error=>setSyncStatus('Could not reload cloud collection: '+(error.message||'Please try again'),'error'));}else if(workspace==='test')setSyncStatus('TEST MODE · local-only · cloud sync disabled','busy');else setSyncStatus('Sign in to view your private collection');toast(workspace==='test'?'Test workspace opened':'Live collection restored');}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function statusName(s){return ({watching:'WATCHING',watchlist:'PLAN TO WATCH',completed:'COMPLETED',paused:'ON HOLD',dropped:'DROPPED',interested:'INTERESTED'})[s]||String(s).toUpperCase();}
 function activeSeason(a){return a.seasons.find(s=>Number(s.number)===Number(a.currentSeason))||a.seasons[0]||{number:1,episode:0,total:0};}
@@ -773,7 +824,7 @@ async function openAnimeDetails(item,options={}){
   };
   renderPersonalReview();
   if(alreadySaved)$('detailEditButton').addEventListener('click',()=>{$('animeDetailsDialog').close();openForm(item);});
-  else if(options.owner!=='This member')$('detailAddButton').addEventListener('click',()=>{const added=addCatalogueEntry(item);if(added){$('animeDetailsDialog').close();openAnimeDetails(added,{readOnly:false});}});
+  else if(options.owner!=='This member')$('detailAddButton').addEventListener('click',async()=>{const added=await addCatalogueEntry(item);if(added){$('animeDetailsDialog').close();openAnimeDetails(added,{readOnly:false});}});
   if(catalogue.provider==='tmdb'&&catalogue.providerId&&cloudClient){
     try{
       let {data,error}=await cloudClient.functions.invoke('tmdb-search',{body:{action:'details',media_type:catalogue.mediaType==='movie'?'movie':'tv',id:Number(catalogue.providerId)}});
@@ -1047,6 +1098,7 @@ document.querySelectorAll('.settings-tab[data-settings-panel]').forEach(tab=>{
       panel.hidden=!active;
       panel.classList.toggle('active',active);
     });
+    if(key==='archive')renderArchivedAnime();
     if(key==='appearance'){
       const status=$('settingsThemeStatus');
       if(status)status.textContent='Loading your saved appearance…';
@@ -1060,6 +1112,7 @@ document.addEventListener('click',event=>{
   const tab=target.closest('[data-settings-panel]');
   if(tab){
     const key=tab.dataset.settingsPanel;
+    if(key==='archive')renderArchivedAnime();
     if(key==='appearance')loadSettingsTheme().catch(error=>{const status=$('settingsThemeStatus');if(status)status.textContent='Could not load appearance settings: '+error.message;});
     document.querySelectorAll('[data-settings-panel]').forEach(item=>item.classList.toggle('active',item===tab));
     document.querySelectorAll('[data-settings-section]').forEach(panel=>{const active=panel.dataset.settingsSection===key;panel.hidden=!active;panel.classList.toggle('active',active);});
@@ -1117,122 +1170,16 @@ function setDeleteStatus(message,state='busy'){
   const el=$('deleteStatus');
   if(el){el.hidden=!message;el.textContent=message;el.dataset.state=state;}
 }
+$('deleteAnimeBtn').textContent='Move to archive';
 $('deleteAnimeBtn').addEventListener('click',async()=>{
-  const button=$('deleteAnimeBtn');
-  if(button.disabled)return;
-  const id=String($('animeId').value??'').trim();
-  const title=$('animeTitle').value.trim();
-  const identityKeys=new Set(animeIdentityKeys(editorAnimeRef||{title}));
-  let selected=editorAnimeRef&&anime.includes(editorAnimeRef)?editorAnimeRef:null;
-  if(!selected&&id)selected=anime.find(item=>String(item.id)===id)||null;
-  if(!selected&&identityKeys.size){
-    selected=anime.find(item=>animeIdentityKeys(item).some(key=>identityKeys.has(key)))||null;
-  }
-  if(!selected){
-    setDeleteStatus('Could not match this anime to your collection. Nothing was deleted. Close the editor, reopen the anime and try again.','error');
-    return;
-  }
-  if(!confirm('Delete this anime from your collection?'))return;
-
-  setDeleteStatus('Preparing deletion…','busy');
-  let deletingUser=null;
-  try{
-    setDeleteStatus('Checking collection mode…','busy');
-    if(workspace==='live'&&cloudClient){
-      setDeleteStatus('Checking signed-in cloud account…','busy');
-      // Use top-level activeCloudUser; cloudUser is scoped inside startCloud().
-      deletingUser=activeCloudUser;
-      if(!deletingUser?.id){
-        throw new Error('Your cloud account is not ready. Nothing was deleted. Refresh and try again.');
-      }
-    }
-    setDeleteStatus('Checking account sign-in state…','busy');
-    const authSignedInElement=$('authSignedIn');
-    const signedInUi=!!authSignedInElement&&!authSignedInElement.hidden;
-    if(workspace==='live'&&signedInUi&&!deletingUser){
-      throw new Error('Your account is signed in, but its cloud session is not ready. Nothing was deleted. Refresh and try again.');
-    }
-    setDeleteStatus('Account checks complete. Preparing deletion…','busy');
-  }catch(error){
-    console.error('Anime Hub could not prepare cloud deletion:',error);
-    setDeleteStatus('Could not prepare deletion. Nothing was deleted. '+(error?.message||'Unknown error. Please refresh and try again.'),'error');
-    return;
-  }
-
-  if(workspace!=='live'||!deletingUser){
-    button.disabled=true;
-    setDeleteStatus('Removing anime from this device…','busy');
-    const previousAnime=anime.slice();
-    try{
-      anime=anime.filter(item=>item!==selected&&String(item.id)!==String(selected.id));
-      const storageKey=workspace==='test'?TEST_KEY:GUEST_KEY;
-      localStorage.setItem(storageKey,JSON.stringify(anime));
-      editorAnimeRef=null;
-      $('animeDialog').close();
-      render();
-      toast('Anime deleted from your collection');
-    }catch(error){
-      anime=previousAnime;
-      setDeleteStatus('Could not delete anime: '+(error?.message||'Please try again'),'error');
-      render();
-    }finally{button.disabled=false;}
-    return;
-  }
-
-  button.disabled=true;
-  cloudDeletionInProgress=true;
-  clearTimeout(cloudSyncTimer);
-  let deletionSucceeded=false;
-  setSyncStatus('Preparing cloud deletion…','busy');
-  try{
-    setDeleteStatus('Waiting for the current cloud sync to finish…','busy');
-    const waitUntil=Date.now()+15000;
-    while(cloudSyncRunning&&Date.now()<waitUntil){
-      await new Promise(resolve=>setTimeout(resolve,100));
-    }
-    if(cloudSyncRunning)throw new Error('The current cloud sync did not finish within 15 seconds. Your anime has not been deleted. Please retry after the sync has settled.');
-    if(!cloudClient)throw new Error('Cloud connection is unavailable. Please refresh and try again.');
-
-    setDeleteStatus('Sending deletion request to your cloud collection…','busy');
-    setSyncStatus('Deleting anime from your cloud collection…','busy');
-    console.info('Anime Hub: cloud delete started for active session',deletingUser.id,String(selected.id));
-    const {data:deletedRows,error}=await cloudClient.from('anime_entries')
-      .delete().eq('user_id',deletingUser.id).eq('id',String(selected.id)).select('id');
-    if(error)throw error;
-    if(!deletedRows?.length)throw new Error('The database returned no deleted row for this anime. The cloud record has not been confirmed as deleted.');
-
-    setDeleteStatus('Checking that the cloud record is gone…','busy');
-    const {data:remaining,error:checkError}=await cloudClient.from('anime_entries')
-      .select('id').eq('user_id',deletingUser.id).eq('id',String(selected.id));
-    if(checkError)throw checkError;
-    if(remaining?.length)throw new Error('The anime is still present in cloud storage.');
-
-    setDeleteStatus('Deletion verified. Updating your collection…','busy');
-    anime=anime.filter(item=>item!==selected&&String(item.id)!==String(selected.id));
-    localStorage.setItem(userStorageKey(deletingUser.id),JSON.stringify(anime));
-    deletionSucceeded=true;
-    editorAnimeRef=null;
-    $('animeDialog').close();
-    render();
-    setSyncStatus('Deletion saved and verified in cloud','ok');
-    toast('Anime deleted from your collection');
-  }catch(error){
-    console.error('Anime Hub cloud delete failed:',error);
-    const message=error?.message||'Please try again.';
-    setSyncStatus('Cloud deletion not completed · '+message,'error');
-    setDeleteStatus('Deletion not completed. Your anime has been kept in your collection. '+message,'error');
-  }finally{
-    cloudDeletionInProgress=false;
-    button.disabled=false;
-    if(deletionSucceeded&&cloudSyncPending&&activeCloudUser&&workspace==='live'){
-      cloudSyncPending=false;
-      clearTimeout(cloudSyncTimer);
-      cloudPersistHook?.();
-    }else if(!deletionSucceeded){
-      // Do not replay a queued background upsert after a failed delete attempt.
-      cloudSyncPending=false;
-    }
-  }
+ const button=$('deleteAnimeBtn');if(button.disabled)return;const id=String($('animeId').value??'').trim(),title=$('animeTitle').value.trim(),keys=new Set(animeIdentityKeys(editorAnimeRef||{title}));
+ let selected=editorAnimeRef&&anime.includes(editorAnimeRef)?editorAnimeRef:null;if(!selected&&id)selected=anime.find(a=>String(a.id)===id)||null;if(!selected&&keys.size)selected=anime.find(a=>animeIdentityKeys(a).some(k=>keys.has(k)))||null;
+ if(!selected){setDeleteStatus('Could not match this anime to your collection. Nothing was moved.','error');return;}
+ if(!confirm('Move '+selected.title+' to your archive? All seasons, episodes, specials, films and watch status will be kept.'))return;
+ button.disabled=true;setDeleteStatus('Saving anime and progress to your archive…','busy');
+ try{await archiveAnimeEntry(selected);editorAnimeRef=null;$('animeDialog').close();render();renderArchivedAnime();setSyncStatus('Anime archived with progress preserved','ok');toast(selected.title+' moved to your archive.');}
+ catch(error){console.error('Anime Hub archive failed:',error);setDeleteStatus('Archive was not completed. Your anime remains in your library. '+(error.message||'Please try again.'),'error');setSyncStatus('Archive failed · '+(error.message||'Please try again'),'error');}
+ finally{button.disabled=false;}
 });
 
 function initDiscoverFilters(){const year=$('discoverYear');if(year.options.length>1)return;for(let y=new Date().getFullYear();y>=1960;y--){const option=document.createElement('option');option.value=String(y);option.textContent=String(y);year.append(option);}}
@@ -1260,7 +1207,7 @@ function renderDiscover(){
     const synopsis=document.createElement('p');synopsis.textContent=item.overview||'No synopsis available.';
     const actions=document.createElement('div');actions.className='discover-card-actions';
     const details=document.createElement('button');details.type='button';details.className='mini-button';details.textContent='View details';details.addEventListener('click',()=>openAnimeDetails(discoverCatalogueItem(item),{readOnly:true,owner:'Anime catalogue'}));
-    const add=document.createElement('button');add.type='button';add.className='mini-button';const existing=anime.find(a=>a.catalogue?.provider==='tmdb'&&String(a.catalogue.providerId)===String(item.id)&&(a.catalogue.mediaType||'tv')===(item.media_type||'tv'))||anime.find(a=>titleKey(a.title)===titleKey(item.title));add.textContent=existing?'In your library':'＋ Add to library';add.disabled=!!existing;add.addEventListener('click',()=>addDiscoverAnime(item));
+    const add=document.createElement('button');add.type='button';add.className='mini-button';const candidate=discoverCatalogueItem(item),existing=findAnimeDuplicate(candidate),archived=findArchivedAnimeDuplicate(candidate);add.textContent=existing?'In your library':archived?'↶ Restore from archive':'＋ Add to library';add.disabled=!!existing;add.addEventListener('click',()=>addDiscoverAnime(item));
     actions.append(details,add);body.append(title,meta,synopsis,actions);card.append(poster,body);grid.append(card);
   }
   $('discoverEmpty').hidden=discoverItems.length>0;$('discoverResultsMeta').textContent=discoverItems.length+' anime shown'+(discoverHasMore?' · more available':'');$('discoverLoadMoreBtn').hidden=!discoverHasMore;$('discoverLoadMoreBtn').disabled=discoverLoading;
@@ -1302,18 +1249,20 @@ async function loadDiscover(reset=false){
   }catch(error){console.error('Anime Hub Discover:',error);$('discoverResultsMeta').textContent=error.message||'The catalogue is temporarily unavailable.';$('discoverEmpty').hidden=true;}
   finally{if(token===discoverRequestToken){discoverLoading=false;$('discoverLoadMoreBtn').disabled=!discoverHasMore;}}
 }
-function addCatalogueEntry(item){
+async function addCatalogueEntry(item){
   const hasCatalogueId=!!item.catalogue?.providerId||!!(item.id&&!String(item.id).startsWith('franchise-'));
   const catalogue=item.catalogue?.provider==='tmdb'?item.catalogue:(hasCatalogueId?{provider:'tmdb',providerId:String(item.id),mediaType:item.media_type==='movie'?'movie':'tv',title:item.title||item.name,originalTitle:item.original_title||'',overview:item.overview||'',poster_path:item.poster_path||null,backdrop_path:item.backdrop_path||null,release_date:item.release_date||'',genre_ids:item.genre_ids||[],vote_average:item.vote_average??null,aliases:[]}:null);
   const candidate={title:item.title||item.name||catalogue?.title,catalogue};
   const existing=findAnimeDuplicate(candidate);
   if(existing){toast('That anime is already in your library.');return null;}
+  const archived=findArchivedAnimeDuplicate(candidate);
+  if(archived){try{return await restoreArchivedAnime(archived,candidate);}catch(error){toast('Restore failed: '+(error.message||'Please try again.'));return null;}}
   const title=candidate.title||'Untitled anime';
   const entry=normalize({id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),title,status:'watchlist',priority:'',episode:0,total:0,seasons:[{number:1,episode:0,total:0}],currentSeason:1,poster:item.poster||(catalogue?.poster_path?'https://image.tmdb.org/t/p/w500'+catalogue.poster_path:''),note:'',favourite:false,catalogue});
   anime.push(entry);persist();toast(title+' added to your watchlist'+(!activeCloudUser?' · saved on this device only. Sign in later to transfer it to your account.':'.'));
   return entry;
 }
-function addDiscoverAnime(item){const entry=addCatalogueEntry({...item,title:item.title||item.name});if(entry)renderDiscover();
+async function addDiscoverAnime(item){const entry=await addCatalogueEntry({...item,title:item.title||item.name});if(entry)renderDiscover();
 }
 $('discoverSearchBtn').addEventListener('click',()=>loadDiscover(true));$('discoverSearch').addEventListener('keydown',e=>{if(e.key==='Enter')loadDiscover(true);});$('discoverGenre').addEventListener('change',()=>{if($('discoverGenre').value.startsWith('anime:'))$('discoverSearch').value='';loadDiscover(true);});$('discoverStudio').addEventListener('keydown',e=>{if(e.key==='Enter')loadDiscover(true);});$('discoverYear').addEventListener('change',()=>loadDiscover(true));$('discoverSort').addEventListener('change',()=>loadDiscover(true));$('discoverResetBtn').addEventListener('click',()=>{$('discoverSearch').value='';$('discoverStudio').value='';$('discoverGenre').value='';$('discoverYear').value='';$('discoverSort').value='popularity.desc';loadDiscover(true);});$('discoverLoadMoreBtn').addEventListener('click',()=>loadDiscover(false));initDiscoverFilters();
 
@@ -2226,15 +2175,15 @@ async function mergeGuestCollectionIntoAccount(){
 async function loadCloudCollection(user) {
   if (workspace !== 'live') return;
   setSyncStatus('Checking your cloud collection…', 'busy');
-  const { data, error } = await cloud.from('anime_entries')
-    .select('id,data').eq('user_id', user.id);
-  if (error) throw error;
+  const [{data,error},{data:archiveRows,error:archiveError}] = await Promise.all([cloud.from('anime_entries').select('id,data').eq('user_id',user.id),cloud.from('anime_archive').select('id,data,archived_at').eq('user_id',user.id)]);
+  if(error)throw error;if(archiveError)throw archiveError;
   if (workspace !== 'live') return;
   // Only use this account's private local cache. Never merge the old shared
   // device-wide collection into an account: it is preserved separately for recovery.
   let cached = [];
   try { const saved = JSON.parse(localStorage.getItem(userStorageKey(user.id)) || 'null'); if (Array.isArray(saved)) cached = saved.map(normalize); } catch {}
-  const merged = new Map(cached.map(item => [String(item.id), item]));
+  const activeIds=new Set((data||[]).map(row=>String(row.id))),archivedIds=new Set((archiveRows||[]).map(row=>String(row.id)));
+  const merged = new Map(cached.filter(item=>!archivedIds.has(String(item.id))).map(item=>[String(item.id),item]));
   (data || []).forEach(row => {
     if (!row || !row.data) return;
     const id=String(row.id);
@@ -2246,8 +2195,10 @@ async function loadCloudCollection(user) {
     merged.set(id,cloudItem);
   });
   anime = Array.from(merged.values());
+  archivedAnime=(archiveRows||[]).filter(row=>!activeIds.has(String(row.id))).map(row=>normalize({...row.data,archivedAt:row.archived_at}));
   if (activeCloudUser?.id !== user.id || workspace !== 'live') return;
   localStorage.setItem(userStorageKey(user.id), JSON.stringify(anime));
+  localStorage.setItem(userArchiveStorageKey(user.id),JSON.stringify(archivedAnime));
   render();
   if (data && data.length) {
     await syncCollectionToCloud();
@@ -2702,7 +2653,7 @@ async function handleAuthSession(session) {
     syncPublicLanding();
     clearTimeout(cloudSyncTimer);
     cloudSyncPending = false;
-    if (workspace === 'live') { anime = load(GUEST_KEY,false).map(normalize); render(); }
+    if (workspace === 'live') { anime = load(GUEST_KEY,false).map(normalize); archivedAnime=loadArchiveStorage(GUEST_ARCHIVE_KEY); render(); }
     setSyncStatus(workspace === 'test' ? 'TEST MODE · local-only · cloud sync disabled' : 'Guest collection · saved on this device only');
     setAuthMessage('You can explore and build a guest collection on this device. Sign in when you want cloud sync.');
     $('profileEditor').hidden=true; currentProfile=null; applyHubTheme('midnight'); updateSignedInProfile(null);

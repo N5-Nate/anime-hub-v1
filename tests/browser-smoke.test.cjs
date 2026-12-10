@@ -177,6 +177,7 @@ function progressFixture() {
     episode: 4,
     total: 12,
     seasons: [{ number: 1, episode: 4, total: 12 }],
+    episodeGuide: { seasons: [{ number: 1, name: 'Season 1', episodes: [{ number: 1, name: 'Opening' }, { number: 2, name: 'The Next Step' }, { number: 3, name: 'Aftermath' }] }] },
     watchedEpisodes: ['1:1', '1:2', '1:3', '1:4'],
     tvEpisodeStates: {
       '1:1': { watched: true, updatedAt: 1700000000000 },
@@ -306,6 +307,38 @@ test('guest export includes both active and archived collection data', async () 
     assert.equal(exported.archivedAnime.length, 1);
     assert.equal(exported.archivedAnime[0].id, archived.id);
     assert.deepEqual(pageErrors, [], 'guest export should not throw browser errors');
+  } finally {
+    await context.close();
+  }
+});
+
+
+test('episode checklist changes persist across a browser reload', async () => {
+  const fixture = progressFixture();
+  const { context, page, pageErrors } = await openFreshApp({ storage: { [GUEST_LIBRARY_KEY]: [fixture] } });
+  try {
+    await enterGuestWorkspace(page);
+    await page.evaluate(async () => {
+      const item = JSON.parse(localStorage.getItem('anime-hub-guest-library-v1'))[0];
+      await window.openAnimeDetails(item);
+    });
+    const episode = page.locator('#detailEpisodeList button[data-detail-toggle-episode="1:2"]');
+    await episode.waitFor({ state: 'visible', timeout: 15000 });
+    await episode.click();
+    await page.waitForFunction(() => {
+      const item = JSON.parse(localStorage.getItem('anime-hub-guest-library-v1') || '[]')[0];
+      return item?.tvEpisodeStates?.['1:2']?.watched === true;
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await enterGuestWorkspace(page);
+    await page.evaluate(async () => {
+      const item = JSON.parse(localStorage.getItem('anime-hub-guest-library-v1'))[0];
+      await window.openAnimeDetails(item);
+    });
+    const persistedEpisode = page.locator('#detailEpisodeList button[data-detail-toggle-episode="1:2"]');
+    await persistedEpisode.waitFor({ state: 'visible', timeout: 15000 });
+    assert.equal(await persistedEpisode.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(pageErrors, [], 'episode progress should persist without browser errors');
   } finally {
     await context.close();
   }

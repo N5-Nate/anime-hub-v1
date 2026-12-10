@@ -1267,7 +1267,7 @@ async function addDiscoverAnime(item){const entry=await addCatalogueEntry({...it
 $('discoverSearchBtn').addEventListener('click',()=>loadDiscover(true));$('discoverSearch').addEventListener('keydown',e=>{if(e.key==='Enter')loadDiscover(true);});$('discoverGenre').addEventListener('change',()=>{if($('discoverGenre').value.startsWith('anime:'))$('discoverSearch').value='';loadDiscover(true);});$('discoverStudio').addEventListener('keydown',e=>{if(e.key==='Enter')loadDiscover(true);});$('discoverYear').addEventListener('change',()=>loadDiscover(true));$('discoverSort').addEventListener('change',()=>loadDiscover(true));$('discoverResetBtn').addEventListener('click',()=>{$('discoverSearch').value='';$('discoverStudio').value='';$('discoverGenre').value='';$('discoverYear').value='';$('discoverSort').value='popularity.desc';loadDiscover(true);});$('discoverLoadMoreBtn').addEventListener('click',()=>loadDiscover(false));initDiscoverFilters();
 
 $('searchInput').addEventListener('input',render);$('statusFilter').addEventListener('change',render);$('exportBtn').addEventListener('click',exportData);
-function exportData(){const blob=new Blob([JSON.stringify({app:'Anime Hub',version:2,workspace,anime},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=workspace==='test'?'anime-hub-test-collection.json':'anime-hub-collection.json';a.click();URL.revokeObjectURL(url);}
+function exportData(){const blob=new Blob([JSON.stringify({app:'Anime Hub',version:3,workspace,anime,archivedAnime},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=workspace==='test'?'anime-hub-test-collection.json':'anime-hub-collection.json';a.click();URL.revokeObjectURL(url);}
 $('importInput').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text()),incoming=Array.isArray(data)?data:data.anime;if(!Array.isArray(incoming))throw Error();if(workspace==='live'&&!activeCloudUser){toast('Please sign in before importing into an account');return;}const unique=new Map();for(const item of incoming.map(normalize)){const keys=animeIdentityKeys(item);const existingKey=keys.find(key=>unique.has(key));if(existingKey)continue;for(const key of keys)unique.set(key,item);}anime=[...new Set(unique.values())];persist();toast('Collection imported · duplicates removed');}catch{toast('That file is not a valid Anime Hub export');}e.target.value='';});
 // Legacy AniList artwork requests are disabled. New catalogue providers will be connected through the Anime Hub search system.
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});render();
@@ -2126,7 +2126,8 @@ async function syncCollectionToCloud() {
 async function mergeGuestCollectionIntoAccount(){
   if(!activeCloudUser||workspace!=='live')return;
   const guest=load(GUEST_KEY,false).map(normalize);
-  if(!guest.length)return;
+  const guestArchive=loadArchiveStorage(GUEST_ARCHIVE_KEY);
+  if(!guest.length&&!guestArchive.length)return;
   const targetUserId=activeCloudUser.id;
   const additions=[];
   let reconciled=0;
@@ -2145,6 +2146,7 @@ async function mergeGuestCollectionIntoAccount(){
     if(activeCloudUser?.id!==targetUserId||workspace!=='live')throw new Error('Account changed before transfer could finish.');
     const rows=anime.map(item=>({user_id:targetUserId,id:String(item.id),data:item,updated_at:new Date().toISOString()}));
     if(rows.length){const {error}=await cloudClient.from('anime_entries').upsert(rows,{onConflict:'user_id,id'});if(error)throw error;}
+    if(guestArchive.length){const archivedRows=guestArchive.map(item=>({user_id:targetUserId,id:String(item.id),data:item,archived_at:new Date().toISOString(),updated_at:new Date().toISOString()}));const {error}=await cloudClient.from('anime_archive').upsert(archivedRows,{onConflict:'user_id,id'});if(error)throw error;}
     const {data,error:verifyError}=await cloudClient.from('anime_entries').select('id,data').eq('user_id',targetUserId);
     if(verifyError)throw verifyError;
     if(activeCloudUser?.id!==targetUserId||workspace!=='live')throw new Error('Account changed during transfer verification.');
@@ -2162,8 +2164,10 @@ async function mergeGuestCollectionIntoAccount(){
       else if(stableJson(verifiedRows.get(id))!==stableJson(item))mismatched.push(id);
     });
     if(missing.length||mismatched.length)throw new Error('Cloud verification failed ('+missing.length+' missing, '+mismatched.length+' content mismatches)');
+    archivedAnime=[...archivedAnime.filter(item=>!guestArchive.some(g=>String(g.id)===String(item.id))),...guestArchive.filter(item=>!anime.some(active=>String(active.id)===String(item.id)))];
     localStorage.setItem(userStorageKey(targetUserId),JSON.stringify(anime));
-    localStorage.removeItem(GUEST_KEY);
+    localStorage.setItem(userArchiveStorageKey(targetUserId),JSON.stringify(archivedAnime));
+    localStorage.removeItem(GUEST_KEY);localStorage.removeItem(GUEST_ARCHIVE_KEY);
     render();
     setSyncStatus('Guest collection transferred and verified ('+additions.length+' new, '+reconciled+' reconciled)','ok');
   }catch(error){

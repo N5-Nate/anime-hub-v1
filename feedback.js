@@ -270,6 +270,11 @@
 
   window.loadAnimeHubFeedback=loadAnimeHubFeedback;
   window.addEventListener('animehub-supabase-ready',()=>{if(typeof currentView!=='undefined'&&currentView==='feedback')loadAnimeHubFeedback(true);});
+  window.addEventListener('animehub-session-updated',()=>{
+    if(typeof currentView!=='undefined'&&currentView==='feedback'){
+      if(fbUser())loadAnimeHubFeedback(true); else renderFeedbackGuest();
+    }
+  });
   if(window.animeHubCloud?.auth?.onAuthStateChange){
     window.animeHubCloud.auth.onAuthStateChange((event,session)=>{
       if(typeof currentView!=='undefined'&&currentView==='feedback'){

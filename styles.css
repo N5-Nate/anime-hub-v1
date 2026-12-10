@@ -1240,3 +1240,5 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
   .public-profile-avatar{width:64px;height:64px}
   .public-profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+.password-input-wrap{position:relative;display:flex;align-items:center;margin-top:5px}.auth-form .password-input-wrap input,.auth-recovery .password-input-wrap input{margin-top:0;padding-right:58px}.password-visibility-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;border-radius:5px;background:transparent;color:var(--hub-accent);font:600 10px 'DM Sans',sans-serif;padding:6px 7px;cursor:pointer}.password-visibility-toggle:focus-visible{outline:2px solid var(--hub-accent);outline-offset:2px}

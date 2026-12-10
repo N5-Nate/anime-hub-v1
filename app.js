@@ -2647,6 +2647,38 @@ async function appointSelectedStaffRole(){
   if(!user||user.role==='owner'){setOwnerStatus('That account cannot be appointed.','error');return;}
   await saveStaffRole(id,role,user.email);
 }
+async function loadRoleAudit(){
+  if(!ownerRoleActive)return;
+  const list=$('roleAuditList');if(!list)return;
+  list.replaceChildren();
+  const [roleResult,permissionResult]=await Promise.all([
+    cloud.rpc('anime_hub_owner_role_audit'),
+    cloud.rpc('anime_hub_owner_permission_audit')
+  ]);
+  if(roleResult.error||permissionResult.error){
+    const p=document.createElement('p');p.className='owner-muted';
+    p.textContent='Could not load audit history: '+(roleResult.error||permissionResult.error).message;list.append(p);return;
+  }
+  const emailFor=id=>ownerUsersCache.find(u=>u.user_id===id)?.email||'Account';
+  const events=[
+    ...(roleResult.data||[]).map(item=>({...item,kind:'role',sortDate:item.created_at})),
+    ...(permissionResult.data||[]).map(item=>({...item,kind:'permission',sortDate:item.created_at}))
+  ].sort((a,b)=>new Date(b.sortDate)-new Date(a.sortDate)).slice(0,100);
+  if(!events.length){const p=document.createElement('p');p.className='owner-muted';p.textContent='No staff appointments or individual permission changes have been made yet.';list.append(p);return;}
+  events.forEach(item=>{
+    const row=document.createElement('article');row.className='role-audit-row';
+    const detail=document.createElement('div');detail.className='role-audit-detail';
+    const title=document.createElement('strong');
+    title.textContent=item.kind==='role'
+      ? emailFor(item.target_user_id)+' · '+(HUB_STAFF_ROLE_LABELS[item.old_role]||item.old_role)+' → '+(HUB_STAFF_ROLE_LABELS[item.new_role]||item.new_role)
+      : emailFor(item.target_user_id)+' · '+item.permission_key+' · '+(item.old_allowed===null?'default':item.old_allowed?'allowed':'restricted')+' → '+(item.new_allowed?'allowed':'restricted');
+    const actor=document.createElement('span');actor.textContent='Changed by '+emailFor(item.actor_id);
+    detail.append(title,actor);
+    const time=document.createElement('time');time.dateTime=item.created_at||'';time.textContent=formatAccountDate(item.created_at);
+    row.append(detail,time);list.append(row);
+  });
+}
+$('refreshRoleAuditBtn').addEventListener('click',loadRoleAudit);
 async function openRolePermissions(user){
   const panel=$('rolePermissionPanel');panel.hidden=false;
   $('rolePermissionTarget').textContent=(user.email||'Account')+' · '+(HUB_STAFF_ROLE_LABELS[user.role]||user.role);
@@ -2986,6 +3018,7 @@ async function loadOwnerUsers() {
   });
   renderUserDirectory();
   await loadOwnerAnalytics();
+  await loadRoleAudit();
   setOwnerStatus('Owner permissions verified · ' + ownerUsersCache.length + ' registered accounts found', 'ok');
 }
 async function grantDeveloper() {

@@ -11,7 +11,8 @@ permissions:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -23,6 +24,15 @@ jobs:
 
       - name: Check browser JavaScript syntax
         run: node --check app.js
+
+      - name: Install browser test dependency
+        run: npm install --no-save --no-package-lock playwright@1.58.2
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser smoke tests
+        run: node --test tests/browser-smoke.test.cjs
 
       - name: Set up Deno
         uses: denoland/setup-deno@v2

@@ -289,6 +289,7 @@
         <div class="settings-layout">
           <nav class="settings-nav" aria-label="Settings sections">
             <button class="settings-tab active" data-settings-panel="account"><span>◉</span><span><b>Account</b><small>Login and security</small></span><i>›</i></button>
+            <button class="settings-tab" data-settings-panel="archive"><span>▤</span><span><b>Archive</b><small>Restore removed anime</small></span><i>›</i></button>
             <button class="settings-tab" data-settings-panel="appearance"><span>◐</span><span><b>Appearance</b><small>Themes and colours</small></span><i>›</i></button>
             <button class="settings-tab" data-settings-panel="profile"><span>◎</span><span><b>Profile</b><small>Your public identity</small></span><i>›</i></button>
             <button class="settings-tab" data-settings-panel="privacy"><span>◇</span><span><b>Privacy</b><small>Visibility and sharing</small></span><i>›</i></button>
@@ -301,6 +302,7 @@
               <article class="settings-card"><div class="settings-card-icon">⌑</div><div class="settings-card-copy"><h3>Password and sign-in</h3><p>Password recovery is available from the sign-in screen.</p><button class="subtle-button" id="settingsPasswordBtn" type="button">Password help</button></div></article>
               <article class="settings-card settings-card-danger"><div class="settings-card-icon">↪</div><div class="settings-card-copy"><h3>Sign out</h3><p>Sign out of this Anime Hub account on this device.</p><button class="subtle-button" id="settingsSignOutBtn" type="button">Sign out</button></div></article>
             </section>
+            <section class="settings-panel" data-settings-section="archive" hidden><div class="settings-panel-heading"><div class="eyebrow">YOUR SAVED HISTORY</div><h2>Archived anime</h2><p>Titles moved out of your library stay here with their complete watch progress. Restore a title whenever you want, or permanently delete it if you are certain.</p><p class="settings-note" id="archiveStatus" role="status" aria-live="polite">Loading archive…</p></div><div id="archivedAnimeList" class="archived-anime-list"></div></section>
             <section class="settings-panel" data-settings-section="appearance" hidden><div class="settings-panel-heading"><div class="eyebrow">MAKE IT YOURS</div><h2>Appearance</h2><p>Choose the look and feel of your Anime Hub experience. Changes here are saved independently from your profile editor, but both use the same appearance settings.</p></div><div class="profile-theme-field settings-theme-field"><div class="settings-theme-actions"><button type="button" class="primary-button" id="saveSettingsThemeBtn">Save appearance</button><button type="button" class="subtle-button" id="resetSettingsThemeBtn">Reset to saved</button></div>
               <div><strong>Hub &amp; profile appearance</strong><span>Choose a ready-made theme or build your own. Your choice follows you across Anime Hub and your public profile.</span></div>
               <div class="profile-theme-options">
@@ -410,11 +412,14 @@
       <details class="manual-progress"><summary>Manual progress (optional)</summary><div class="form-row"><label>Current episode<input id="animeEpisode" type="number" min="0" value="0"></label><label>Total episodes<input id="animeTotal" type="number" min="0" placeholder="Unknown"></label></div><label>Season progress <small style="color:#9b91aa">(one per line: S1: 4/12 · use ? if total unknown)</small><textarea id="seasonData" rows="3" placeholder="S1: 4/12&#10;S2: 0/?"></textarea></label></details><label>Poster image URL <input id="animePoster" type="url" placeholder="Choose artwork from catalogue or paste an image URL"></label>
       <label>Short note <textarea id="animeNote" rows="2" placeholder="Thoughts, season details, where to watch..."></textarea></label>
       <label class="check-label"><input type="checkbox" id="animeFavourite"> Mark as favourite</label>
-      <div class="modal-actions"><button type="button" class="subtle-button" id="deleteAnimeBtn" hidden>Delete</button><span></span><button type="button" class="subtle-button" data-close-anime>Cancel</button><button class="primary-button" id="saveAnimeBtn" type="submit">Save anime</button></div>
+      <div class="modal-actions"><button type="button" class="subtle-button" id="deleteAnimeBtn" hidden>Move to archive</button><span></span><button type="button" class="subtle-button" data-close-anime>Cancel</button><button class="primary-button" id="saveAnimeBtn" type="submit">Save anime</button></div>
       <p id="deleteStatus" class="delete-status" role="status" aria-live="polite" hidden></p>
     </form>
   </dialog>
   <div class="toast" id="toast" role="status"></div>
+  <style>
+    .archived-anime-list{display:grid;gap:12px}.archive-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.archive-actions .danger-button{margin-left:auto}
+  </style>
   <script>
   // Capture startup exceptions so a failed app boot can report the actual cause.
   window.__animeHubStartupErrors = [];
@@ -489,7 +494,7 @@
     })
     .finally(function() {
       var app = document.createElement('script');
-      app.src = './app.js?v=20261210-discover-genre-default1';
+      app.src = './app.js?v=20261210-archive-restore1';
       app.onload = function() { window.__animeHubAppLoaded = true; };
       app.onerror = function() {
         window.__animeHubAppFailed = true;

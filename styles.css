@@ -1307,3 +1307,15 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 @media (min-width:701px) and (max-height:760px){
   .sidebar{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#493b5e transparent}
 }
+
+
+/* iPhone standalone safe-area support */
+@media(max-width:700px){
+  .app-shell{min-height:100vh;min-height:100dvh}
+  .topbar{height:calc(62px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);box-sizing:border-box}
+  .main{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+  .mobile-nav{height:calc(63px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
+  .toast{bottom:calc(75px + env(safe-area-inset-bottom))}
+  .public-profile-page{padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+  .public-landing-header{padding-top:env(safe-area-inset-top)}
+}

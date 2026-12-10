@@ -440,7 +440,7 @@ test('guest can save an appearance locally and close Settings without changing n
   const { context, page, pageErrors } = await openFreshApp();
   try {
     await enterGuestWorkspace(page);
-    await page.locator('.mobile-settings-shortcut').click();
+    await page.locator('.side-nav [data-view="settings"]').click();
     await page.locator('#settingsPage').waitFor({ state: 'visible' });
     await page.locator('.settings-tab[data-settings-panel="appearance"]').click();
     await page.locator('input[name="settingsTheme"][value="sakura"]').check();

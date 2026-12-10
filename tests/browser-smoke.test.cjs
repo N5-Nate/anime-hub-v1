@@ -473,3 +473,19 @@ test('guest can save an appearance locally and close Settings without changing n
     await context.close();
   }
 });
+
+
+test('installed app checks for service-worker updates and reloads when a new worker takes control', async () => {
+  const { context, page } = await openFreshApp();
+  try {
+    const source = await fs.promises.readFile(path.join(root, 'app.js'), 'utf8');
+    assert.match(source, /registration=>registration\\.update\\(\\)/,
+      'the app should explicitly check for a service-worker update on launch');
+    assert.match(source, /addEventListener\\('controllerchange'/,
+      'the app should detect when an updated worker takes control');
+    assert.match(source, /window\\.location\\.reload\\(\\)/,
+      'the page should reload once so the updated app assets are loaded');
+  } finally {
+    await context.close();
+  }
+});

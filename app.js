@@ -329,14 +329,18 @@ async function archiveAnimeEntry(selected){
 }
 async function restoreArchivedAnime(entry,candidate=null){
  const archived=archivedAnime.find(a=>String(a.id)===String(entry.id))||entry;
- const active=anime.find(a=>String(a.id)===String(archived.id));
- let restored=active?mergeAnimeEntries(active,archived):normalize(archived);if(candidate)restored=mergeAnimeEntries(restored,candidate);restored.id=String(archived.id);
+ const sameIdActive=anime.find(a=>String(a.id)===String(archived.id));
+ const duplicateActive=sameIdActive||findAnimeDuplicate(archived);
+ const targetId=String(duplicateActive?.id||archived.id);
+ let restored=duplicateActive?mergeAnimeEntries(duplicateActive,archived):normalize(archived);
+ if(candidate)restored=mergeAnimeEntries(restored,candidate);
+ restored.id=targetId;
  if(workspace==='live'&&activeCloudUser){
-  const user=activeCloudUser;const {error}=await cloudClient.from('anime_entries').upsert({user_id:user.id,id:String(restored.id),data:restored,updated_at:new Date().toISOString()},{onConflict:'user_id,id'});if(error)throw error;
-  const {data:check,error:ce}=await cloudClient.from('anime_entries').select('id').eq('user_id',user.id).eq('id',String(restored.id));if(ce)throw ce;if(!check?.length)throw new Error('Restored record could not be verified.');
-  const {error:ae}=await cloudClient.from('anime_archive').delete().eq('user_id',user.id).eq('id',String(restored.id));if(ae)console.warn('Archive cleanup will be retried on next load.',ae);
+  const user=activeCloudUser;const {error}=await cloudClient.from('anime_entries').upsert({user_id:user.id,id:targetId,data:restored,updated_at:new Date().toISOString()},{onConflict:'user_id,id'});if(error)throw error;
+  const {data:check,error:ce}=await cloudClient.from('anime_entries').select('id').eq('user_id',user.id).eq('id',targetId);if(ce)throw ce;if(!check?.length)throw new Error('Restored record could not be verified.');
+  const {error:ae}=await cloudClient.from('anime_archive').delete().eq('user_id',user.id).eq('id',String(archived.id));if(ae)console.warn('Archive cleanup will be retried on next load.',ae);
  }
- if(!active)anime.push(restored);else{const i=anime.findIndex(a=>String(a.id)===String(restored.id));if(i>=0)anime[i]=restored;}
+ if(!duplicateActive)anime.push(restored);else{const index=anime.findIndex(a=>String(a.id)===targetId);if(index>=0)anime[index]=restored;}
  archivedAnime=archivedAnime.filter(a=>String(a.id)!==String(archived.id));
  if(workspace==='test')localStorage.setItem(TEST_KEY,JSON.stringify(anime));else if(activeCloudUser){localStorage.setItem(userStorageKey(activeCloudUser.id),JSON.stringify(anime));localStorage.setItem(userArchiveStorageKey(activeCloudUser.id),JSON.stringify(archivedAnime));}else{localStorage.setItem(GUEST_KEY,JSON.stringify(anime));localStorage.setItem(GUEST_ARCHIVE_KEY,JSON.stringify(archivedAnime));}
  render();renderArchivedAnime();return restored;

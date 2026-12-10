@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="./styles.css?v=20261210-feedback3">
+  <link rel="stylesheet" href="./styles.css?v=20261210-roles1">
 </head>
 <body>
   <section class="public-landing" id="publicLanding" hidden aria-labelledby="publicLandingTitle">
@@ -76,6 +76,7 @@
         <button class="nav-item" data-view="all"><span>▦</span> All Anime</button>
         <button class="nav-item" data-view="discover"><span>⌕</span> Discover</button>
         <button class="nav-item" data-view="feedback"><span>✧</span> Feedback & Ideas</button>
+        <button class="nav-item staff-nav-item" id="staffNavItem" data-view="staff" hidden><span>⬡</span> Staff workspace</button>
         <button class="nav-item settings-nav-item" data-view="settings"><span>⚙</span> Settings</button>
       </nav>
       <div class="sidebar-bottom">
@@ -92,6 +93,7 @@
         <div class="top-actions">
           <span class="private-pill"><i></i> <span id="collectionModeLabel">YOUR COLLECTION</span></span>
           <button class="subtle-button" id="workspaceBtn" type="button" hidden>🧪 Test Mode</button>
+          <button type="button" class="subtle-button staff-workspace-shortcut" id="staffWorkspaceBtn" data-view="staff" hidden>Staff workspace</button>
           <button type="button" class="subtle-button mobile-settings-shortcut" data-view="settings" aria-label="Open settings">⚙ <span>Settings</span></button>
           
           <button type="button" class="subtle-button" id="guestSignInBtn">Sign in</button>
@@ -257,8 +259,28 @@
           <div class="developer-list-title"><div><h3 id="ownerRecentActivityTitle">Platform activity</h3><p class="owner-hint">Latest sign-ins and collection changes across all accounts.</p></div><button type="button" class="subtle-button" id="refreshActivityBtn">Refresh activity</button></div>
           <div class="owner-global-activity" id="ownerGlobalActivity"><p class="owner-muted">Loading recent activity…</p></div>
         </section>
-<div class="owner-tools"><label for="developerSelect">Choose a registered user</label><div class="owner-action-row"><select id="developerSelect"><option value="">Loading registered users…</option></select><button type="button" class="primary-button" id="grantDeveloperBtn">Make Developer</button></div><p class="owner-hint">Only existing registered accounts can be appointed. Your Owner account cannot be changed here.</p></div>
-        <div class="developer-list-wrap"><div class="developer-list-title"><h3>Current Developers</h3><button type="button" class="subtle-button" id="refreshRolesBtn">Refresh list</button></div><div id="developerList" class="developer-list"><p class="owner-muted">Loading permissions…</p></div></div>
+<section class="owner-role-manager" aria-labelledby="staffRoleManagerTitle">
+          <div class="developer-list-title"><div><h3 id="staffRoleManagerTitle">Staff appointments</h3><p class="owner-hint">All positions are optional. Nobody receives staff access unless you appoint them.</p></div><span class="owner-count">OWNER CONTROLLED</span></div>
+          <div class="owner-action-row staff-appointment-controls">
+            <label class="visually-hidden" for="staffUserSelect">Choose account</label>
+            <select id="staffUserSelect"><option value="">Loading registered accounts…</option></select>
+            <label class="visually-hidden" for="staffRoleSelect">Choose role</label>
+            <select id="staffRoleSelect"><option value="admin">Administrator</option><option value="developer">Developer</option><option value="moderator">Moderator</option><option value="user">Member — revoke staff role</option></select>
+            <button type="button" class="primary-button" id="saveStaffRoleBtn">Save appointment</button>
+          </div>
+          <p class="owner-hint">You can leave every position vacant, appoint people individually, change their role or revoke access at any time.</p>
+          <div class="staff-role-list" id="staffRoleList"><p class="owner-muted">Loading staff appointments…</p></div>
+        </section>
+        <section class="owner-role-audit" aria-labelledby="roleAuditTitle">
+          <div class="developer-list-title"><div><h3 id="roleAuditTitle">Staff activity & audit</h3><p class="owner-hint">A permanent record of appointments and individual permission changes.</p></div><button type="button" class="subtle-button" id="refreshRoleAuditBtn">Refresh audit</button></div>
+          <div class="role-audit-list" id="roleAuditList"><p class="owner-muted">Loading staff audit history…</p></div>
+        </section>
+        <section class="role-permission-panel" id="rolePermissionPanel" hidden aria-labelledby="rolePermissionTitle">
+          <div class="developer-list-title"><div><h3 id="rolePermissionTitle">Individual permissions</h3><p class="owner-hint" id="rolePermissionTarget"></p></div><button type="button" class="subtle-button" id="closeRolePermissionPanel">Close</button></div>
+          <div class="role-permission-list" id="rolePermissionList"></div>
+        </section>
+        <div class="owner-tools" hidden><label for="developerSelect">Choose a registered user</label><div class="owner-action-row"><select id="developerSelect"><option value="">Loading registered users…</option></select><button type="button" class="primary-button" id="grantDeveloperBtn">Make Developer</button></div><p class="owner-hint">Only existing registered accounts can be appointed. Your Owner account cannot be changed here.</p></div>
+        <div class="developer-list-wrap" hidden><div class="developer-list-title"><h3>Current Developers</h3><button type="button" class="subtle-button" id="refreshRolesBtn">Refresh list</button></div><div id="developerList" class="developer-list"><p class="owner-muted">Loading permissions…</p></div></div>
         <section class="user-management" aria-labelledby="userManagementTitle">
           <div class="developer-list-title"><div><h3 id="userManagementTitle">User Management</h3><p class="owner-hint">Registered Anime Hub accounts and their access levels.</p></div><span class="owner-count" id="accountCount">0 ACCOUNTS</span></div>
           <div class="user-directory-tools"><input id="userSearch" type="search" placeholder="Search by email or role…" aria-label="Search registered accounts"><button type="button" class="subtle-button" id="refreshUsersBtn">Refresh accounts</button></div>
@@ -267,6 +289,26 @@
           <p class="owner-hint">Suspension blocks collection access. Deletion permanently removes the account and linked collection data. The Owner account is protected.</p>
         </section>
         <div class="owner-status" id="ownerStatus" role="status">Checking Owner permissions…</div>
+      </section>
+      <section class="staff-dashboard" id="staffDashboard" hidden>
+        <div class="staff-dashboard-hero"><div class="eyebrow">ANIME HUB TEAM</div><h1 id="staffDashboardTitle">Staff workspace</h1><p id="staffDashboardDescription">Your assigned responsibilities and tools.</p></div>
+        <section class="staff-dashboard-card">
+          <div class="developer-list-title"><div><h3>Your responsibilities</h3><p class="owner-hint">Access is determined by your assigned role and any permissions granted by the Owner.</p></div><span class="account-role" id="staffRoleBadge">STAFF</span></div>
+          <div class="staff-permission-list" id="staffPermissionList"></div>
+        </section>
+        <section class="staff-dashboard-card">
+          <div class="developer-list-title"><div><h3>Your work queues</h3><p class="owner-hint">Only queues permitted by your role are shown here.</p></div></div>
+          <div class="staff-queue-actions">
+            <button type="button" class="primary-button" id="staffFeedbackBtn" hidden>Open Feedback & Ideas queue</button>
+            <p class="owner-muted" id="staffQueueEmpty">Your staff tools will appear here as their modules are brought online.</p>
+          </div>
+        </section>
+        <section class="staff-dashboard-card" id="staffAccountPanel" hidden>
+          <div class="developer-list-title"><div><h3>Member account operations</h3><p class="owner-hint">View basic account details and manage member access. Staff accounts and the Owner are protected from this panel.</p></div><button type="button" class="subtle-button" id="refreshStaffAccountsBtn">Refresh</button></div>
+          <input class="staff-account-search" id="staffAccountSearch" type="search" placeholder="Search member email or status…" aria-label="Search member accounts">
+          <div class="staff-account-list" id="staffAccountList"><p class="owner-muted">Loading member accounts…</p></div>
+        </section>
+        <p class="staff-owner-note">The Owner retains final platform authority. Staff permissions do not grant access to private member collections or unrelated staff responsibilities.</p>
       </section>
       <section class="feedback-section" id="feedbackSection" hidden>
         <div class="feedback-page-hero"><div class="eyebrow"><span class="eyebrow-line"></span> YOUR VOICE SHAPES THE FUTURE</div><h1>Feedback <em>& ideas.</em></h1><p>Share suggestions, report issues and help shape what Anime Hub becomes next.</p></div>
@@ -505,11 +547,11 @@
     })
     .finally(function() {
       var app = document.createElement('script');
-      app.src = './app.js?v=20261210-feedback3';
+      app.src = './app.js?v=20261210-roles1';
       app.onload = function() {
         window.__animeHubAppLoaded = true;
         var feedback = document.createElement('script');
-        feedback.src = './feedback.js?v=20261210-feedback3';
+        feedback.src = './feedback.js?v=20261210-roles1';
         feedback.onerror = function() { window.__animeHubFeedbackFailed = true; };
         document.body.appendChild(feedback);
       };

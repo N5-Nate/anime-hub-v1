@@ -366,7 +366,18 @@ function renderDetailEpisodeList(){
     const description=selectedWork.overview||selectedWork.description||'No synopsis is available for this entry yet.';
     const date=selectedWork.air_date||selectedWork.start_date||'';
     status.textContent=kind+' details'+(meta?' · '+meta:'');
-    list.innerHTML='<article class="detail-episode"><span class="detail-episode-copy"><strong>'+esc(selectedWork.title||kind)+'</strong>'+(date?'<small>'+esc(date)+'</small>':'')+'<p>'+esc(description)+'</p>'+(selectedWork.url?'<small><a href="'+esc(selectedWork.url)+'" target="_blank" rel="noopener noreferrer">Source details ↗</a></small>':'')+'</span></article>';
+    const specialCount=kind==='Special'?Math.max(0,Number(selectedWork.episodes)||0):0;
+    if(specialCount>0){
+      const episodeTitles=Array.isArray(selectedWork.episodeTitles)?selectedWork.episodeTitles:[];
+      const episodeDates=Array.isArray(selectedWork.episodeDates)?selectedWork.episodeDates:[];
+      list.innerHTML='<div class="detail-special-episodes">'+Array.from({length:specialCount},(_,index)=>{
+        const episodeDate=episodeDates[index]||'';
+        const episodeTitle=episodeTitles[index]||('Episode '+(index+1));
+        return '<article class="detail-episode"><span class="detail-episode-mark">'+(index+1)+'</span><span class="detail-episode-copy"><strong>Episode '+(index+1)+': '+esc(episodeTitle)+'</strong>'+(episodeDate?'<small>'+esc(episodeDate)+'</small>':'')+'</span></article>';
+      }).join('')+'</div>'+(description?'<p class="detail-special-overview">'+esc(description)+'</p>':'')+(selectedWork.url?'<small><a href="'+esc(selectedWork.url)+'" target="_blank" rel="noopener noreferrer">Source details ↗</a></small>':'');
+    }else{
+      list.innerHTML='<article class="detail-episode"><span class="detail-episode-copy"><strong>'+esc(selectedWork.title||kind)+'</strong>'+(date?'<small>'+esc(date)+'</small>':'')+'<p>'+esc(description)+'</p>'+(selectedWork.url?'<small><a href="'+esc(selectedWork.url)+'" target="_blank" rel="noopener noreferrer">Source details ↗</a></small>':'')+'</span></article>';
+    }
     return;
   }
   if(!seasons.length){
@@ -679,6 +690,8 @@ async function openAnimeDetails(item,options={}){
                 summer.title='The Quintessential Quintuplets Specials · Summer Break';
                 summer.year='2023';
                 summer.episodes=2;
+                summer.episodeTitles=['No Coincidences in This Summer Break (Part 1)','No Coincidences in This Summer Break (Part 2)'];
+                summer.episodeDates=['2023-09-02','2023-09-09'];
                 summer.format='SPECIAL';
                 summer.air_date=summer.air_date||'2023-09-02';
                 summer.key='tqq:special:summer-break-2023';
@@ -686,7 +699,7 @@ async function openAnimeDetails(item,options={}){
               }else{
                 detailSpecials.push({id:0,key:'tqq:special:summer-break-2023',provider:'animehub',title:'The Quintessential Quintuplets Specials · Summer Break',format:'SPECIAL',year:'2023',air_date:'2023-09-02',episodes:2,overview:'A two-part summer vacation story adapting manga chapters that were skipped in the earlier anime.'});
               }
-              detailSpecials.push({id:0,key:'tqq:special:honeymoon-2024',provider:'animehub',title:'The Quintessential Quintuplets Specials 2 · Honeymoon',format:'SPECIAL',year:'2024',air_date:'2024-12-23',episodes:2,overview:'A two-part honeymoon story following Futaro and the five sisters on a trip to Hawaii.'});
+              detailSpecials.push({id:0,key:'tqq:special:honeymoon-2024',provider:'animehub',title:'The Quintessential Quintuplets Specials 2 · Honeymoon',format:'SPECIAL',year:'2024',air_date:'2024-12-24',episodes:2,episodeTitles:['Honeymoon Special (Part 1)','Honeymoon Special (Part 2)'],episodeDates:['2024-12-24','2024-12-24'],overview:'A two-part honeymoon story following Futaro and the five sisters on a trip to Hawaii.'});
             }
           }
           renderDetailEpisodeList();

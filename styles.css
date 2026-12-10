@@ -1276,3 +1276,23 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
   .settings-tab b{font-size:10px;white-space:nowrap}
   .settings-tab small,.settings-tab i{display:none}
 }
+
+
+/* Desktop workspace refinements: balance the capped content area on ultrawide displays. */
+@media (min-width:1836px){
+  .main{margin-left:calc(50vw - 682px)}
+}
+
+/* Give desktop discovery cards a little more breathing room and preserve readable copy. */
+@media (min-width:1400px){
+  .discover-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+  .discover-card-body{padding:14px}
+  .discover-card-body h3{font-size:14px}
+  .discover-card-body p{font-size:11px;line-height:1.55}
+  .settings-page{max-width:1280px}
+  .anime-details-dialog{width:min(1080px,calc(100% - 64px));max-height:min(92vh,1000px)}
+  .anime-detail-hero{min-height:290px;padding:34px 38px;gap:30px}
+  .anime-detail-poster{width:164px;height:236px}
+  .anime-detail-section{padding:24px 34px}
+  .detail-quick-nav{padding-left:34px;padding-right:34px}
+}

@@ -146,3 +146,5 @@ for (const viewport of [
     }
   });
 }
+
+// Keep these browser checks independent of the user's real collection and credentials.

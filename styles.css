@@ -1307,3 +1307,14 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 @media (min-width:701px) and (max-height:760px){
   .sidebar{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#493b5e transparent}
 }
+
+
+/* Settings page exit control */
+.settings-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.settings-heading-copy{min-width:0}
+.settings-close-button{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:38px}
+@media(max-width:700px){
+  .settings-heading{gap:10px}
+  .settings-close-button{min-height:36px;padding:8px 10px}
+  .settings-heading-copy p{max-width:42ch}
+}

@@ -105,6 +105,9 @@ test('password visibility control toggles without submitting the form', async ()
   const { context, page, pageErrors } = await openFreshApp();
   try {
     await page.locator('#publicLanding').waitFor({ state: 'visible', timeout: 15000 });
+    await page.getByRole('link', { name: /Explore anime/i }).click();
+    await page.waitForURL(/view=discover/);
+    await page.locator('#discoverSection').waitFor({ state: 'visible' });
     await page.locator('#guestSignInBtn').click();
     const password = page.locator('#authPassword');
     await password.fill('test-password-123');
@@ -146,5 +149,3 @@ for (const viewport of [
     }
   });
 }
-
-// Keep these browser checks independent of the user's real collection and credentials.

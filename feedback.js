@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $fb = id => document.getElementById(id);
-  const fbState = { items: [], selected: null, role: 'user', ownIds: new Set(), votes: new Set(), voteCounts: new Map(), commentCounts: new Map(), comments: [], events: [], loading: false };
+  const fbState = { items: [], selected: null, role: 'user', permissions: [], ownIds: new Set(), votes: new Set(), voteCounts: new Map(), commentCounts: new Map(), comments: [], events: [], loading: false };
   const fbStatus = {
     new:'New', under_review:'Under review', needs_information:'Needs information',
     awaiting_owner:'Awaiting Owner decision', approved:'Approved',
@@ -13,7 +13,8 @@
   const fbDb = () => window.animeHubCloud;
   const fbUser = () => window.animeHubCurrentUser || null;
   const fbOwner = () => fbState.role === 'owner';
-  const fbCanManage = post => fbOwner() || fbState.role === post.assigned_role;
+  const fbCanManage = post => fbOwner() || fbState.permissions.includes('feedback.review_all') || (fbState.role === post.assigned_role && fbState.permissions.includes('feedback.review_assigned'));
+  const fbCanRoute = () => fbOwner() || fbState.permissions.includes('feedback.route');
   const fbText = (tag, cls, value) => { const el=document.createElement(tag); if(cls)el.className=cls; el.textContent=value ?? ''; return el; };
   const fbButton = (label, cls, action) => { const b=fbText('button',cls,label); b.type='button'; b.addEventListener('click',action); return b; };
   const fbDate = value => value ? new Date(value).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}) : '';
@@ -32,8 +33,10 @@
     fbState.loading=true;
     fbSetStatus('Loading the community feedback hub…');
     try {
-      const roleResult=await db.from('user_roles').select('role').eq('user_id',user.id).maybeSingle();
+      const roleResult=await db.rpc('anime_hub_current_role_access');
+      if(roleResult.error)throw roleResult.error;
       fbState.role=roleResult.data?.role || 'user';
+      fbState.permissions=Array.isArray(roleResult.data?.permissions)?roleResult.data.permissions:[];
       const [postsResult,myStateResult]=await Promise.all([
         db.from('anime_hub_feedback_posts').select('id,title,body,category,visibility,assigned_role,status,owner_decision_note,created_at,updated_at').order('updated_at',{ascending:false}).limit(100),
         db.rpc('anime_hub_feedback_my_state')
@@ -251,13 +254,13 @@
     options.forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;status.append(o);});status.value=post.status==='new'?'under_review':(options.some(o=>o[0]===post.status)?post.status:'awaiting_owner');statusWrap.append(status);form.append(statusWrap);
     const noteWrap=fbText('label','feedback-field','Note (optional)');
     const note=document.createElement('textarea');note.name='note';note.rows=2;note.maxLength=1000;note.placeholder=fbOwner()?'Add a member-facing decision explanation…':'Add context for the Owner…';noteWrap.append(note);form.append(noteWrap);
-    if(fbOwner()){
+    if(fbCanRoute()){
       const routeWrap=fbText('label','feedback-field','Route to role');
       const route=document.createElement('select');route.name='route';
       Object.entries(fbRole).forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;route.append(o);});route.value=post.assigned_role;routeWrap.append(route);
       form.append(routeWrap);
       const routeBtn=fbText('button','subtle-button','Save routing');routeBtn.type='button';routeBtn.addEventListener('click',async()=>{
-        routeBtn.disabled=true;try{const {error}=await fbDb().rpc('anime_hub_feedback_route_post',{p_post_id:post.id,p_role:route.value,p_note:'Owner changed routing'});if(error)throw error;await loadAnimeHubFeedback(true);await openFeedbackItem(post.id);fbSetStatus('Feedback routing updated.');}catch(e){fbSetStatus(e.message||'Could not update routing.',true);routeBtn.disabled=false;}
+        routeBtn.disabled=true;try{const {error}=await fbDb().rpc('anime_hub_feedback_route_post',{p_post_id:post.id,p_role:route.value,p_note:fbOwner()?'Owner changed routing':'Administrator changed routing'});if(error)throw error;await loadAnimeHubFeedback(true);await openFeedbackItem(post.id);fbSetStatus('Feedback routing updated.');}catch(e){fbSetStatus(e.message||'Could not update routing.',true);routeBtn.disabled=false;}
       });form.append(routeBtn);
     }
     const save=fbText('button','primary-button',fbOwner()?'Save Owner decision':'Save review update');save.type='submit';form.append(save);

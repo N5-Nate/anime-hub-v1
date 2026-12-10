@@ -1354,7 +1354,21 @@ $('importInput').addEventListener('change',async e=>{
  e.target.value='';
 });
 // Legacy AniList artwork requests are disabled. New catalogue providers will be connected through the Anime Hub search system.
-if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});render();
+// Check for a newer app shell whenever the installed app is opened. The worker uses skipWaiting(),
+// so an update can take control immediately; reload once so the page picks up the new HTML/JS/CSS.
+if('serviceWorker'in navigator&&location.protocol.startsWith('http')){
+ const hadController=Boolean(navigator.serviceWorker.controller);
+ let reloadingForWorkerUpdate=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  if(!hadController||reloadingForWorkerUpdate)return;
+  reloadingForWorkerUpdate=true;
+  window.location.reload();
+ });
+ navigator.serviceWorker.register('./sw.js')
+  .then(registration=>registration.update())
+  .catch(()=>{});
+}
+render();
 
 
 // Keep the mobile navigation active on both the main app and public profiles.

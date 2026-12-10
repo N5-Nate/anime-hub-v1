@@ -660,7 +660,35 @@ async function openAnimeDetails(item,options={}){
             return '<div class="franchise-work-card"><button type="button" class="related-movie-card franchise-open" data-franchise-id="'+Number(work.id)+'" data-franchise-title="'+esc(work.title||'Related anime')+'" data-franchise-romaji="'+esc(work.romaji||'')+'" data-franchise-poster="'+esc(poster)+'"><span class="related-movie-poster">'+(poster?'<img src="'+esc(poster)+'" alt="" loading="lazy">':'<span>ANIME</span>')+'</span><span class="related-movie-copy"><strong>'+esc(work.title||'Related anime')+'</strong><small>'+esc(work.relation_label||'Related work')+(meta?' · '+esc(meta):'')+'</small></span><span class="related-movie-open">View</span></button>'+(work.url?'<a class="franchise-external-link" href="'+esc(work.url)+'" target="_blank" rel="noopener noreferrer">'+(work.provider==='jikan'?'MyAnimeList details ↗':work.provider==='kitsu'?'Kitsu details ↗':'AniList details ↗')+'</a>':'')+'</div>';
           };
           detailFilms=franchiseData?.matched?films.map(work=>({...work,key:(work.provider||'anilist')+':'+work.id,provider:work.provider||'anilist'})):[];
-          if(franchiseData?.matched){const mergedSpecials=[...detailSpecials,...specials.map(work=>({...work,key:(work.provider||'anilist')+':'+work.id,provider:work.provider||'anilist'}))];const uniqueSpecials=new Map();mergedSpecials.forEach(work=>{const key=String(work.title||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+'|'+String(work.year||'');if(!uniqueSpecials.has(key))uniqueSpecials.set(key,work);});detailSpecials=[...uniqueSpecials.values()];}
+          if(franchiseData?.matched){
+            const mergedSpecials=[...detailSpecials,...specials.map(work=>({...work,key:(work.provider||'anilist')+':'+work.id,provider:work.provider||'anilist'}))];
+            const uniqueSpecials=new Map();
+            mergedSpecials.forEach(work=>{
+              const key=String(work.title||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+'|'+String(work.year||'');
+              if(!uniqueSpecials.has(key))uniqueSpecials.set(key,work);
+            });
+            detailSpecials=[...uniqueSpecials.values()];
+            const isTqq=/quintessential quintuplets|go toubun|gotoubun|5 toubun/i.test(titleCandidates.join(' '));
+            if(isTqq){
+              // The released TQQ extras are two separate 2-episode specials:
+              // Summer Break (2023) and Honeymoon (2024). The announced Shinsaku
+              // OVA is unreleased, so keep it out of the playable episode selector.
+              detailSpecials=detailSpecials.filter(work=>!/shinsaku ova/i.test(String(work.title||'')));
+              const summer=detailSpecials.find(work=>/quintessential quintuplets specials/i.test(String(work.title||''))&&String(work.year||'')==='2023');
+              if(summer){
+                summer.title='The Quintessential Quintuplets Specials · Summer Break';
+                summer.year='2023';
+                summer.episodes=2;
+                summer.format='SPECIAL';
+                summer.air_date=summer.air_date||'2023-09-02';
+                summer.key='tqq:special:summer-break-2023';
+                summer.provider='animehub';
+              }else{
+                detailSpecials.push({id:0,key:'tqq:special:summer-break-2023',provider:'animehub',title:'The Quintessential Quintuplets Specials · Summer Break',format:'SPECIAL',year:'2023',air_date:'2023-09-02',episodes:2,overview:'A two-part summer vacation story adapting manga chapters that were skipped in the earlier anime.'});
+              }
+              detailSpecials.push({id:0,key:'tqq:special:honeymoon-2024',provider:'animehub',title:'The Quintessential Quintuplets Specials 2 · Honeymoon',format:'SPECIAL',year:'2024',air_date:'2024-12-23',episodes:2,overview:'A two-part honeymoon story following Futaro and the five sisters on a trip to Hawaii.'});
+            }
+          }
           renderDetailEpisodeList();
           if(franchiseData?.matched&&relatedAnime.length){franchiseList.innerHTML=relatedAnime.map(renderWork).join('');}
           else franchiseList.innerHTML='<p class="detail-empty">No verified related anime is listed for this title yet.</p>';

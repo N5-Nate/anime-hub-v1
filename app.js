@@ -215,6 +215,11 @@ let editorEpisodeGuide=null;
 let editorWatchedEpisodes=new Set();
 let editorSelectedSeason=1;
 const $=id=>document.getElementById(id);
+
+function setAuthMessage(message) {
+  const el = $('authMessage');
+  if (el) el.textContent = message;
+}
 const failedArtworkIds=new Set();
 document.addEventListener('error',event=>{
   const image=event.target;
@@ -2167,10 +2172,6 @@ $('findArtworkBtn').addEventListener('click', async () => {
 });
 let cloudUser = null;
 
-function setAuthMessage(message) {
-  const el = $('authMessage');
-  if (el) el.textContent = message;
-}
 cloudPersistHook = () => {
   if (cloudUser && workspace === 'live') {
     clearTimeout(cloudSyncTimer);

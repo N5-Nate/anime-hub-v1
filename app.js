@@ -2481,9 +2481,20 @@ async function loadCloudCollection(user) {
     const id=String(row.id);
     const cloudItem=normalize(row.data);
     const cachedItem=merged.get(id);
-    // Keep cloud as the canonical record, but reconcile timestamped extras
-    // progress so a newer offline/device change cannot be rolled back on login.
-    if(cachedItem)cloudItem.contentProgress=mergeContentProgress(cachedItem.contentProgress,cloudItem.contentProgress);
+    // Keep cloud metadata as canonical, but merge all timestamped watch progress
+    // from this account's private device cache before replacing that cache. This
+    // prevents offline episode checkmarks and season progress being rolled back.
+    if(cachedItem){
+      const reconciled=mergeAnimeEntries(cloudItem,cachedItem);
+      cloudItem.seasons=reconciled.seasons;
+      cloudItem.currentSeason=reconciled.currentSeason;
+      cloudItem.episode=reconciled.episode;
+      cloudItem.total=reconciled.total;
+      cloudItem.watchedEpisodes=reconciled.watchedEpisodes;
+      cloudItem.tvEpisodeStates=reconciled.tvEpisodeStates;
+      cloudItem.contentProgress=reconciled.contentProgress;
+      cloudItem.episodeGuide=cloudItem.episodeGuide||cachedItem.episodeGuide;
+    }
     merged.set(id,cloudItem);
   });
   anime = Array.from(merged.values());

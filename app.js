@@ -1425,6 +1425,65 @@ $('signOutBtn').addEventListener('click', async () => {
     button.disabled = false;
   }
 });
+function handleAuthRedirectError() {
+  const query = new URLSearchParams(location.search);
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const errorCode = query.get('error_code') || hash.get('error_code') || '';
+  const errorName = query.get('error') || hash.get('error') || '';
+  const description = query.get('error_description') || hash.get('error_description') || '';
+  if (!errorCode && !errorName && !description) return false;
+
+  const expired = /expired|invalid|otp_expired/i.test([errorCode, errorName, description].join(' '));
+  const message = expired
+    ? 'That email link has expired or is no longer valid. Return to sign in and choose “Forgot password?” to request a fresh reset link. If you were confirming a new account, try signing in with that email and Anime Hub will offer to resend the confirmation link.'
+    : 'We could not complete that email link. It may have already been used or may no longer be valid. Sign in or request a fresh link and try again.';
+
+  // Keep normal app routing parameters, but remove one-time auth error details
+  // so a refresh does not repeatedly display the same stale callback message.
+  ['error', 'error_code', 'error_description'].forEach(key => {
+    query.delete(key);
+    hash.delete(key);
+  });
+  const cleanQuery = query.toString();
+  const cleanHash = hash.toString();
+  history.replaceState(history.state, '', location.pathname + (cleanQuery ? '?' + cleanQuery : '') + (cleanHash ? '#' + cleanHash : ''));
+
+  passwordRecoveryActive = false;
+  workspaceAuthRequested = true;
+  $('authPanel').hidden = false;
+  $('authForm').hidden = false;
+  $('authSignedIn').hidden = true;
+  $('emailConfirmationPanel').hidden = true;
+  $('passwordRecoveryRequest').hidden = true;
+  $('passwordUpdatePanel').hidden = true;
+  $('authPassword').value = '';
+  setAuthMessage(message);
+  return true;
+}
+function friendlyAuthError(error, mode) {
+  const code = String(error?.code || '').toLowerCase();
+  const message = String(error?.message || '').toLowerCase();
+  if (/invalid_login_credentials|invalid_credentials|user_not_found/.test(code) || /invalid login credentials|invalid email or password/.test(message)) {
+    return 'That email and password combination was not recognised. Check your details or use “Forgot password?”.';
+  }
+  if (/email_not_confirmed/.test(code) || /email not confirmed/.test(message)) {
+    return 'Please confirm your email address before signing in.';
+  }
+  if (/rate_limit|over_email_send_rate_limit|too_many_requests/.test(code) || /rate limit|too many requests/.test(message)) {
+    return 'Too many attempts in a short time. Please wait a little while before trying again.';
+  }
+  if (/weak_password/.test(code) || /password.*(weak|pwned)/.test(message)) {
+    return 'Choose a stronger password that you have not used elsewhere.';
+  }
+  if (/fetch|network|failed to connect|load failed/.test(message)) {
+    return 'Anime Hub could not reach the sign-in service. Check your connection and try again.';
+  }
+  return mode === 'signup'
+    ? 'We could not create the account just now. Please check your details and try again shortly.'
+    : 'We could not sign you in just now. Please check your details and try again.';
+}
+
+handleAuthRedirectError();
 cloud.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY') {
     passwordRecoveryActive = true;
@@ -2919,7 +2978,7 @@ async function authenticate(mode) {
     if (mode === 'signin' && (error.code === 'email_not_confirmed' || /email not confirmed/i.test(error.message || ''))) {
       showEmailConfirmation(email, 'This account still needs email confirmation. Check your inbox or request a fresh link below.');
     } else {
-      setAuthMessage(error.message || 'Sign-in failed. Please try again.');
+      setAuthMessage(friendlyAuthError(error, mode));
     }
   } finally {
     $('signInBtn').disabled = false;

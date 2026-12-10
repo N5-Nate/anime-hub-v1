@@ -1114,8 +1114,8 @@ function closeLandingAuth(){
   publicLandingVisible=!wasWorkspaceAuth;
   syncPublicLanding();
 }
-function render(){syncPublicLanding();document.body.dataset.hubView=currentView;const discoverMode=currentView==='discover',settingsMode=currentView==='settings',feedbackMode=currentView==='feedback';$('discoverSection').hidden=!discoverMode;$('settingsPage').hidden=!settingsMode;$('feedbackSection').hidden=!feedbackMode;$('ownerPanel').hidden=!window.animeHubOwnerRoleActive||currentView!=='home';$('welcome').hidden=discoverMode||settingsMode||feedbackMode;document.querySelectorAll('.stats-grid,.main>.content-section').forEach(el=>el.hidden=discoverMode||settingsMode||feedbackMode);const watching=anime.filter(a=>a.status==='watching'),watchlist=anime.filter(a=>a.status==='watchlist'),completed=anime.filter(a=>a.status==='completed'),favs=anime.filter(a=>a.favourite);$('statTotal').textContent=anime.length;$('statWatching').textContent=watching.length;$('statCompleted').textContent=completed.length;$('statFavourites').textContent=favs.length;grid('continueGrid',watching.slice(0,4));grid('watchlistGrid',watchlist.slice(0,4));let list=anime;if(currentView==='watching')list=watching;if(currentView==='watchlist')list=watchlist;if(currentView==='completed')list=completed;if(currentView==='favourites')list=favs;if(currentView==='interested')list=anime.filter(a=>a.status==='interested');if(currentView==='all'||currentView==='home'){const q=$('searchInput').value.toLowerCase(),f=$('statusFilter').value;list=anime.filter(a=>a.title.toLowerCase().includes(q)&&(f==='all'||a.status===f));}$('allGrid').innerHTML=list.length?list.map(card).join(''):'';$('emptyState').hidden=!!list.length;if(!list.length){const isTrulyEmpty=anime.length===0;const heading=$('emptyState').querySelector('h3');const copy=$('emptyState').querySelector('p');const add=$('emptyAddBtn');if(heading)heading.textContent=isTrulyEmpty?'Your anime universe starts here.':'No anime found in this view.';if(copy)copy.textContent=isTrulyEmpty?(activeCloudUser?'Add an anime you already love, or discover something new and start tracking your episodes.':'No account needed to get started. Add an anime, track your episodes and build your collection on this device. You can create an account later to sync it across devices.'):'Try another search or status filter, or add a new title to your collection.';if(add)add.textContent=isTrulyEmpty?'＋ Add your first anime':'＋ Add anime';}$('libraryTitle').textContent=({all:'All anime',watching:'Currently watching',watchlist:'Your watchlist',completed:'Completed anime',favourites:'Your favourites',interested:'Interested anime'})[currentView]||'Your library';$('librarySection').style.display=currentView==='home'?'none':'block';$('continueSection').style.display=currentView==='home'?'block':'none';document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===currentView));document.querySelectorAll('.mobile-nav a[href*="view="]').forEach(link=>{const match=link.getAttribute('href').match(/[?&]view=([^&]+)/);link.classList.toggle('active',!!match&&decodeURIComponent(match[1])===currentView);});$('pageCrumb').textContent=currentView==='discover'?'DISCOVER':currentView.toUpperCase();const settingsEmail=$('settingsAccountEmail'),settingsUsername=$('settingsAccountUsername');if(settingsEmail)settingsEmail.textContent=$('signedInEmail')?.textContent||'Not signed in';if(settingsUsername)settingsUsername.textContent=currentProfile?.username?'@'+currentProfile.username:'—';}
-function view(v){publicLandingManuallyDismissed=true;publicLandingVisible=false;currentView=v;if($('signedInProfileBanner'))$('signedInProfileBanner').hidden=!currentProfile?.banner_url||v!=='home';if(v==='all'){$('searchInput').value='';$('statusFilter').value='all';}render();if(v==='discover'){if(!discoverItems.length&&!discoverLoading)loadDiscover(true);$('discoverSection').scrollIntoView({behavior:'smooth',block:'start'});}else if(v==='settings')$('settingsPage').scrollIntoView({behavior:'smooth',block:'start'});else if(v==='feedback'){ $('feedbackSection').scrollIntoView({behavior:'smooth',block:'start'}); window.loadAnimeHubFeedback?.(); }else if(v!=='home')$('librarySection').scrollIntoView({behavior:'smooth',block:'start'});else window.scrollTo({top:0,behavior:'smooth'});}
+function render(){syncPublicLanding();document.body.dataset.hubView=currentView;const discoverMode=currentView==='discover',settingsMode=currentView==='settings',feedbackMode=currentView==='feedback',staffMode=currentView==='staff';$('discoverSection').hidden=!discoverMode;$('settingsPage').hidden=!settingsMode;$('feedbackSection').hidden=!feedbackMode;$('staffDashboard').hidden=!staffMode;$('ownerPanel').hidden=!window.animeHubOwnerRoleActive||currentView!=='home';$('welcome').hidden=discoverMode||settingsMode||feedbackMode||staffMode;document.querySelectorAll('.stats-grid,.main>.content-section').forEach(el=>el.hidden=discoverMode||settingsMode||feedbackMode||staffMode);const watching=anime.filter(a=>a.status==='watching'),watchlist=anime.filter(a=>a.status==='watchlist'),completed=anime.filter(a=>a.status==='completed'),favs=anime.filter(a=>a.favourite);$('statTotal').textContent=anime.length;$('statWatching').textContent=watching.length;$('statCompleted').textContent=completed.length;$('statFavourites').textContent=favs.length;grid('continueGrid',watching.slice(0,4));grid('watchlistGrid',watchlist.slice(0,4));let list=anime;if(currentView==='watching')list=watching;if(currentView==='watchlist')list=watchlist;if(currentView==='completed')list=completed;if(currentView==='favourites')list=favs;if(currentView==='interested')list=anime.filter(a=>a.status==='interested');if(currentView==='all'||currentView==='home'){const q=$('searchInput').value.toLowerCase(),f=$('statusFilter').value;list=anime.filter(a=>a.title.toLowerCase().includes(q)&&(f==='all'||a.status===f));}$('allGrid').innerHTML=list.length?list.map(card).join(''):'';$('emptyState').hidden=!!list.length;if(!list.length){const isTrulyEmpty=anime.length===0;const heading=$('emptyState').querySelector('h3');const copy=$('emptyState').querySelector('p');const add=$('emptyAddBtn');if(heading)heading.textContent=isTrulyEmpty?'Your anime universe starts here.':'No anime found in this view.';if(copy)copy.textContent=isTrulyEmpty?(activeCloudUser?'Add an anime you already love, or discover something new and start tracking your episodes.':'No account needed to get started. Add an anime, track your episodes and build your collection on this device. You can create an account later to sync it across devices.'):'Try another search or status filter, or add a new title to your collection.';if(add)add.textContent=isTrulyEmpty?'＋ Add your first anime':'＋ Add anime';}$('libraryTitle').textContent=({all:'All anime',watching:'Currently watching',watchlist:'Your watchlist',completed:'Completed anime',favourites:'Your favourites',interested:'Interested anime'})[currentView]||'Your library';$('librarySection').style.display=currentView==='home'?'none':'block';$('continueSection').style.display=currentView==='home'?'block':'none';document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===currentView));document.querySelectorAll('.mobile-nav a[href*="view="]').forEach(link=>{const match=link.getAttribute('href').match(/[?&]view=([^&]+)/);link.classList.toggle('active',!!match&&decodeURIComponent(match[1])===currentView);});$('pageCrumb').textContent=currentView==='discover'?'DISCOVER':currentView.toUpperCase();const settingsEmail=$('settingsAccountEmail'),settingsUsername=$('settingsAccountUsername');if(settingsEmail)settingsEmail.textContent=$('signedInEmail')?.textContent||'Not signed in';if(settingsUsername)settingsUsername.textContent=currentProfile?.username?'@'+currentProfile.username:'—';}
+function view(v){publicLandingManuallyDismissed=true;publicLandingVisible=false;currentView=v;if($('signedInProfileBanner'))$('signedInProfileBanner').hidden=!currentProfile?.banner_url||v!=='home';if(v==='all'){$('searchInput').value='';$('statusFilter').value='all';}render();if(v==='discover'){if(!discoverItems.length&&!discoverLoading)loadDiscover(true);$('discoverSection').scrollIntoView({behavior:'smooth',block:'start'});}else if(v==='settings')$('settingsPage').scrollIntoView({behavior:'smooth',block:'start'});else if(v==='feedback'){ $('feedbackSection').scrollIntoView({behavior:'smooth',block:'start'}); window.loadAnimeHubFeedback?.(); }else if(v==='staff')$('staffDashboard').scrollIntoView({behavior:'smooth',block:'start'});else if(v!=='home')$('librarySection').scrollIntoView({behavior:'smooth',block:'start'});else window.scrollTo({top:0,behavior:'smooth'});}
 // Handle primary navigation in-app so GitHub Pages and mobile browsers do not
 // reload into a stale cached landing view when a guest opens Discover.
 function navigateHubView(nextView, updateAddress=true){
@@ -1164,7 +1164,7 @@ document.addEventListener('click',event=>{
 },true);
 window.addEventListener('popstate',()=>{
   const next=new URLSearchParams(location.search).get('view')||'home';
-  if(['home','watching','watchlist','completed','all','discover','settings','feedback'].includes(next))view(next);
+  if(['home','watching','watchlist','completed','all','discover','settings','feedback','staff'].includes(next))view(next);
 });
 // Bind Settings section tabs directly as well as through delegation. This
 // keeps the controls responsive on mobile browsers where an ancestor handler
@@ -2515,6 +2515,7 @@ async function loadCloudCollection(user) {
 }
 
 let ownerRoleActive = false;
+const HUB_STAFF_ROLE_LABELS={owner:'Owner',admin:'Administrator',developer:'Developer',moderator:'Moderator',user:'Member'};
 window.animeHubOwnerRoleActive = false;
 let ownerUsersCache = [];
 function updateWorkspaceAccess() {
@@ -2532,17 +2533,153 @@ function setOwnerStatus(message, state='') {
   const el = $('ownerStatus');
   if (el) { el.textContent = message; el.dataset.state = state; }
 }
-async function refreshOwnerDashboard() {
-  const panel = $('ownerPanel');
-  if (!panel || !cloudUser) { if (panel) panel.hidden = true; return; }
-  const { data, error } = await cloud.from('user_roles').select('role').eq('user_id', cloudUser.id).maybeSingle();
-  if (error) { ownerRoleActive = false; window.animeHubOwnerRoleActive = false; panel.hidden = true; updateWorkspaceAccess(); console.error('Anime Hub role check:', error); return; }
-  ownerRoleActive = data?.role === 'owner';
-  window.animeHubOwnerRoleActive = ownerRoleActive;
-  panel.hidden = !ownerRoleActive || currentView !== 'home';
-  updateWorkspaceAccess();
-  if (ownerRoleActive) await loadOwnerUsers();
+function renderStaffDashboard(){
+  const access=window.animeHubRoleAccess;
+  const role=access?.role||'user';
+  const isStaff=['owner','admin','developer','moderator'].includes(role);
+  const nav=$('staffNavItem'),shortcut=$('staffWorkspaceBtn');
+  if(nav)nav.hidden=!isStaff;
+  if(shortcut)shortcut.hidden=!isStaff;
+  if(!isStaff){
+    if(currentView==='staff')navigateHubView('home',false);
+    return;
+  }
+  const titles={owner:'Owner workspace',admin:'Administrator workspace',developer:'Developer workspace',moderator:'Moderator workspace'};
+  const descriptions={
+    owner:'Platform-wide oversight. Your authority remains unrestricted.',
+    admin:'Coordinate platform operations and review the feedback assigned to your team.',
+    developer:'Technical responsibilities, diagnostics and development feedback.',
+    moderator:'Community safety, reports, conduct matters and community feedback.'
+  };
+  $('staffDashboardTitle').textContent=titles[role]||'Staff workspace';
+  $('staffDashboardDescription').textContent=descriptions[role]||'Your assigned responsibilities and tools.';
+  $('staffRoleBadge').textContent=(HUB_STAFF_ROLE_LABELS[role]||'STAFF').toUpperCase();
+  const list=$('staffPermissionList');list.replaceChildren();
+  const permissions=Array.isArray(access.permissions)?access.permissions:[];
+  if(!permissions.length){const p=document.createElement('p');p.className='owner-muted';p.textContent='No staff permissions are currently assigned.';list.append(p);}
+  permissions.forEach(key=>{
+    const row=document.createElement('div');row.className='staff-permission-item';
+    const name=document.createElement('strong');name.textContent=key.replaceAll('.',' · ').replaceAll('_',' ');
+    const detail=document.createElement('span');detail.textContent='Enabled';
+    row.append(name,detail);list.append(row);
+  });
+  const canReview=permissions.includes('feedback.review_all')||permissions.includes('feedback.review_assigned');
+  $('staffFeedbackBtn').hidden=!canReview;
+  $('staffQueueEmpty').hidden=canReview;
 }
+async function refreshOwnerDashboard() {
+  const panel=$('ownerPanel');
+  if(!cloudUser){
+    ownerRoleActive=false;window.animeHubOwnerRoleActive=false;window.animeHubRoleAccess=null;
+    if(panel)panel.hidden=true;updateWorkspaceAccess();renderStaffDashboard();return;
+  }
+  const {data,error}=await cloud.rpc('anime_hub_current_role_access');
+  if(error){
+    ownerRoleActive=false;window.animeHubOwnerRoleActive=false;window.animeHubRoleAccess=null;
+    if(panel)panel.hidden=true;updateWorkspaceAccess();renderStaffDashboard();
+    console.error('Anime Hub role access check:',error);return;
+  }
+  window.animeHubRoleAccess=data||null;
+  ownerRoleActive=data?.role==='owner';
+  window.animeHubOwnerRoleActive=ownerRoleActive;
+  if(panel)panel.hidden=!ownerRoleActive||currentView!=='home';
+  updateWorkspaceAccess();renderStaffDashboard();
+  if(ownerRoleActive)await loadOwnerUsers();
+}
+function renderStaffRoleManager(){
+  const userSelect=$('staffUserSelect'),list=$('staffRoleList');
+  if(!userSelect||!list)return;
+  const eligible=ownerUsersCache.filter(u=>u.role!=='owner');
+  const selected=userSelect.value;
+  userSelect.replaceChildren();
+  if(!eligible.length){
+    const option=document.createElement('option');option.value='';option.textContent='No other registered accounts yet';userSelect.append(option);
+  }else{
+    const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Choose a registered account…';userSelect.append(placeholder);
+    eligible.forEach(u=>{const option=document.createElement('option');option.value=u.user_id;option.textContent=u.email||u.user_id;userSelect.append(option);});
+    if(eligible.some(u=>u.user_id===selected))userSelect.value=selected;
+  }
+  list.replaceChildren();
+  const staff=ownerUsersCache.filter(u=>['admin','developer','moderator'].includes(u.role));
+  if(!staff.length){const p=document.createElement('p');p.className='owner-muted';p.textContent='All staff positions are currently vacant. You can appoint people whenever you are ready.';list.append(p);return;}
+  staff.forEach(u=>{
+    const row=document.createElement('div');row.className='staff-role-row';
+    const info=document.createElement('div');info.className='staff-role-info';
+    const email=document.createElement('strong');email.textContent=u.email||'Registered account';
+    const role=document.createElement('span');role.className='account-role role-'+u.role;role.textContent=(HUB_STAFF_ROLE_LABELS[u.role]||u.role).toUpperCase();
+    info.append(email,role);
+    const actions=document.createElement('div');actions.className='staff-role-actions';
+    const permissions=document.createElement('button');permissions.type='button';permissions.className='subtle-button';permissions.textContent='Permissions';permissions.addEventListener('click',()=>openRolePermissions(u));
+    const revoke=document.createElement('button');revoke.type='button';revoke.className='danger-button';revoke.textContent='Revoke role';revoke.addEventListener('click',()=>saveStaffRole(u.user_id,'user',u.email));
+    actions.append(permissions,revoke);row.append(info,actions);list.append(row);
+  });
+}
+async function saveStaffRole(userId,role,email){
+  const user=ownerUsersCache.find(u=>u.user_id===userId);
+  if(!user||user.role==='owner'){setOwnerStatus('The Owner account is protected.','error');return;}
+  const label=HUB_STAFF_ROLE_LABELS[role]||role;
+  const action=role==='user'?'revoke staff access from':'appoint as '+label;
+  if(!confirm('Are you sure you want to '+action+' '+(email||user.email)+'?'))return;
+  const button=$('saveStaffRoleBtn');if(button)button.disabled=true;
+  setOwnerStatus('Updating staff appointment…');
+  try{
+    const {error}=await cloud.rpc('anime_hub_owner_set_role',{target_user:userId,new_role:role});
+    if(error)throw error;
+    await loadOwnerUsers();
+    setOwnerStatus((email||user.email)+' is now '+label+'.','ok');
+  }catch(e){setOwnerStatus('Could not update staff appointment: '+e.message,'error');}
+  finally{if(button)button.disabled=false;}
+}
+async function appointSelectedStaffRole(){
+  const id=$('staffUserSelect').value,role=$('staffRoleSelect').value;
+  if(!id){setOwnerStatus('Choose a registered account first.');return;}
+  const user=ownerUsersCache.find(u=>u.user_id===id);
+  if(!user||user.role==='owner'){setOwnerStatus('That account cannot be appointed.','error');return;}
+  await saveStaffRole(id,role,user.email);
+}
+async function openRolePermissions(user){
+  const panel=$('rolePermissionPanel');panel.hidden=false;
+  $('rolePermissionTarget').textContent=(user.email||'Account')+' · '+(HUB_STAFF_ROLE_LABELS[user.role]||user.role);
+  const list=$('rolePermissionList');list.replaceChildren();
+  const loading=document.createElement('p');loading.className='owner-muted';loading.textContent='Loading permissions…';list.append(loading);
+  const {data,error}=await cloud.rpc('anime_hub_owner_user_permissions',{target_user:user.user_id});
+  if(error){list.replaceChildren();const p=document.createElement('p');p.className='owner-muted';p.textContent='Could not load permissions: '+error.message;list.append(p);return;}
+  list.replaceChildren();
+  (data||[]).forEach(permission=>{
+    const row=document.createElement('div');row.className='role-permission-row';
+    const copy=document.createElement('div');copy.className='role-permission-copy';
+    const title=document.createElement('strong');title.textContent=permission.permission_key;
+    const desc=document.createElement('span');desc.textContent=permission.description;
+    copy.append(title,desc);
+    const controls=document.createElement('div');controls.className='role-permission-controls';
+    const label=document.createElement('label');label.className='role-permission-toggle';
+    const input=document.createElement('input');input.type='checkbox';input.checked=!!permission.effective_allowed;
+    input.addEventListener('change',async()=>{
+      input.disabled=true;
+      const {error:saveError}=await cloud.rpc('anime_hub_owner_set_permission',{target_user:user.user_id,permission_key:permission.permission_key,allowed:input.checked});
+      if(saveError){input.checked=!input.checked;setOwnerStatus('Could not update permission: '+saveError.message,'error');}
+      else setOwnerStatus('Updated '+permission.permission_key+' for '+user.email+'.','ok');
+      input.disabled=false;
+    });
+    const textLabel=document.createElement('span');textLabel.textContent=input.checked?'Allowed':'Restricted';
+    input.addEventListener('change',()=>{textLabel.textContent=input.checked?'Allowed':'Restricted';});
+    label.append(input,textLabel);controls.append(label);
+    if(permission.override_allowed!==null&&permission.override_allowed!==undefined){
+      const reset=document.createElement('button');reset.type='button';reset.className='subtle-button';reset.textContent='Reset';
+      reset.addEventListener('click',async()=>{
+        reset.disabled=true;
+        const {error:resetError}=await cloud.rpc('anime_hub_owner_clear_permission_override',{target_user:user.user_id,permission_key:permission.permission_key});
+        if(resetError){setOwnerStatus('Could not reset permission: '+resetError.message,'error');reset.disabled=false;return;}
+        await openRolePermissions(user);setOwnerStatus('Reset '+permission.permission_key+' to its role default.','ok');
+      });
+      controls.append(reset);
+    }
+    row.append(copy,controls);list.append(row);
+  });
+}
+$('saveStaffRoleBtn').addEventListener('click',appointSelectedStaffRole);
+$('closeRolePermissionPanel').addEventListener('click',()=>{$('rolePermissionPanel').hidden=true;});
+$('staffFeedbackBtn').addEventListener('click',()=>navigateHubView('feedback'));
 function formatAccountDate(value) {
   if (!value) return 'Never';
   const date = new Date(value);
@@ -2788,6 +2925,7 @@ async function loadOwnerUsers() {
     return;
   }
   ownerUsersCache = Array.isArray(data) ? data : [];
+  renderStaffRoleManager();
   const select = $('developerSelect');
   const eligible = ownerUsersCache.filter(u => u.role === 'user');
   select.replaceChildren();

@@ -2878,6 +2878,13 @@ async function updateRecoveredPassword() {
     passwordRecoveryActive = false;
     $('passwordUpdatePanel').hidden = true;
     $('passwordUpdateForm').reset();
+    // handleAuthSession deliberately hides the signed-in panel while a recovery
+    // flow is active. Restore the normal account controls after the password
+    // update succeeds instead of leaving the user on an empty auth panel.
+    $('authPanel').hidden = false;
+    $('authForm').hidden = true;
+    $('authSignedIn').hidden = false;
+    $('signedInEmail').textContent = cloudUser?.email || activeCloudUser?.email || '';
     setAuthMessage('Your password has been updated successfully. You are now signed in.');
   } catch (error) {
     console.error('Anime Hub password update:', error);

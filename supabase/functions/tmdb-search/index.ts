@@ -749,6 +749,61 @@ Deno.serve(async (req: Request) => {
           console.warn("TMDB episode-group lookup failed; retaining standard season order:", groupError);
         }
       }
+      // Some anime databases keep several broadcast seasons inside one TMDB season.
+      // When TMDB explicitly marks repeated season finales, use those boundaries as
+      // a conservative fallback if no complete episode-group mapping was available.
+      const regularSeasonsBeforeFallback = seasons.filter((season: any) => Number(season.number) > 0);
+      if (regularSeasonsBeforeFallback.length === 1) {
+        const sourceSeason = regularSeasonsBeforeFallback[0];
+        const orderedEpisodes = (Array.isArray(sourceSeason.episodes) ? sourceSeason.episodes : [])
+          .slice()
+          .sort((a: any, b: any) => Number(a.number ?? 0) - Number(b.number ?? 0));
+        const finaleIndexes = orderedEpisodes
+          .map((episode: any, index: number) => /(?:season[_ -]?finale|finale)/i.test(String(episode.episode_type ?? "")) ? index : -1)
+          .filter((index: number) => index >= 0);
+        if (finaleIndexes.length >= 2) {
+          const partitions: any[][] = [];
+          let currentPartition: any[] = [];
+          orderedEpisodes.forEach((episode: any, index: number) => {
+            currentPartition.push({
+              ...episode,
+              absolute_number: Number(episode.absolute_number ?? episode.number) || null,
+            });
+            if (finaleIndexes.includes(index)) {
+              partitions.push(currentPartition);
+              currentPartition = [];
+            }
+          });
+          if (currentPartition.length) partitions.push(currentPartition);
+          if (partitions.length >= 2 && partitions.every((partition) => partition.length > 0)) {
+            const sourceIndex = seasons.indexOf(sourceSeason);
+            const remapped = partitions.map((episodes, index) => ({
+              number: index + 1,
+              name: "Season " + (index + 1),
+              episodes: episodes.map((episode, episodeIndex) => ({
+                ...episode,
+                number: episodeIndex + 1,
+              })),
+            }));
+            seasons.splice(sourceIndex, 1, ...remapped);
+          }
+        }
+      }
+
+      // For multi-season guides, keep the watch tracker focused on episodes
+      // that have aired. Future-dated placeholders appear automatically after release.
+      const todayUtc = new Date().toISOString().slice(0, 10);
+      const mappedRegularSeasons = seasons.filter((season: any) => Number(season.number) > 0);
+      if (mappedRegularSeasons.length > 1) {
+        mappedRegularSeasons.forEach((season: any) => {
+          season.episodes = (Array.isArray(season.episodes) ? season.episodes : [])
+            .filter((episode: any) => !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(episode.air_date ?? "")) || String(episode.air_date) <= todayUtc);
+        });
+        for (let index = seasons.length - 1; index >= 0; index--) {
+          if (Number(seasons[index].number) > 0 && !seasons[index].episodes.length) seasons.splice(index, 1);
+        }
+      }
+
       const videos = await loadTrailerVideos("tv/" + tmdbId, headers);
       return jsonResponse({
         id: tmdbId,
@@ -758,8 +813,8 @@ Deno.serve(async (req: Request) => {
         vote_average: typeof detail.vote_average === "number" ? detail.vote_average : null,
         genres: (Array.isArray(detail.genres) ? detail.genres : []).map((genre: any) => ({ id: genre.id, name: genre.name })),
         videos,
-        number_of_seasons: detail.number_of_seasons ?? seasons.length,
-        number_of_episodes: detail.number_of_episodes ?? seasons.reduce((n: number, season: any) => n + season.episodes.length, 0),
+        number_of_seasons: seasons.filter((season: any) => Number(season.number) > 0).length,
+        number_of_episodes: seasons.reduce((total: number, season: any) => total + (Array.isArray(season.episodes) ? season.episodes.length : 0), 0),
         seasons
       });
     }

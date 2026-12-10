@@ -270,6 +270,68 @@ test('guest archive and restore preserve the complete anime progress record', as
   }
 });
 
+test('guest archive failure rolls back the archive copy and keeps the active record', async () => {
+  const fixture = progressFixture();
+  const { context, page, pageErrors } = await openFreshApp({ storage: { [GUEST_LIBRARY_KEY]: [fixture] } });
+  try {
+    await enterGuestWorkspace(page);
+    const result = await page.evaluate(async () => {
+      const original = Storage.prototype.setItem;
+      let failed = false;
+      Storage.prototype.setItem = function(key, value) {
+        if (key === 'anime-hub-guest-library-v1' && !failed) { failed = true; throw new DOMException('Quota exceeded', 'QuotaExceededError'); }
+        return original.call(this, key, value);
+      };
+      try {
+        const item = JSON.parse(localStorage.getItem('anime-hub-guest-library-v1'))[0];
+        try { await window.archiveAnimeEntry(item); return { rejected: false }; }
+        catch (error) { return { rejected: true, message: error.message }; }
+      } finally { Storage.prototype.setItem = original; }
+    });
+    assert.equal(result.rejected, true);
+    const saved = await page.evaluate(() => ({
+      library: JSON.parse(localStorage.getItem('anime-hub-guest-library-v1') || '[]'),
+      archive: JSON.parse(localStorage.getItem('anime-hub-guest-archive-v1') || '[]')
+    }));
+    assert.equal(saved.library.length, 1);
+    assert.equal(saved.library[0].id, fixture.id);
+    assert.equal(saved.archive.length, 0);
+    assert.deepEqual(pageErrors, [], 'handled guest archive storage failure should not crash the app');
+  } finally { await context.close(); }
+});
+
+test('guest restore failure rolls back the library copy and keeps the archive record', async () => {
+  const fixture = progressFixture();
+  const { context, page, pageErrors } = await openFreshApp({
+    storage: { [GUEST_ARCHIVE_KEY]: [fixture] }
+  });
+  try {
+    await enterGuestWorkspace(page);
+    const result = await page.evaluate(async () => {
+      const original = Storage.prototype.setItem;
+      let failed = false;
+      Storage.prototype.setItem = function(key, value) {
+        if (key === 'anime-hub-guest-archive-v1' && !failed) { failed = true; throw new DOMException('Quota exceeded', 'QuotaExceededError'); }
+        return original.call(this, key, value);
+      };
+      try {
+        const item = JSON.parse(localStorage.getItem('anime-hub-guest-archive-v1'))[0];
+        try { await window.restoreArchivedAnime(item); return { rejected: false }; }
+        catch (error) { return { rejected: true, message: error.message }; }
+      } finally { Storage.prototype.setItem = original; }
+    });
+    assert.equal(result.rejected, true);
+    const saved = await page.evaluate(() => ({
+      library: JSON.parse(localStorage.getItem('anime-hub-guest-library-v1') || '[]'),
+      archive: JSON.parse(localStorage.getItem('anime-hub-guest-archive-v1') || '[]')
+    }));
+    assert.equal(saved.library.length, 0);
+    assert.equal(saved.archive.length, 1);
+    assert.equal(saved.archive[0].id, fixture.id);
+    assert.deepEqual(pageErrors, [], 'handled guest restore storage failure should not crash the app');
+  } finally { await context.close(); }
+});
+
 test('guest import is blocked without changing local collection data', async () => {
   const fixture = progressFixture();
   const { context, page, pageErrors } = await openFreshApp({ storage: { [GUEST_LIBRARY_KEY]: [fixture] } });

@@ -2697,7 +2697,7 @@ async function loadOwnerAnalytics() {
   ).then(result => ({ result }), error => ({ error }));
 
   const activityRequest = withTimeout(
-    cloud.rpc('anime_hub_owner_recent_activity', { p_limit: 50 }),
+    cloud.rpc('anime_hub_owner_recent_activity', { p_limit: window.matchMedia('(max-width: 700px)').matches ? 8 : 50 }),
     'Platform activity request'
   ).then(result => ({ result }), error => ({ error }));
 

@@ -2575,7 +2575,7 @@ function renderStaffDashboard(){
   const canReview=permissions.includes('feedback.review_all')||permissions.includes('feedback.review_assigned');
   $('staffFeedbackBtn').hidden=!canReview;
   $('staffQueueEmpty').hidden=canReview;
-  const canViewAccounts=role==='admin'&&permissions.includes('accounts.view');
+  const canViewAccounts=permissions.includes('accounts.view');
   $('staffAccountPanel').hidden=!canViewAccounts;
   if(canViewAccounts)loadStaffAccounts();
 }

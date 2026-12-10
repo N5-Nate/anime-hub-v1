@@ -65,7 +65,8 @@ jobs:
             '20261210221647_anime_hub_role_permission_override_reset.sql',
             '20261210222000_preserve_role_audit_when_accounts_deleted.sql',
             '20261210222036_enable_scoped_admin_member_account_management.sql',
-            '20261210222122_align_feedback_workflow_with_staff_permissions.sql'
+            '20261210222122_align_feedback_workflow_with_staff_permissions.sql',
+            '20261210222404_restrict_permission_overrides_to_staff_and_reset_on_role_change.sql'
           ]) assert(fs.existsSync('supabase/migrations/' + name), 'Missing migration file: ' + name);
           console.log('Role infrastructure smoke checks passed.');
           NODE

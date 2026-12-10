@@ -448,7 +448,7 @@ test('iPhone home-screen install assets and service-worker precache are complete
   const precache = worker.match(/const FILES = \[(.*?)\];/s)?.[1] || '';
   const paths = [...precache.matchAll(/'([^']+)'/g)].map(match => match[1]);
   for (const asset of paths) {
-    assert.equal(fs.existsSync(path.join(root, asset.replace(/^\.\//, ''))), true, asset + ' should exist');
+    assert.equal(fs.existsSync(path.join(root, asset.replace(/^\.\//, '').split('?')[0])), true, asset + ' should exist');
   }
 });
 

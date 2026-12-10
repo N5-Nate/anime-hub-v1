@@ -1444,3 +1444,12 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 .role-permission-toggle{display:flex;align-items:center;gap:6px;font-size:9px;color:#cfc4dd}
 .staff-dashboard[hidden],.role-permission-panel[hidden]{display:none!important}
 @media(max-width:700px){.staff-appointment-controls{grid-template-columns:1fr}.staff-role-row,.role-permission-row{align-items:flex-start;flex-direction:column}.staff-role-actions,.role-permission-controls{width:100%}.staff-role-actions button,.role-permission-controls button{flex:1}.staff-dashboard-hero{padding:18px}}
+
+.owner-role-audit{margin-top:20px;padding-top:17px;border-top:1px solid var(--line)}
+.role-audit-list{display:grid;gap:7px;margin-top:12px}
+.role-audit-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#171421}
+.role-audit-detail{display:grid;gap:4px;min-width:0}
+.role-audit-detail strong{font-size:10px;overflow-wrap:anywhere}
+.role-audit-detail span,.role-audit-row time{font-size:9px;color:var(--muted)}
+.role-audit-row time{white-space:nowrap}
+@media(max-width:700px){.role-audit-row{align-items:flex-start;flex-direction:column}}

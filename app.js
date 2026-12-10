@@ -1419,6 +1419,9 @@ $('signOutBtn').addEventListener('click', async () => {
     if (error) throw error;
   } catch (error) {
     setSyncStatus('Sign-out failed: ' + (error.message || 'Please try again.'), 'error');
+  } finally {
+    // The signed-in panel is hidden after a successful sign-out, but this
+    // control can become visible again on the next sign-in. Always reset it.
     button.disabled = false;
   }
 });

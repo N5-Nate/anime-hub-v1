@@ -4,6 +4,7 @@ const GUEST_KEY='anime-hub-guest-library-v1';
 const TEST_KEY='anime-hub-test-library-v1';
 const GUEST_ARCHIVE_KEY='anime-hub-guest-archive-v1';
 const TEST_ARCHIVE_KEY='anime-hub-test-archive-v1';
+const GUEST_THEME_KEY='anime-hub-guest-theme-v1';
 let workspace='live';
 let activeCloudUser=null;
 let lastAuthSessionSignature=null;
@@ -80,6 +81,23 @@ function applyHubTheme(theme='midnight',settings={}) {
   }
   return safeTheme;
 }
+function readSavedGuestTheme(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(GUEST_THEME_KEY)||'null');
+    return {theme_key:HUB_THEMES.includes(saved?.theme_key)?saved.theme_key:'midnight',theme_settings:sanitizeHubThemeSettings(saved?.theme_settings)};
+  }catch{return {theme_key:'midnight',theme_settings:sanitizeHubThemeSettings()};}
+}
+function saveGuestTheme(theme_key,theme_settings){
+  const saved={theme_key:HUB_THEMES.includes(theme_key)?theme_key:'midnight',theme_settings:sanitizeHubThemeSettings(theme_settings)};
+  localStorage.setItem(GUEST_THEME_KEY,JSON.stringify(saved));
+  return saved;
+}
+function applySavedGuestTheme(){
+  const saved=readSavedGuestTheme();
+  applyHubTheme(saved.theme_key,saved.theme_settings);
+  return saved;
+}
+applySavedGuestTheme();
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function titleKey(value){return String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');}
 const knownAnimeAliases = {
@@ -1158,7 +1176,7 @@ document.querySelectorAll('.settings-tab[data-settings-panel]').forEach(tab=>{
     if(key==='appearance'){
       const status=$('settingsThemeStatus');
       if(status)status.textContent='Loading your saved appearance…';
-      loadSettingsTheme().catch(error=>{if(status)status.textContent='Could not load appearance settings: '+error.message;});
+      window.loadSettingsTheme().catch(error=>{if(status)status.textContent='Could not load appearance settings: '+error.message;});
     }
   });
 });
@@ -1169,7 +1187,7 @@ document.addEventListener('click',event=>{
   if(tab){
     const key=tab.dataset.settingsPanel;
     if(key==='archive')renderArchivedAnime();
-    if(key==='appearance')loadSettingsTheme().catch(error=>{const status=$('settingsThemeStatus');if(status)status.textContent='Could not load appearance settings: '+error.message;});
+    if(key==='appearance')window.loadSettingsTheme().catch(error=>{const status=$('settingsThemeStatus');if(status)status.textContent='Could not load appearance settings: '+error.message;});
     document.querySelectorAll('[data-settings-panel]').forEach(item=>item.classList.toggle('active',item===tab));
     document.querySelectorAll('[data-settings-section]').forEach(panel=>{const active=panel.dataset.settingsSection===key;panel.hidden=!active;panel.classList.toggle('active',active);});
     return;
@@ -1868,22 +1886,41 @@ function previewSettingsTheme(){
   const status=$('settingsThemeStatus');if(status)status.textContent='Previewing changes — save to keep them.';
 }
 function restoreSettingsTheme(){
-  const theme=currentProfile?.theme_key||'midnight',settings=sanitizeHubThemeSettings(currentProfile?.theme_settings);
-  setThemeControls('settings',theme,settings);applyHubTheme(theme,settings);renderProfileThemePreview(theme,settings,'settingsThemePreview');
-  const status=$('settingsThemeStatus');if(status)status.textContent='Your saved appearance is restored.';
+  const saved=cloudUser
+    ?{theme_key:currentProfile?.theme_key||'midnight',theme_settings:sanitizeHubThemeSettings(currentProfile?.theme_settings)}
+    :readSavedGuestTheme();
+  setThemeControls('settings',saved.theme_key,saved.theme_settings);applyHubTheme(saved.theme_key,saved.theme_settings);renderProfileThemePreview(saved.theme_key,saved.theme_settings,'settingsThemePreview');
+  const status=$('settingsThemeStatus');if(status)status.textContent=cloudUser?'Your saved appearance is restored.':'Your device appearance is restored.';
 }
-async function loadSettingsTheme(){
-  if(!cloudUser)return;
+window.loadSettingsTheme=async function loadSettingsTheme(){
+  if(!cloudUser){
+    const saved=readSavedGuestTheme();
+    setThemeControls('settings',saved.theme_key,saved.theme_settings);
+    applyHubTheme(saved.theme_key,saved.theme_settings);
+    renderProfileThemePreview(saved.theme_key,saved.theme_settings,'settingsThemePreview');
+    const status=$('settingsThemeStatus');if(status)status.textContent='Your appearance is saved on this device.';
+    return;
+  }
   const {data,error}=await cloud.from('profiles').select('theme_key,theme_settings').eq('id',cloudUser.id).single();
   if(error)throw error;
   currentProfile={...currentProfile,...data};setThemeControls('settings',data.theme_key||'midnight',data.theme_settings);
   renderProfileThemePreview(data.theme_key||'midnight',data.theme_settings,'settingsThemePreview');
   const status=$('settingsThemeStatus');if(status)status.textContent='Your saved appearance is up to date.';
-}
+};
 async function saveSettingsTheme(){
-  if(!cloudUser)return;
   const theme_key=document.querySelector('input[name="settingsTheme"]:checked')?.value||'midnight',theme_settings=readSettingsThemeSettings();
   const button=$('saveSettingsThemeBtn'),status=$('settingsThemeStatus');button.disabled=true;if(status)status.textContent='Saving appearance…';
+  if(!cloudUser){
+    try{
+      const saved=saveGuestTheme(theme_key,theme_settings);
+      applyHubTheme(saved.theme_key,saved.theme_settings);
+      setThemeControls('profile',saved.theme_key,saved.theme_settings);
+      renderProfileThemePreview(saved.theme_key,saved.theme_settings,'settingsThemePreview');
+      if(status)status.textContent='Appearance saved on this device.';
+    }catch(error){if(status)status.textContent='Could not save appearance: '+error.message;}
+    finally{button.disabled=false;}
+    return;
+  }
   try{
     const {data,error}=await cloud.from('profiles').update({theme_key,theme_settings}).eq('id',cloudUser.id).select('theme_key,theme_settings').single();
     if(error)throw error;
@@ -2887,7 +2924,7 @@ async function handleAuthSession(session) {
     if (workspace === 'live') { anime = load(GUEST_KEY,false).map(normalize); archivedAnime=loadArchiveStorage(GUEST_ARCHIVE_KEY); render(); }
     setSyncStatus(workspace === 'test' ? 'TEST MODE · local-only · cloud sync disabled' : 'Guest collection · saved on this device only');
     setAuthMessage('You can explore and build a guest collection on this device. Sign in when you want cloud sync.');
-    $('profileEditor').hidden=true; currentProfile=null; applyHubTheme('midnight'); updateSignedInProfile(null);
+    $('profileEditor').hidden=true; currentProfile=null; applySavedGuestTheme(); updateSignedInProfile(null);
     ownerRoleActive=false; ownerUsersCache=[]; $('ownerPanel').hidden=true; updateWorkspaceAccess();
     return;
   }

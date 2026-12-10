@@ -1407,3 +1407,5 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 }
 
 .feedback-routing-hint{color:var(--muted);font-size:10px;line-height:1.4;font-weight:500;letter-spacing:0}
+
+.feedback-route-tag{display:inline-flex;margin-left:7px;color:var(--purple);font-size:9px;font-weight:600;text-transform:none;letter-spacing:0}

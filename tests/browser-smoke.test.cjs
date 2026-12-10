@@ -151,3 +151,5 @@ for (const viewport of [
 }
 
 // Browser suite runs against a disposable local browser profile.
+
+// The suite intentionally runs against isolated guest state.

@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: anime-hub-validate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -23,7 +27,7 @@ jobs:
           node-version: 22
 
       - name: Check browser JavaScript syntax
-        run: node --check app.js
+        run: node --check app.js && node --check feedback.js
 
       - name: Install browser test dependency
         run: npm install --no-save --no-package-lock playwright@1.58.2

@@ -199,6 +199,7 @@ const requestedAuthMode=new URLSearchParams(location.search).get('auth');
 let anime=[],archivedAnime=[],currentView=['home','watching','watchlist','completed','all','discover','settings'].includes(requestedHomeView)?requestedHomeView:'home',metadataBusy=false;
 let publicLandingManuallyDismissed=requestedAuthMode==='signin';
 let landingAuthRequested=requestedAuthMode==='signin';
+let workspaceAuthRequested=false;
 let publicLandingVisible=(!requestedHomeView||requestedHomeView==='home')&&!new URLSearchParams(location.search).get('profile')&&!landingAuthRequested;
 let discoverPage=1,discoverLoading=false,discoverHasMore=true,discoverItems=[],discoverRequestToken=0;
 let discoverWaitingForClient=false;
@@ -1008,6 +1009,20 @@ function syncPublicLanding(){
   if(shell)shell.hidden=showLanding;
   if(mobileNav)mobileNav.hidden=showLanding;
 }
+function openWorkspaceAuth(mode='signin'){
+  // Keep the visitor in the current workspace while opening credentials.
+  workspaceAuthRequested=true;
+  publicLandingManuallyDismissed=true;
+  publicLandingVisible=false;
+  const panel=$('authPanel'),main=document.querySelector('.app-shell .main'),banner=$('workspaceBanner');
+  if(panel&&main&&panel.parentElement!==main)main.insertBefore(panel,banner||main.firstChild);
+  document.body.classList.remove('landing-auth-mode');
+  if(panel)panel.hidden=false;
+  if($('guestSignInBtn'))$('guestSignInBtn').hidden=true;
+  setAuthMessage(mode==='signup'?'Create your free Anime Hub account to sync your collection across devices.':'Welcome back. Sign in to access your Anime Hub collection.');
+  syncPublicLanding();
+  if(panel)panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
 function openLandingAuth(mode){
   landingAuthRequested=true;
   publicLandingManuallyDismissed=true;
@@ -1027,14 +1042,16 @@ function openLandingAuth(mode){
   if(panel)setTimeout(()=>$('authEmail')?.focus({preventScroll:true}),350);
 }
 function closeLandingAuth(){
+  const wasWorkspaceAuth=workspaceAuthRequested;
   const panel=$('authPanel'),main=document.querySelector('.app-shell .main'),banner=$('workspaceBanner');
   if(main&&panel&&panel.parentElement===document.body)main.insertBefore(panel,banner||main.firstChild);
   document.body.classList.remove('landing-auth-mode');
   if(panel)panel.hidden=true;
   if($('guestSignInBtn'))$('guestSignInBtn').hidden=false;
   landingAuthRequested=false;
+  workspaceAuthRequested=false;
   publicLandingManuallyDismissed=false;
-  publicLandingVisible=true;
+  publicLandingVisible=!wasWorkspaceAuth;
   syncPublicLanding();
 }
 function render(){syncPublicLanding();document.body.dataset.hubView=currentView;const discoverMode=currentView==='discover',settingsMode=currentView==='settings';$('discoverSection').hidden=!discoverMode;$('settingsPage').hidden=!settingsMode;$('welcome').hidden=discoverMode||settingsMode;document.querySelectorAll('.stats-grid,.main>.content-section').forEach(el=>el.hidden=discoverMode||settingsMode);const watching=anime.filter(a=>a.status==='watching'),watchlist=anime.filter(a=>a.status==='watchlist'),completed=anime.filter(a=>a.status==='completed'),favs=anime.filter(a=>a.favourite);$('statTotal').textContent=anime.length;$('statWatching').textContent=watching.length;$('statCompleted').textContent=completed.length;$('statFavourites').textContent=favs.length;grid('continueGrid',watching.slice(0,4));grid('watchlistGrid',watchlist.slice(0,4));let list=anime;if(currentView==='watching')list=watching;if(currentView==='watchlist')list=watchlist;if(currentView==='completed')list=completed;if(currentView==='favourites')list=favs;if(currentView==='interested')list=anime.filter(a=>a.status==='interested');if(currentView==='all'||currentView==='home'){const q=$('searchInput').value.toLowerCase(),f=$('statusFilter').value;list=anime.filter(a=>a.title.toLowerCase().includes(q)&&(f==='all'||a.status===f));}$('allGrid').innerHTML=list.length?list.map(card).join(''):'';$('emptyState').hidden=!!list.length;if(!list.length){const isTrulyEmpty=anime.length===0;const heading=$('emptyState').querySelector('h3');const copy=$('emptyState').querySelector('p');const add=$('emptyAddBtn');if(heading)heading.textContent=isTrulyEmpty?'Your anime universe starts here.':'No anime found in this view.';if(copy)copy.textContent=isTrulyEmpty?(activeCloudUser?'Add an anime you already love, or discover something new and start tracking your episodes.':'No account needed to get started. Add an anime, track your episodes and build your collection on this device. You can create an account later to sync it across devices.'):'Try another search or status filter, or add a new title to your collection.';if(add)add.textContent=isTrulyEmpty?'＋ Add your first anime':'＋ Add anime';}$('libraryTitle').textContent=({all:'All anime',watching:'Currently watching',watchlist:'Your watchlist',completed:'Completed anime',favourites:'Your favourites',interested:'Interested anime'})[currentView]||'Your library';$('librarySection').style.display=currentView==='home'?'none':'block';$('continueSection').style.display=currentView==='home'?'block':'none';document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===currentView));document.querySelectorAll('.mobile-nav a[href*="view="]').forEach(link=>{const match=link.getAttribute('href').match(/[?&]view=([^&]+)/);link.classList.toggle('active',!!match&&decodeURIComponent(match[1])===currentView);});$('pageCrumb').textContent=currentView==='discover'?'DISCOVER':currentView.toUpperCase();const settingsEmail=$('settingsAccountEmail'),settingsUsername=$('settingsAccountUsername');if(settingsEmail)settingsEmail.textContent=$('signedInEmail')?.textContent||'Not signed in';if(settingsUsername)settingsUsername.textContent=currentProfile?.username?'@'+currentProfile.username:'—';}
@@ -1328,7 +1345,7 @@ window.animeHubAuthenticate = authenticate;
 
 // Attach authentication controls immediately. An unrelated profile or workspace setup error
 // must not leave the visible sign-in form with inert buttons.
-$('guestSignInBtn').addEventListener('click', () => openLandingAuth('signin'));
+$('guestSignInBtn').addEventListener('click', () => openWorkspaceAuth('signin'));
 $('landingAuthBackBtn')?.addEventListener('click', closeLandingAuth);
 // Sign-in click handling is delegated at document level so it remains responsive
 // even if cloud initialisation is delayed or fails.
@@ -2680,13 +2697,14 @@ async function handleAuthSession(session) {
     const panel=$('authPanel'),main=document.querySelector('.app-shell .main'),banner=$('workspaceBanner');
     if(main&&panel&&panel.parentElement===document.body)main.insertBefore(panel,banner||main.firstChild);
     document.body.classList.remove('landing-auth-mode');
-    publicLandingVisible=false;publicLandingManuallyDismissed=false;landingAuthRequested=false;
+    publicLandingVisible=false;publicLandingManuallyDismissed=false;landingAuthRequested=false;workspaceAuthRequested=false;
   }
+  else if(workspaceAuthRequested){publicLandingVisible=false;}
   else if(landingAuthRequested||((!activeRouteView||activeRouteView==='home')&&!publicLandingManuallyDismissed)){currentView='home';publicLandingVisible=true;}
   else publicLandingVisible=false;
   updateSessionWayfinding(signedIn);
   syncPublicLanding();
-  $('authPanel').hidden = !signedIn&&!landingAuthRequested;
+  $('authPanel').hidden = !signedIn&&!landingAuthRequested&&!workspaceAuthRequested;
   $('guestSignInBtn').hidden = signedIn;
   $('authForm').hidden = signedIn;
   $('authSignedIn').hidden = !signedIn;

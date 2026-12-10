@@ -394,6 +394,42 @@ function renderDetailProgressSummary(item){
   const extraLabel=extraTotal?' · '+extraDone+' / '+extraTotal+' extras':'';
   grid.innerHTML='<div><small>STATUS</small><strong>'+esc(statusName(item.status))+'</strong></div><div><small>CURRENT POSITION</small><strong>'+esc(pos)+'</strong></div><div><small>WATCHED</small><strong>'+tvLabel+extraLabel+'</strong></div>';
 }
+function catalogueWorkIdentity(work){
+  const provider=String(work?.provider||(String(work?.key||'').split(':')[0]||'anilist'));
+  const id=String(work?.provider_id??work?.id??'');
+  return String(work?.key||(provider+':'+id));
+}
+function catalogueWorkAliases(work){
+  return [...new Set([work?.title,work?.romaji,work?.original_title,work?.originalTitle,...(Array.isArray(work?.aliases)?work.aliases:[]),...(Array.isArray(work?.synonyms)?work.synonyms:[])].map(titleKey).filter(Boolean))];
+}
+function catalogueWorkYear(work){
+  const raw=work?.year||work?.start_date||work?.air_date||'';
+  const match=String(raw).match(/(19|20)\d{2}/);
+  return match?Number(match[0]):null;
+}
+function sameCatalogueWork(left,right){
+  if(catalogueWorkIdentity(left)===catalogueWorkIdentity(right))return true;
+  const leftFormat=String(left?.format||'').toUpperCase(),rightFormat=String(right?.format||'').toUpperCase();
+  if(leftFormat&&rightFormat&&leftFormat!=='UNKNOWN'&&rightFormat!=='UNKNOWN'&&leftFormat!==rightFormat)return false;
+  const rightAliases=new Set(catalogueWorkAliases(right));
+  if(!catalogueWorkAliases(left).some(alias=>rightAliases.has(alias)))return false;
+  const leftYear=catalogueWorkYear(left),rightYear=catalogueWorkYear(right);
+  return !leftYear||!rightYear||Math.abs(leftYear-rightYear)<=1;
+}
+function dedupeCatalogueWorks(works){
+  const unique=[];
+  (Array.isArray(works)?works:[]).forEach(work=>{
+    const index=unique.findIndex(existing=>sameCatalogueWork(existing,work));
+    if(index<0){unique.push({...work});return;}
+    const existing=unique[index],merged={...work,...existing};
+    ['poster','url','description','overview','episodes','year','start_date','air_date','episodeTitles','episodeDates'].forEach(field=>{
+      if((merged[field]===undefined||merged[field]===null||merged[field]==='')&&work[field]!==undefined)merged[field]=work[field];
+    });
+    merged.aliases=[...new Set([...catalogueWorkAliases(existing),...catalogueWorkAliases(work)])];
+    unique[index]=merged;
+  });
+  return unique;
+}
 let franchiseOrderData=null;
 let franchiseOrderMode='recommended';
 function franchiseOrderDate(work){
@@ -404,15 +440,26 @@ function franchiseOrderDate(work){
 }
 function buildFranchiseOrders(data){
   const source=data?.source||{},relations=Array.isArray(data?.relations)?data.relations:[];
-  const nodes=[{...source,is_root:true,depth:0,relation_label:'Starting point'},...relations].filter((work,index,array)=>work&&work.id&&array.findIndex(other=>String(other.id)===String(work.id))===index);
-  const byId=new Map(nodes.map(work=>[String(work.id),work]));
+  const root={...source,provider:'anilist',key:'anilist:'+String(source.id),is_root:true,depth:0,relation_label:'Starting point'};
+  const nodes=dedupeCatalogueWorks([root,...relations]);
+  const identity=work=>catalogueWorkIdentity(work);
+  const byId=new Map(nodes.map(work=>[identity(work),work]));
   const release=[...nodes].sort((a,b)=>franchiseOrderDate(a)-franchiseOrderDate(b)||String(a.title||'').localeCompare(String(b.title||'')));
   const edges=[];
-  relations.forEach(work=>{const from=String(work.related_from||source.id),to=String(work.id);if(work.relation==='PREQUEL')edges.push([to,from]);else if(work.relation==='SEQUEL')edges.push([from,to]);});
-  const incoming=new Map(nodes.map(work=>[String(work.id),0])),outgoing=new Map(nodes.map(work=>[String(work.id),[]]));
+  relations.forEach(work=>{
+    const from='anilist:'+String(work.related_from||source.id),to=identity(work);
+    if(work.relation==='PREQUEL')edges.push([to,from]);
+    else if(work.relation==='SEQUEL')edges.push([from,to]);
+  });
+  const incoming=new Map(nodes.map(work=>[identity(work),0])),outgoing=new Map(nodes.map(work=>[identity(work),[]]));
   edges.forEach(([from,to])=>{if(byId.has(from)&&byId.has(to)){outgoing.get(from).push(to);incoming.set(to,incoming.get(to)+1);}});
-  const chronological=[],remaining=new Set(nodes.map(work=>String(work.id)));
-  while(remaining.size){const available=[...remaining].filter(id=>incoming.get(id)===0).map(id=>byId.get(id)).sort((a,b)=>franchiseOrderDate(a)-franchiseOrderDate(b));const chosen=available[0]||byId.get([...remaining][0]);const id=String(chosen.id);chronological.push(chosen);remaining.delete(id);(outgoing.get(id)||[]).forEach(to=>incoming.set(to,Math.max(0,incoming.get(to)-1)));}
+  const chronological=[],remaining=new Set(nodes.map(identity));
+  while(remaining.size){
+    const available=[...remaining].filter(id=>incoming.get(id)===0).map(id=>byId.get(id)).sort((a,b)=>franchiseOrderDate(a)-franchiseOrderDate(b));
+    const chosen=available[0]||byId.get([...remaining][0]),id=identity(chosen);
+    chronological.push(chosen);remaining.delete(id);
+    (outgoing.get(id)||[]).forEach(to=>incoming.set(to,Math.max(0,incoming.get(to)-1)));
+  }
   const rank=work=>({SEQUEL:1,SIDE_STORY:2,SPIN_OFF:3,MOVIE:4,PREQUEL:5,SUMMARY:6,FULL_STORY:7,COMPILATION:8,ALTERNATIVE:9}[work.relation]??4);
   const recommended=[...nodes].sort((a,b)=>{if(a.is_root)return -1;if(b.is_root)return 1;return Number(a.depth||9)-Number(b.depth||9)||rank(a)-rank(b)||franchiseOrderDate(a)-franchiseOrderDate(b);});
   return {recommended,chronological,release};
@@ -804,43 +851,45 @@ async function openAnimeDetails(item,options={}){
           renderFranchiseOrders({...franchiseData,relations});
           const films=relations.filter(work=>String(work.format||'').toUpperCase()==='MOVIE');
           const specials=relations.filter(work=>['SPECIAL','OVA','ONA'].includes(String(work.format||'').toUpperCase()));
-          const relatedAnime=relations.filter(work=>String(work.format||'').toUpperCase()!=='MOVIE');
+          const relatedAnime=dedupeCatalogueWorks(relations.filter(work=>!['MOVIE','SPECIAL','OVA','ONA','MUSIC'].includes(String(work.format||'').toUpperCase())));
           const renderWork=work=>{
             const poster=work.poster||'';
             const meta=[work.year,work.format,work.episodes?work.episodes+' episodes':''].filter(Boolean).join(' · ');
             return '<div class="franchise-work-card"><button type="button" class="related-movie-card franchise-open" data-franchise-id="'+Number(work.id)+'" data-franchise-title="'+esc(work.title||'Related anime')+'" data-franchise-romaji="'+esc(work.romaji||'')+'" data-franchise-poster="'+esc(poster)+'"><span class="related-movie-poster">'+(poster?'<img src="'+esc(poster)+'" alt="" loading="lazy">':'<span>ANIME</span>')+'</span><span class="related-movie-copy"><strong>'+esc(work.title||'Related anime')+'</strong><small>'+esc(work.relation_label||'Related work')+(meta?' · '+esc(meta):'')+'</small></span><span class="related-movie-open">View</span></button>'+(work.url?'<a class="franchise-external-link" href="'+esc(work.url)+'" target="_blank" rel="noopener noreferrer">'+(work.provider==='jikan'?'MyAnimeList details ↗':work.provider==='kitsu'?'Kitsu details ↗':'AniList details ↗')+'</a>':'')+'</div>';
           };
-          detailFilms=franchiseData?.matched?films.map(work=>({...work,key:(work.provider||'anilist')+':'+work.id,provider:work.provider||'anilist'})):[];
+          detailFilms=franchiseData?.matched?dedupeCatalogueWorks(films.map(work=>({...work,key:work.key||(work.provider||'anilist')+':'+work.id,provider:work.provider||'anilist'}))):[];
           if(franchiseData?.matched){
-            const mergedSpecials=[...detailSpecials,...specials.map(work=>({...work,key:(work.provider||'anilist')+':'+work.id,provider:work.provider||'anilist'}))];
-            const uniqueSpecials=new Map();
-            mergedSpecials.forEach(work=>{
-              const key=String(work.title||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+'|'+String(work.year||'');
-              if(!uniqueSpecials.has(key))uniqueSpecials.set(key,work);
-            });
-            detailSpecials=[...uniqueSpecials.values()];
+            const mergedSpecials=dedupeCatalogueWorks([...detailSpecials,...specials.map(work=>({...work,key:work.key||(work.provider||'anilist')+':'+work.id,provider:work.provider||'anilist'}))]);
+            detailSpecials=mergedSpecials;
             const isTqq=/quintessential quintuplets|go toubun|gotoubun|5 toubun/i.test(titleCandidates.join(' '));
             if(isTqq){
-              // The released TQQ extras are two separate 2-episode specials:
-              // Summer Break (2023) and Honeymoon (2024). The announced Shinsaku
-              // OVA is unreleased, so keep it out of the playable episode selector.
+              // Keep the released two-part specials playable exactly once. Preserve
+              // an existing provider key so previously saved episode progress survives.
               detailSpecials=detailSpecials.filter(work=>!/shinsaku ova/i.test(String(work.title||'')));
-              const summer=detailSpecials.find(work=>/quintessential quintuplets specials/i.test(String(work.title||''))&&String(work.year||'')==='2023');
+              const canonicalizeSpecial=(work,key,title,year,date,episodeTitles,overview)=>{
+                work.title=title;work.year=year;work.episodes=2;work.episodeTitles=episodeTitles;
+                work.episodeDates=[date,date];work.format='SPECIAL';work.air_date=work.air_date||date;
+                if(!work.key){work.key=key;work.provider='animehub';}
+                if(!work.overview)work.overview=overview;
+              };
+              const summerMatches=detailSpecials.filter(work=>catalogueWorkYear(work)===2023&&/quintuplet|gotoubun|summer break/i.test(String(work.title||'')));
+              const summer=summerMatches[0];
+              detailSpecials=detailSpecials.filter(work=>!summerMatches.slice(1).includes(work));
               if(summer){
-                summer.title='The Quintessential Quintuplets Specials · Summer Break';
-                summer.year='2023';
-                summer.episodes=2;
-                summer.episodeTitles=['No Coincidences in This Summer Break (Part 1)','No Coincidences in This Summer Break (Part 2)'];
-                summer.episodeDates=['2023-09-02','2023-09-09'];
-                summer.format='SPECIAL';
-                summer.air_date=summer.air_date||'2023-09-02';
-                summer.key='tqq:special:summer-break-2023';
-                summer.provider='animehub';
+                canonicalizeSpecial(summer,'tqq:special:summer-break-2023','The Quintessential Quintuplets Specials · Summer Break','2023','2023-09-02',['No Coincidences in This Summer Break (Part 1)','No Coincidences in This Summer Break (Part 2)'],'A two-part summer vacation story adapting manga chapters that were skipped in the earlier anime.');
               }else{
-                detailSpecials.push({id:0,key:'tqq:special:summer-break-2023',provider:'animehub',title:'The Quintessential Quintuplets Specials · Summer Break',format:'SPECIAL',year:'2023',air_date:'2023-09-02',episodes:2,overview:'A two-part summer vacation story adapting manga chapters that were skipped in the earlier anime.'});
+                detailSpecials.push({id:0,key:'tqq:special:summer-break-2023',provider:'animehub',title:'The Quintessential Quintuplets Specials · Summer Break',format:'SPECIAL',year:'2023',air_date:'2023-09-02',episodes:2,episodeTitles:['No Coincidences in This Summer Break (Part 1)','No Coincidences in This Summer Break (Part 2)'],episodeDates:['2023-09-02','2023-09-09'],overview:'A two-part summer vacation story adapting manga chapters that were skipped in the earlier anime.'});
               }
-              detailSpecials.push({id:0,key:'tqq:special:honeymoon-2024',provider:'animehub',title:'The Quintessential Quintuplets Specials 2 · Honeymoon',format:'SPECIAL',year:'2024',air_date:'2024-12-24',episodes:2,episodeTitles:['Honeymoon Special (Part 1)','Honeymoon Special (Part 2)'],episodeDates:['2024-12-24','2024-12-24'],overview:'A two-part honeymoon story following Futaro and the five sisters on a trip to Hawaii.'});
+              const honeymoonMatches=detailSpecials.filter(work=>catalogueWorkYear(work)===2024&&/honeymoon/i.test(String(work.title||'')));
+              const honeymoon=honeymoonMatches[0];
+              detailSpecials=detailSpecials.filter(work=>!honeymoonMatches.slice(1).includes(work));
+              if(honeymoon){
+                canonicalizeSpecial(honeymoon,'tqq:special:honeymoon-2024','The Quintessential Quintuplets Specials 2 · Honeymoon','2024','2024-12-24',['Honeymoon Special (Part 1)','Honeymoon Special (Part 2)'],'A two-part honeymoon story following Futaro and the five sisters on a trip to Hawaii.');
+              }else{
+                detailSpecials.push({id:0,key:'tqq:special:honeymoon-2024',provider:'animehub',title:'The Quintessential Quintuplets Specials 2 · Honeymoon',format:'SPECIAL',year:'2024',air_date:'2024-12-24',episodes:2,episodeTitles:['Honeymoon Special (Part 1)','Honeymoon Special (Part 2)'],episodeDates:['2024-12-24','2024-12-24'],overview:'A two-part honeymoon story following Futaro and the five sisters on a trip to Hawaii.'});
+              }
             }
+            detailSpecials=dedupeCatalogueWorks(detailSpecials);
           }
           renderDetailEpisodeList();
           if(franchiseData?.matched&&relatedAnime.length){franchiseList.innerHTML=relatedAnime.map(renderWork).join('');}

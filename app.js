@@ -2147,7 +2147,16 @@ async function loadCloudCollection(user) {
   let cached = [];
   try { const saved = JSON.parse(localStorage.getItem(userStorageKey(user.id)) || 'null'); if (Array.isArray(saved)) cached = saved.map(normalize); } catch {}
   const merged = new Map(cached.map(item => [String(item.id), item]));
-  (data || []).forEach(row => { if (row && row.data) merged.set(String(row.id), normalize(row.data)); });
+  (data || []).forEach(row => {
+    if (!row || !row.data) return;
+    const id=String(row.id);
+    const cloudItem=normalize(row.data);
+    const cachedItem=merged.get(id);
+    // Keep cloud as the canonical record, but reconcile timestamped extras
+    // progress so a newer offline/device change cannot be rolled back on login.
+    if(cachedItem)cloudItem.contentProgress=mergeContentProgress(cachedItem.contentProgress,cloudItem.contentProgress);
+    merged.set(id,cloudItem);
+  });
   anime = Array.from(merged.values());
   if (activeCloudUser?.id !== user.id || workspace !== 'live') return;
   localStorage.setItem(userStorageKey(user.id), JSON.stringify(anime));

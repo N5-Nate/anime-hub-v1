@@ -2324,6 +2324,7 @@ $('findArtworkBtn').addEventListener('click', async () => {
   }
 });
 let cloudUser = null;
+window.animeHubCurrentUser = null;
 
 cloudPersistHook = () => {
   if (cloudUser && workspace === 'live') {
@@ -2922,6 +2923,7 @@ function updateSessionWayfinding(signedIn){
 }
 async function handleAuthSession(session) {
   cloudUser = session?.user || null;
+  window.animeHubCurrentUser = cloudUser;
   activeCloudUser = cloudUser;
   const signedIn = !!cloudUser;
   // Read the live route, not the initial page-load route. Auth can finish

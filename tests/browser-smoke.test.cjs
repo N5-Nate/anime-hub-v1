@@ -489,3 +489,20 @@ test('installed app checks for service-worker updates and reloads when a new wor
     await context.close();
   }
 });
+
+
+test('cloud sync compares remote records and upserts only changed anime', async () => {
+  const source = await fs.promises.readFile(path.join(root, 'app.js'), 'utf8');
+  const start = source.indexOf('async function syncCollectionToCloud()');
+  const end = source.indexOf('async function mergeGuestCollectionIntoAccount()', start);
+  assert.ok(start >= 0 && end > start, 'cloud sync function should be present');
+  const syncFunction = source.slice(start, end);
+  assert.ok(syncFunction.includes(".select('id,data')"),
+    'sync should read existing records before deciding what to write');
+  assert.ok(syncFunction.includes('const changedRows = rows.filter'),
+    'sync should compare each local record with its cloud copy');
+  assert.ok(syncFunction.includes('if (changedRows.length)'),
+    'unchanged collections should not trigger a cloud upsert');
+  assert.ok(syncFunction.includes('upsert(changedRows'),
+    'only changed collection records should be written');
+});

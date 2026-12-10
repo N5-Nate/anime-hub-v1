@@ -85,7 +85,9 @@
     const title=document.createElement('input'); title.name='title'; title.required=true; title.minLength=5; title.maxLength=120; title.placeholder='What would you like to see?'; titleWrap.append(title);
     const categoryWrap=fbText('label','feedback-field','Category');
     const category=document.createElement('select'); category.name='category';
-    [['feature','Feature idea'],['bug','Bug report'],['community','Community'],['other','Other']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;category.append(o);}); categoryWrap.append(category);
+    [['feature','Feature idea'],['bug','Bug report'],['community','Community'],['other','Other']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;category.append(o);}); const routingHint=fbText('small','feedback-routing-hint','Feature ideas → Administrator');
+    const updateRoutingHint=()=>{routingHint.textContent=category.value==='bug'?'Bug reports → Developer':category.value==='community'?'Community matters → Moderator':'Feature and general ideas → Administrator';};
+    category.addEventListener('change',updateRoutingHint);categoryWrap.append(category,routingHint);
     const bodyWrap=fbText('label','feedback-field feedback-field-wide','Tell us more');
     const body=document.createElement('textarea'); body.name='body'; body.required=true; body.minLength=20; body.maxLength=5000; body.rows=4; body.placeholder='Explain the idea, what problem it solves or how you reproduced the issue…'; bodyWrap.append(body);
     fields.append(titleWrap,categoryWrap,bodyWrap); form.append(fields);

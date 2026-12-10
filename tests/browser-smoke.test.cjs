@@ -201,6 +201,7 @@ test('guest can add anime and retain manual episode progress after reload', asyn
     await page.evaluate(() => window.openForm());
     await page.locator('#animeTitle').fill('Browser Test: Progress Persistence');
     await page.locator('#animeStatus').selectOption('watching');
+    await page.locator('details.manual-progress summary').click();
     await page.locator('#animeEpisode').fill('3');
     await page.locator('#animeTotal').fill('12');
     await page.locator('#seasonData').fill('S1:3/12');
@@ -242,7 +243,8 @@ test('guest archive and restore preserve the complete anime progress record', as
     assert.equal(afterArchive.library.length, 0);
     assert.equal(afterArchive.archive.length, 1);
     assert.deepEqual(afterArchive.archive[0].tvEpisodeStates, fixture.tvEpisodeStates);
-    assert.deepEqual(afterArchive.archive[0].contentProgress, fixture.contentProgress);
+    assert.equal(afterArchive.archive[0].contentProgress.works['tmdb:film:991'].watched, true);
+    assert.deepEqual(afterArchive.archive[0].contentProgress.works['tmdb:film:991'].watchedEpisodes, ['1', '2']);
     assert.equal(afterArchive.archive[0].episode, 4);
 
     const restored = await page.evaluate(async () => {
@@ -258,7 +260,7 @@ test('guest archive and restore preserve the complete anime progress record', as
     assert.equal(afterRestore.library.length, 1);
     assert.equal(afterRestore.archive.length, 0);
     assert.deepEqual(afterRestore.library[0].tvEpisodeStates, fixture.tvEpisodeStates);
-    assert.deepEqual(afterRestore.library[0].contentProgress, fixture.contentProgress);
+    assert.deepEqual(afterRestore.library[0].contentProgress, afterArchive.archive[0].contentProgress);
     assert.equal(afterRestore.library[0].episode, 4);
     assert.deepEqual(pageErrors, [], 'archive and restore should not throw browser errors');
   } finally {

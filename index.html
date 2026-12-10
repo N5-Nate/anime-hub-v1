@@ -303,6 +303,11 @@
             <p class="owner-muted" id="staffQueueEmpty">Your staff tools will appear here as their modules are brought online.</p>
           </div>
         </section>
+        <section class="staff-dashboard-card" id="staffAccountPanel" hidden>
+          <div class="developer-list-title"><div><h3>Member account operations</h3><p class="owner-hint">View basic account details and manage member access. Staff accounts and the Owner are protected from this panel.</p></div><button type="button" class="subtle-button" id="refreshStaffAccountsBtn">Refresh</button></div>
+          <input class="staff-account-search" id="staffAccountSearch" type="search" placeholder="Search member email or status…" aria-label="Search member accounts">
+          <div class="staff-account-list" id="staffAccountList"><p class="owner-muted">Loading member accounts…</p></div>
+        </section>
         <p class="staff-owner-note">The Owner retains final platform authority. Staff permissions do not grant access to private member collections or unrelated staff responsibilities.</p>
       </section>
       <section class="feedback-section" id="feedbackSection" hidden>

@@ -2755,7 +2755,7 @@ function renderUserDirectory() {
     email.textContent = u.email || 'Email unavailable';
     const role = document.createElement('span');
     role.className = 'account-role role-' + (u.role || 'user');
-    role.textContent = (u.role || 'user').toUpperCase();
+    role.textContent = (HUB_STAFF_ROLE_LABELS[u.role || 'user'] || 'Member').toUpperCase();
     const status = document.createElement('span');
     status.className = 'account-role ' + (u.account_status === 'suspended' ? 'role-suspended' : 'role-active');
     status.textContent = (u.account_status || 'active').toUpperCase();

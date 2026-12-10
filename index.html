@@ -75,6 +75,7 @@
         <button class="nav-item" data-view="favourites"><span>♡</span> Favourites</button>
         <button class="nav-item" data-view="all"><span>▦</span> All Anime</button>
         <button class="nav-item" data-view="discover"><span>⌕</span> Discover</button>
+        <button class="nav-item" data-view="feedback"><span>✧</span> Feedback & Ideas</button>
         <button class="nav-item settings-nav-item" data-view="settings"><span>⚙</span> Settings</button>
       </nav>
       <div class="sidebar-bottom">
@@ -267,6 +268,11 @@
         </section>
         <div class="owner-status" id="ownerStatus" role="status">Checking Owner permissions…</div>
       </section>
+      <section class="feedback-section" id="feedbackSection" hidden>
+        <div class="feedback-page-hero"><div class="eyebrow"><span class="eyebrow-line"></span> YOUR VOICE SHAPES THE FUTURE</div><h1>Feedback <em>& ideas.</em></h1><p>Share suggestions, report issues and help shape what Anime Hub becomes next.</p></div>
+        <p class="feedback-message" id="feedbackMessage" role="status" aria-live="polite"></p>
+        <div id="feedbackHubContent"></div>
+      </section>
       <section class="welcome" id="welcome">
         <div class="welcome-copy">
           <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL ANIME DATABASE</div>
@@ -403,6 +409,7 @@
     <a href="./?view=completed"><span>✓</span><small>Completed</small></a>
     <a href="./?view=all"><span>▦</span><small>Library</small></a>
     <a href="./?view=discover"><span>⌕</span><small>Discover</small></a>
+    <a href="./?view=feedback"><span>✧</span><small>Ideas</small></a>
   </nav>
 
   <dialog id="animeDetailsDialog" class="anime-details-dialog" aria-labelledby="animeDetailsTitle"><div id="animeDetailsContent"></div></dialog>
@@ -498,8 +505,14 @@
     })
     .finally(function() {
       var app = document.createElement('script');
-      app.src = './app.js?v=20261210-auth-recovery1';
-      app.onload = function() { window.__animeHubAppLoaded = true; };
+      app.src = './app.js?v=20261211-feedback1';
+      app.onload = function() {
+        window.__animeHubAppLoaded = true;
+        var feedback = document.createElement('script');
+        feedback.src = './feedback.js?v=20261211-feedback1';
+        feedback.onerror = function() { window.__animeHubFeedbackFailed = true; };
+        document.body.appendChild(feedback);
+      };
       app.onerror = function() {
         window.__animeHubAppFailed = true;
         var message = document.getElementById('authMessage');

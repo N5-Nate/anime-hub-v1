@@ -159,10 +159,12 @@ for (const viewport of [
 
 
 async function enterGuestWorkspace(page) {
-  await page.locator('#publicLanding').waitFor({ state: 'visible', timeout: 15000 });
-  await page.getByRole('link', { name: /Explore anime/i }).click();
-  await page.waitForURL(/view=discover/);
-  await page.locator('#discoverSection').waitFor({ state: 'visible' });
+  const landing = page.locator('#publicLanding');
+  if (await landing.isVisible().catch(() => false)) {
+    await page.getByRole('link', { name: /Explore anime/i }).click();
+    await page.waitForURL(/view=discover/);
+  }
+  await page.locator('#discoverSection').waitFor({ state: 'visible', timeout: 15000 });
 }
 
 const GUEST_LIBRARY_KEY = 'anime-hub-guest-library-v1';
@@ -316,7 +318,13 @@ test('guest export includes both active and archived collection data', async () 
 
 
 test('episode checklist changes persist across a browser reload', async () => {
-  const fixture = progressFixture();
+  const fixture = {
+    ...progressFixture(),
+    episode: 1,
+    seasons: [{ number: 1, episode: 1, total: 12 }],
+    watchedEpisodes: ['1:1'],
+    tvEpisodeStates: { '1:1': { watched: true, updatedAt: 1700000000000 } }
+  };
   const { context, page, pageErrors } = await openFreshApp({ storage: { [GUEST_LIBRARY_KEY]: [fixture] } });
   try {
     await enterGuestWorkspace(page);

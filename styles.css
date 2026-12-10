@@ -1296,3 +1296,14 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
   .anime-detail-section{padding:24px 34px}
   .detail-quick-nav{padding-left:34px;padding-right:34px}
 }
+
+
+/* Let desktop collection grids add columns only when each card retains a useful width. */
+@media (min-width:1101px){
+  .anime-grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+}
+
+/* Keep the full desktop navigation reachable on shorter laptop displays. */
+@media (min-width:701px) and (max-height:760px){
+  .sidebar{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#493b5e transparent}
+}

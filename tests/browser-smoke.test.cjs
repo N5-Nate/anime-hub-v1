@@ -158,6 +158,13 @@ for (const viewport of [
 // Keep UI checks deterministic by stubbing catalogue discovery responses.
 
 
+async function enterGuestWorkspace(page) {
+  await page.locator('#publicLanding').waitFor({ state: 'visible', timeout: 15000 });
+  await page.getByRole('link', { name: /Explore anime/i }).click();
+  await page.waitForURL(/view=discover/);
+  await page.locator('#discoverSection').waitFor({ state: 'visible' });
+}
+
 const GUEST_LIBRARY_KEY = 'anime-hub-guest-library-v1';
 const GUEST_ARCHIVE_KEY = 'anime-hub-guest-archive-v1';
 
@@ -189,7 +196,7 @@ function progressFixture() {
 test('guest can add anime and retain manual episode progress after reload', async () => {
   const { context, page, pageErrors } = await openFreshApp();
   try {
-    await page.locator('#publicLanding').waitFor({ state: 'visible', timeout: 15000 });
+    await enterGuestWorkspace(page);
     await page.evaluate(() => window.openForm());
     await page.locator('#animeTitle').fill('Browser Test: Progress Persistence');
     await page.locator('#animeStatus').selectOption('watching');
@@ -206,7 +213,7 @@ test('guest can add anime and retain manual episode progress after reload', asyn
     assert.equal(beforeReload.status, 'watching');
     assert.equal(beforeReload.seasons[0].episode, 3);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.locator('#publicLanding').waitFor({ state: 'visible', timeout: 15000 });
+    await enterGuestWorkspace(page);
     const afterReload = await page.evaluate(() => JSON.parse(localStorage.getItem('anime-hub-guest-library-v1') || '[]')
       .find(item => item.title === 'Browser Test: Progress Persistence'));
     assert.equal(afterReload.episode, 3);
@@ -221,7 +228,7 @@ test('guest archive and restore preserve the complete anime progress record', as
   const fixture = progressFixture();
   const { context, page, pageErrors } = await openFreshApp({ storage: { [GUEST_LIBRARY_KEY]: [fixture] } });
   try {
-    await page.locator('#publicLanding').waitFor({ state: 'visible', timeout: 15000 });
+    await enterGuestWorkspace(page);
     const archived = await page.evaluate(async () => {
       const current = JSON.parse(localStorage.getItem('anime-hub-guest-library-v1'))[0];
       return window.archiveAnimeEntry(current);
@@ -262,7 +269,7 @@ test('guest import is blocked without changing local collection data', async () 
   const fixture = progressFixture();
   const { context, page, pageErrors } = await openFreshApp({ storage: { [GUEST_LIBRARY_KEY]: [fixture] } });
   try {
-    await page.locator('#publicLanding').waitFor({ state: 'visible', timeout: 15000 });
+    await enterGuestWorkspace(page);
     await page.locator('#importInput').setInputFiles({
       name: 'import-attempt.json',
       mimeType: 'application/json',
@@ -286,7 +293,7 @@ test('guest export includes both active and archived collection data', async () 
     storage: { [GUEST_LIBRARY_KEY]: [active], [GUEST_ARCHIVE_KEY]: [archived] }
   });
   try {
-    await page.locator('#publicLanding').waitFor({ state: 'visible', timeout: 15000 });
+    await enterGuestWorkspace(page);
     const downloadPromise = page.waitForEvent('download');
     await page.locator('#exportBtn').click();
     const download = await downloadPromise;

@@ -448,3 +448,28 @@ test('iPhone standalone layout and service-worker cache boundaries are hardened'
   assert.match(worker, /status: 503/);
   assert.doesNotMatch(worker, /keys\.filter\(key => key !== CACHE\)/);
 });
+
+test('guest can save an appearance locally and close Settings without changing navigation', async () => {
+  const { context, page, pageErrors } = await openFreshApp();
+  try {
+    await enterGuestWorkspace(page);
+    await page.locator('.side-nav [data-view="settings"]').click();
+    await page.locator('#settingsPage').waitFor({ state: 'visible' });
+    await page.locator('.settings-tab[data-settings-panel="appearance"]').click();
+    await page.locator('#settingsPage label.theme-choice').filter({ has: page.locator('input[name="settingsTheme"][value="sakura"]') }).locator('b').click();
+    await page.locator('#saveSettingsThemeBtn').click();
+    await page.waitForFunction(() => {
+      const saved = JSON.parse(localStorage.getItem('anime-hub-guest-theme-v1') || 'null');
+      return saved?.theme_key === 'sakura' && document.documentElement.dataset.hubTheme === 'sakura';
+    });
+    assert.match(await page.locator('#settingsThemeStatus').innerText(), /saved on this device/i);
+    await page.locator('.settings-close-button').click();
+    await page.locator('#settingsPage').waitFor({ state: 'hidden' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__animeHubAppReachedEnd === true);
+    assert.equal(await page.locator('html').getAttribute('data-hub-theme'), 'sakura');
+    assert.deepEqual(pageErrors, [], 'guest theme and Settings exit should not throw browser errors');
+  } finally {
+    await context.close();
+  }
+});

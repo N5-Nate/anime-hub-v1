@@ -18,6 +18,14 @@ let cloudSyncPending=false;
 let cloudDeletionInProgress=false;
 let guestTransferRunning=false;
 
+// Canonical comparison for JSON records, ignoring object key order and undefined properties.
+function stableJson(value){
+  if(value===undefined)return 'null';
+  if(value===null||typeof value!=='object')return JSON.stringify(value);
+  if(Array.isArray(value))return '['+value.map(stableJson).join(',')+']';
+  return '{'+Object.keys(value).filter(key=>value[key]!==undefined).sort().map(key=>JSON.stringify(key)+':'+stableJson(value[key])).join(',')+'}';
+}
+
 function setSyncStatus(message, state='') {
   const el = $('syncStatus');
   if (el) { el.textContent = message; el.dataset.state = state; }
@@ -2331,16 +2339,24 @@ async function syncCollectionToCloud() {
   try {
     localStorage.setItem(userStorageKey(cloudUser.id), JSON.stringify(anime));
     // Never delete remote rows during a routine sync: a partial local collection
-    // must not erase a previously saved cloud collection.
+    // must not erase a previously saved cloud collection. Compare first so a normal
+    // persist does not rewrite every row (and generate false activity events).
     if (anime.length) {
+      const { data: existingRows, error: existingError } = await cloud.from('anime_entries')
+        .select('id,data').eq('user_id', cloudUser.id);
+      if (existingError) throw existingError;
+      const existingById = new Map((existingRows || []).map(row => [String(row.id), stableJson(row.data)]));
       const rows = anime.map(a => ({
         user_id: cloudUser.id,
         id: String(a.id),
         data: a,
         updated_at: new Date().toISOString()
       }));
-      const { error } = await cloud.from('anime_entries').upsert(rows, { onConflict: 'user_id,id' });
-      if (error) throw error;
+      const changedRows = rows.filter(row => existingById.get(String(row.id)) !== stableJson(row.data));
+      if (changedRows.length) {
+        const { error } = await cloud.from('anime_entries').upsert(changedRows, { onConflict: 'user_id,id' });
+        if (error) throw error;
+      }
     }
     // Read back the saved rows before reporting success.
     const { data: verified, error: verifyError } = await cloud.from('anime_entries')
@@ -2374,11 +2390,6 @@ async function mergeGuestCollectionIntoAccount(){
   const additions=[];
   let reconciled=0;
   guestTransferRunning=true;
-  const stableJson=value=>{
-    if(Array.isArray(value))return '['+value.map(stableJson).join(',')+']';
-    if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableJson(value[key])).join(',')+'}';
-    return JSON.stringify(value);
-  };
   const findDuplicateIn=(candidate,items)=>{
     const pid=String(candidate?.catalogue?.providerId||''),provider=String(candidate?.catalogue?.provider||''),type=String(candidate?.catalogue?.mediaType||'');
     if(pid){const match=items.find(existing=>String(existing.catalogue?.providerId||'')===pid&&String(existing.catalogue?.provider||'')===provider&&String(existing.catalogue?.mediaType||'')===type);if(match)return match;}

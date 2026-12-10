@@ -506,3 +506,20 @@ test('cloud sync compares remote records and upserts only changed anime', async 
   assert.ok(syncFunction.includes('upsert(changedRows'),
     'only changed collection records should be written');
 });
+
+
+test('cloud collection loading merges cached TV episode progress before replacing the local cache', async () => {
+  const source = await fs.promises.readFile(path.join(root, 'app.js'), 'utf8');
+  const start = source.indexOf('async function loadCloudCollection(user)');
+  const end = source.indexOf('let ownerRoleActive', start);
+  assert.ok(start >= 0 && end > start, 'cloud collection loader should be present');
+  const loader = source.slice(start, end);
+  assert.ok(loader.includes('const reconciled=mergeAnimeEntries(cloudItem,cachedItem)'),
+    'cloud and cached anime records should pass through the progress merge');
+  for (const field of ['seasons', 'currentSeason', 'episode', 'total', 'watchedEpisodes', 'tvEpisodeStates', 'contentProgress']) {
+    assert.ok(loader.includes('cloudItem.' + field + '=reconciled.' + field),
+      'cloud loading should preserve reconciled ' + field);
+  }
+  assert.ok(loader.includes('cloudItem.episodeGuide=cloudItem.episodeGuide||cachedItem.episodeGuide'),
+    'a locally cached episode guide should survive if the cloud copy is missing it');
+});

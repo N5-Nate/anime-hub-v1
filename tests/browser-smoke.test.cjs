@@ -53,7 +53,7 @@ after(async () => {
 async function openFreshApp({ storage = null } = {}) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   const page = await context.newPage();
-  if (storage) await page.addInitScript(values => { for (const [key, value] of Object.entries(values)) localStorage.setItem(key, JSON.stringify(value)); }, storage);
+  if (storage) await page.addInitScript(values => { if (sessionStorage.getItem('__animeHubTestSeeded')) return; for (const [key, value] of Object.entries(values)) localStorage.setItem(key, JSON.stringify(value)); sessionStorage.setItem('__animeHubTestSeeded', '1'); }, storage);
   await page.route('**/functions/v1/tmdb-search**', route => route.fulfill({
     status: 200,
     contentType: 'application/json',

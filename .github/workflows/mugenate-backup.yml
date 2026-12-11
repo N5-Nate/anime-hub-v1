@@ -1,0 +1,147 @@
+name: MUGENATE encrypted off-site backup
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 3 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mugenate-offsite-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Back up Supabase to encrypted Google Drive
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out recovery sources
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Validate required secrets
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+          RCLONE_CONFIG_B64: ${{ secrets.RCLONE_CONFIG_B64 }}
+        run: |
+          set -euo pipefail
+          for name in SUPABASE_DB_URL SUPABASE_SERVICE_ROLE_KEY AGE_RECIPIENT RCLONE_CONFIG_B64; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          case "$AGE_RECIPIENT" in age1*) ;; *) echo "::error::AGE_RECIPIENT must be an age public recipient (age1...)."; exit 1 ;; esac
+
+      - name: Install pinned backup utilities
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y age rclone
+          docker --version
+          age --version
+          rclone version
+
+      - name: Configure private Google Drive destination
+        env:
+          RCLONE_CONFIG_B64: ${{ secrets.RCLONE_CONFIG_B64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/rclone"
+          umask 077
+          printf '%s' "$RCLONE_CONFIG_B64" | base64 --decode > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+          rclone lsd mugenate-drive: >/dev/null
+
+      - name: Export database roles, schema and application data
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p backup/database backup/recovery-source
+          supabase --version || true
+          npx --yes supabase@3.4.0 db dump --remote="$SUPABASE_DB_URL" --role-only -f backup/database/roles.sql
+          npx --yes supabase@3.4.0 db dump --remote="$SUPABASE_DB_URL" --schema public,private -f backup/database/schema.sql
+          npx --yes supabase@3.4.0 db dump --remote="$SUPABASE_DB_URL" --schema public,private --data-only --use-copy -f backup/database/data.sql
+
+      - name: Export Supabase Auth users and identities
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          docker run --rm --network host \
+            -e SUPABASE_DB_URL \
+            -v "$PWD/backup/database:/backup" \
+            postgres:17-alpine sh -ec '
+              pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --no-acl \
+                --table=auth.users --table=auth.identities \
+                --file=/backup/auth-users-and-identities.sql
+            '
+          test -s backup/database/auth-users-and-identities.sql
+
+      - name: Back up Supabase Storage objects and bucket metadata
+        env:
+          SUPABASE_URL: https://gswuhgedweyeutuhnezv.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_STORAGE_BUCKETS: avatars
+        run: |
+          set -euo pipefail
+          python3 scripts/backup_supabase_storage.py --output backup/storage
+
+      - name: Include migrations, Edge Functions and recovery instructions
+        run: |
+          set -euo pipefail
+          mkdir -p backup/recovery-source
+          cp -a supabase/migrations backup/recovery-source/
+          cp -a supabase/functions backup/recovery-source/
+          cp docs/disaster-recovery.md backup/recovery-source/
+          cat > backup/backup-manifest.txt <<EOF
+          MUGENATE encrypted backup
+          Created UTC: $(date -u +'%Y-%m-%dT%H:%M:%SZ')
+          Git commit: $GITHUB_SHA
+          Supabase project: gswuhgedweyeutuhnezv
+          Included: roles, public/private schema and data, auth.users, auth.identities,
+          Storage bucket metadata and object bytes, migrations, Edge Function source,
+          and recovery instructions.
+          EOF
+          test -s backup/database/roles.sql
+          test -s backup/database/schema.sql
+          test -s backup/database/data.sql
+          test -s backup/database/auth-users-and-identities.sql
+          test -s backup/storage/storage-manifest.json
+
+      - name: Encrypt archive before it leaves the runner
+        env:
+          AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          tar -czf - backup | age --recipient "$AGE_RECIPIENT" --output mugenate-backup-$(date -u +'%Y%m%dT%H%M%SZ').tar.gz.age
+          test -s mugenate-backup-*.tar.gz.age
+          sha256sum mugenate-backup-*.tar.gz.age > backup-checksum.txt
+
+      - name: Upload encrypted backup to Google Drive
+        run: |
+          set -euo pipefail
+          FILE=$(find . -maxdepth 1 -name 'mugenate-backup-*.tar.gz.age' -print -quit)
+          test -n "$FILE"
+          rclone copyto "$FILE" "mugenate-drive:mugenate-backups/$(basename "$FILE")" --immutable
+          rclone copyto backup-checksum.txt "mugenate-drive:mugenate-backups/$(basename "$FILE").sha256" --immutable
+          rclone lsjson mugenate-drive:mugenate-backups --files-only | grep -F "$(basename "$FILE")" >/dev/null
+
+      - name: Enforce 30-day retention
+        run: |
+          set -euo pipefail
+          rclone delete mugenate-drive:mugenate-backups --min-age 30d --include 'mugenate-backup-*.tar.gz.age' --include 'mugenate-backup-*.tar.gz.age.sha256'
+          rclone rmdirs mugenate-drive:mugenate-backups --leave-root
+
+      - name: Remove local plaintext and encrypted working files
+        if: always()
+        run: |
+          rm -rf backup
+          rm -f mugenate-backup-*.tar.gz.age backup-checksum.txt

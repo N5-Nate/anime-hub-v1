@@ -31,6 +31,9 @@ jobs:
 
       - name: Validate backup helper syntax
         run: python3 -m py_compile scripts/backup_supabase_storage.py && python3 scripts/backup_supabase_storage.py --help >/dev/null
+        
+      - name: Test Storage backup helper
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Parse encrypted backup workflow YAML
         run: npx --yes prettier@3.6.2 .github/workflows/mugenate-backup.yml >/dev/null

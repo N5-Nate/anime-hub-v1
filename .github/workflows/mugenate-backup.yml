@@ -81,8 +81,29 @@ jobs:
               pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --no-acl \
                 --table=auth.users --table=auth.identities \
                 --file=/backup/auth-users-and-identities.sql
+              psql "$SUPABASE_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "
+                SELECT jsonb_pretty(jsonb_build_object(
+                  'policies', COALESCE((
+                    SELECT jsonb_agg(to_jsonb(p) ORDER BY schemaname, tablename, policyname)
+                    FROM pg_policies p WHERE schemaname IN ('auth','storage')
+                  ), '[]'::jsonb),
+                  'triggers', COALESCE((
+                    SELECT jsonb_agg(jsonb_build_object(
+                      'schema', n.nspname,
+                      'table', c.relname,
+                      'name', t.tgname,
+                      'definition', pg_get_triggerdef(t.oid, true)
+                    ) ORDER BY n.nspname, c.relname, t.tgname)
+                    FROM pg_trigger t
+                    JOIN pg_class c ON c.oid = t.tgrelid
+                    JOIN pg_namespace n ON n.oid = c.relnamespace
+                    WHERE NOT t.tgisinternal AND n.nspname IN ('auth','storage')
+                  ), '[]'::jsonb)
+                ));
+              " > /backup/managed-schema-customizations.json
             '
           test -s backup/database/auth-users-and-identities.sql
+          test -s backup/database/managed-schema-customizations.json
 
       - name: Back up Supabase Storage objects and bucket metadata
         env:

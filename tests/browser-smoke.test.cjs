@@ -381,10 +381,10 @@ test('guest export includes both active and archived collection data', async () 
     const downloadPromise = page.waitForEvent('download');
     await page.locator('#exportBtn').click();
     const download = await downloadPromise;
-    assert.equal(download.suggestedFilename(), 'anime-hub-collection.json');
+    assert.equal(download.suggestedFilename(), 'mugenate-collection.json');
     const downloadPath = await download.path();
     const exported = JSON.parse(require('node:fs').readFileSync(downloadPath, 'utf8'));
-    assert.equal(exported.app, 'Anime Hub');
+    assert.equal(exported.app, 'MUGENATE');
     assert.equal(exported.anime.length, 1);
     assert.equal(exported.anime[0].id, active.id);
     assert.equal(exported.archivedAnime.length, 1);

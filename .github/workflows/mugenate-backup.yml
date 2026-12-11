@@ -170,8 +170,8 @@ jobs:
           rclone copyto "$FILE" "mugenate-drive:mugenate-backups/$(basename "$FILE")" --immutable
           rclone copyto backup-checksum.txt "mugenate-drive:mugenate-backups/$(basename "$FILE").sha256" --immutable
           rclone lsjson mugenate-drive:mugenate-backups --files-only | grep -F "$(basename "$FILE")" >/dev/null
-          rclone check "$FILE" mugenate-drive:mugenate-backups --one-way
-          rclone check backup-checksum.txt mugenate-drive:mugenate-backups --one-way
+          rclone check "$FILE" "mugenate-drive:mugenate-backups/$(basename "$FILE")"
+          rclone check backup-checksum.txt "mugenate-drive:mugenate-backups/$(basename "$FILE").sha256"
 
       - name: Enforce 30-day retention
         run: |

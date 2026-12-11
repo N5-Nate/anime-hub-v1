@@ -683,7 +683,7 @@ dialog{border-color:color-mix(in srgb,var(--hub-accent),var(--line) 55%);backgro
 }
 
 
-/* Public Anime Hub welcome page — isolated from the signed-in workspace styles. */
+/* Public MUGENATE welcome page — isolated from the signed-in workspace styles. */
 .public-landing{min-height:100vh;overflow:hidden;background:radial-gradient(ellipse at 76% 20%,#2a203d 0%,transparent 38%),var(--bg);color:var(--text)}
 .public-landing[hidden]{display:none!important}
 .app-shell[hidden],.mobile-nav[hidden]{display:none!important}

@@ -1566,3 +1566,8 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 .public-profile-brand{letter-spacing:.24em}
 .public-profile-brand span{color:var(--hub-accent)}
 @media(max-width:700px){.brand-wordmark{font-size:12px;letter-spacing:.16em}}
+
+
+/* MUGENATE accessibility baseline: visible keyboard focus and reduced-motion support. */
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--hub-accent,#b99af0);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

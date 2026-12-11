@@ -35,6 +35,23 @@ The upload pack also contains `README.txt`. Keep it in the folder as the source 
 8. Preserve existing Supabase, authentication, user collection, local-storage and service-worker cache namespace identifiers. The legacy `anime-hub-` identifiers are implementation keys, not visible branding; changing them risks breaking existing installs or user data.
 9. Do not merge or deploy this draft as part of asset integration.
 
+
+## Existing UI integration points audited
+
+The current draft still contains temporary typographic/legacy marks in these locations. Replace them as one coordinated pass after the upload, not piecemeal:
+
+- `.public-landing-brand`: full signature on the public welcome page.
+- `.sidebar .brand`: desktop application signature.
+- `.mobile-brand`: compact iPhone header emblem and wordmark.
+- `.settings-about-mark`: About MUGENATE identity card (easy-to-miss secondary placeholder).
+- `.public-profile-brand`: public-profile header wordmark; align its scale and spacing with the approved signature without duplicating the emblem.
+
+The current app uses one shared stylesheet with a desktop sidebar, a compact mobile header below 700 px, and an intermediate tablet layout. Keep the existing breakpoints and navigation geometry stable while introducing the approved artwork. The iPhone lockup must not compete with the top-right actions or force horizontal overflow.
+
+## Launch presentation
+
+The supplied pack does not contain a dedicated splash-screen export. Do not use the wide review preview or square design-reference image as a splash screen. If a branded launch treatment is required, compose it in the existing launch/loading surface from the supplied transparent emblem and wordmark, with CSS layout and the approved dark background. Keep the app usable when images are unavailable and avoid adding a new mandatory precache dependency until the files exist.
+
 ## Post-upload verification gate
 
 - Confirm the exact expected filenames and inspect image dimensions, alpha/transparency and file integrity.

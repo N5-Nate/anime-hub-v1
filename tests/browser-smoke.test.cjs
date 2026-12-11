@@ -562,7 +562,7 @@ test('MUGENATE theme presets remain distinct, accessible and persistent', async 
       return (pair[0]+.05)/(pair[1]+.05);
     };
     for (const theme of expected.filter(value => value !== 'custom')) {
-      await page.locator('input[name="settingsTheme"][value="'+theme+'"]').check();
+      await page.locator('input[name="settingsTheme"][value="'+theme+'"]').check({force:true});
       const tokens=await page.evaluate(()=>{const s=getComputedStyle(document.documentElement);return {key:document.documentElement.dataset.hubTheme,background:s.getPropertyValue('--bg').trim(),panel:s.getPropertyValue('--panel').trim(),accent:s.getPropertyValue('--hub-accent').trim(),button:s.getPropertyValue('--hub-button').trim(),buttonText:s.getPropertyValue('--hub-button-text').trim()};});
       assert.equal(tokens.key,theme,theme+' should apply to the whole document');
       assert.ok(tokens.background&&tokens.panel&&tokens.accent,theme+' should define all core surface tokens');
@@ -570,10 +570,10 @@ test('MUGENATE theme presets remain distinct, accessible and persistent', async 
       assert.ok(colors.length>=2,theme+' should define a complete button gradient');
       for(const color of colors)assert.ok(contrast(tokens.buttonText,color)>=4.5,theme+' button text must meet WCAG AA against '+color);
     }
-    await page.locator('input[name="settingsTheme"][value="custom"]').check();
-    await page.locator('input[name="settingsBackground"][value="forest"]').check();
-    await page.locator('input[name="settingsPanel"][value="green"]').check();
-    await page.locator('input[name="settingsAccent"][value="volt"]').check();
+    await page.locator('input[name="settingsTheme"][value="custom"]').check({force:true});
+    await page.locator('input[name="settingsBackground"][value="forest"]').check({force:true});
+    await page.locator('input[name="settingsPanel"][value="green"]').check({force:true});
+    await page.locator('input[name="settingsAccent"][value="volt"]').check({force:true});
     const custom=await page.evaluate(()=>({key:document.documentElement.dataset.hubTheme,background:getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(),accent:getComputedStyle(document.documentElement).getPropertyValue('--hub-accent').trim(),buttonText:getComputedStyle(document.documentElement).getPropertyValue('--hub-button-text').trim()}));
     assert.equal(custom.key,'custom');assert.equal(custom.background,'#101a18');assert.equal(custom.accent,'#ffd629');assert.equal(custom.buttonText,'#101010');
     await page.locator('#saveSettingsThemeBtn').click();

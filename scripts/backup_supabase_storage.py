@@ -96,7 +96,8 @@ def main() -> int:
                     name = entry.get("name")
                     if not isinstance(name, str) or not name:
                         continue
-                    object_path = f"{prefix}/{name}" if prefix else name
+                    clean_prefix = prefix.rstrip("/")
+                    object_path = f"{clean_prefix}/{name}" if clean_prefix else name
                     if entry.get("id") is None and entry.get("metadata") is None:
                         pending_prefixes.append(object_path.rstrip("/") + "/")
                         continue

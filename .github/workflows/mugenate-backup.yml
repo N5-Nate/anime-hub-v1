@@ -101,9 +101,22 @@ jobs:
                   ), '[]'::jsonb)
                 ));
               " > /backup/managed-schema-customizations.json
+              psql "$SUPABASE_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "
+                SELECT jsonb_pretty(jsonb_build_object(
+                  'buckets', COALESCE((
+                    SELECT jsonb_agg(to_jsonb(b) ORDER BY id)
+                    FROM storage.buckets b WHERE id IN ('avatars')
+                  ), '[]'::jsonb),
+                  'objects', COALESCE((
+                    SELECT jsonb_agg(to_jsonb(o) ORDER BY name)
+                    FROM storage.objects o WHERE bucket_id IN ('avatars')
+                  ), '[]'::jsonb)
+                ));
+              " > /backup/storage-database-metadata.json
             '
           test -s backup/database/auth-users-and-identities.sql
           test -s backup/database/managed-schema-customizations.json
+          test -s backup/database/storage-database-metadata.json
 
       - name: Back up Supabase Storage objects and bucket metadata
         env:

@@ -615,14 +615,6 @@ for (const viewport of [
           theme:document.documentElement.dataset.hubTheme
         };
       });
-        return {
-          viewport:document.documentElement.clientWidth,
-          document:document.documentElement.scrollWidth,
-          options:options.getBoundingClientRect().toJSON(),
-          labels,
-          theme:document.documentElement.dataset.hubTheme
-        };
-      });
       assert.equal(layout.theme,'volt');
       assert.ok(layout.document <= layout.viewport + 2,
         viewport.name+' appearance settings should not create horizontal overflow: '+JSON.stringify(layout));

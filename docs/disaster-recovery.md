@@ -6,6 +6,7 @@ This workflow creates an encrypted daily logical backup of the MUGENATE Supabase
 
 - PostgreSQL roles, application schema and application data for `public` and `private`.
 - Supabase Auth account rows from `auth.users` and linked identities from `auth.identities` (including password hashes).
+- The live `supabase_migrations.schema_migrations` ledger, alongside the checked-in migration SQL files.
 - Custom RLS policies and non-internal triggers attached to Supabase-managed `auth` and `storage` tables, exported as reviewable JSON so project-specific hooks and avatar policies can be recreated.
 - Supabase Storage bucket settings, full `storage.buckets`/`storage.objects` metadata snapshots, object metadata and the actual object bytes for the configured buckets (currently `avatars`).
 - The repository's Supabase migrations and Edge Function source.
@@ -75,8 +76,8 @@ Recovery is a controlled manual operation, not an automatic overwrite of product
 2. Download the chosen `.tar.gz.age` archive from Drive to a trusted PC.
 3. Decrypt it with the offline age private key:
    `age --decrypt -i mugenate-backup-age-key.txt -o mugenate-backup.tar.gz mugenate-backup-YYYYMMDDTHHMMSSZ.tar.gz.age`
-4. Extract it and inspect the manifest before restoring.
-5. Restore roles and application schema/data using the Supabase CLI/psql procedure in the official Supabase Backup and Restore guide. Review generated SQL first; do not blindly apply managed Supabase platform objects.
+4. Extract it and inspect the manifest, checksums and migration ledger before restoring.
+5. Restore roles and application schema/data using the Supabase CLI/psql procedure in the official Supabase Backup and Restore guide. Review generated SQL first; do not blindly apply managed Supabase platform objects. Reconcile the exported `database/migration-history.sql` with the checked-in migration files and the target project's migration ledger; do not insert history rows blindly or mark migrations applied unless their SQL has been verified as already represented.
 6. Review `database/managed-schema-customizations.json`. Recreate the listed custom Auth/Storage policies and triggers against the new project's managed tables, after confirming each target table and referenced function exists. Do not blindly replay these definitions over platform-managed objects.
 7. Restore Auth users and identities only into the compatible new project's Auth schema. Review for schema-version differences and test login with a designated test account before switching the application.
 8. Recreate the Storage bucket and upload the backed-up object files through the Storage API or Dashboard, using `database/storage-database-metadata.json` and `storage/storage-manifest.json` as references for object paths, ownership and metadata. Do not directly insert rows into Supabase-managed Storage tables unless following a reviewed, version-compatible migration procedure. Do not make the backup folder public.

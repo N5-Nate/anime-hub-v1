@@ -77,11 +77,12 @@ Recovery is a controlled manual operation, not an automatic overwrite of product
    `age --decrypt -i mugenate-backup-age-key.txt -o mugenate-backup.tar.gz mugenate-backup-YYYYMMDDTHHMMSSZ.tar.gz.age`
 4. Extract it and inspect the manifest before restoring.
 5. Restore roles and application schema/data using the Supabase CLI/psql procedure in the official Supabase Backup and Restore guide. Review generated SQL first; do not blindly apply managed Supabase platform objects.
-6. Restore Auth users and identities only into the compatible new project's Auth schema. Review for schema-version differences and test login with a designated test account before switching the application.
-7. Recreate the Storage bucket and upload the backed-up object files through the Storage API or Dashboard, preserving object paths and appropriate metadata. Do not make the backup folder public.
-8. Re-deploy Edge Functions and restore their secrets from the separately held secure configuration record. Reconfigure Auth providers, redirect URLs, SMTP, API settings and any other project-level settings.
-9. Verify account sign-in, collection rows, progress, public profile privacy, avatar rendering, roles/RLS and feedback data before changing the app's Supabase URL/keys.
-10. Keep the old project intact until the replacement has passed acceptance tests.
+6. Review `database/managed-schema-customizations.json`. Recreate the listed custom Auth/Storage policies and triggers against the new project's managed tables, after confirming each target table and referenced function exists. Do not blindly replay these definitions over platform-managed objects.
+7. Restore Auth users and identities only into the compatible new project's Auth schema. Review for schema-version differences and test login with a designated test account before switching the application.
+8. Recreate the Storage bucket and upload the backed-up object files through the Storage API or Dashboard, preserving object paths and appropriate metadata. Do not make the backup folder public.
+9. Re-deploy Edge Functions and restore their secrets from the separately held secure configuration record. Reconfigure Auth providers, redirect URLs, SMTP, API settings and any other project-level settings.
+10. Verify account sign-in, collection rows, progress, public profile privacy, avatar rendering, roles/RLS and feedback data before changing the app's Supabase URL/keys.
+11. Keep the old project intact until the replacement has passed acceptance tests.
 
 A monthly restore exercise into a disposable project is required before treating the system as disaster-recovery ready.
 

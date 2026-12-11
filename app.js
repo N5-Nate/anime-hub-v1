@@ -32,7 +32,7 @@ function setSyncStatus(message, state='') {
 }
 let detailFilms=[];
 let detailSpecials=[];
-const HUB_THEMES = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','custom'];
+const HUB_THEMES = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','custom'];
 const HUB_THEME_DEFAULTS = {background:'midnight',panel:'purple',accent:'purple'};
 const HUB_THEME_PALETTES = {
   backgrounds:{
@@ -56,7 +56,8 @@ const HUB_THEME_PALETTES = {
     emerald:{accent:'#70d6a5',strong:'#3fae7c'},
     crimson:{accent:'#f07886',strong:'#d94d62'},
     gold:{accent:'#e8c36a',strong:'#c49b3f'},
-    ice:{accent:'#91bfff',strong:'#5c91d8'}
+    ice:{accent:'#91bfff',strong:'#5c91d8'},
+    volt:{accent:'#ffd629',strong:'#eabf13'}
   }
 };
 function sanitizeHubThemeSettings(value={}) {

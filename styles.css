@@ -1559,3 +1559,10 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 :root[data-hub-theme] .mobile-nav a.active{color:var(--hub-accent)}
 :root[data-hub-theme] .profile-theme-preview{background:var(--preview-bg,var(--hub-surface-raised));border-color:var(--preview-line,var(--hub-border))}
 :root[data-hub-theme] .theme-choice input:checked+.theme-swatch{outline:2px solid var(--hub-accent);outline-offset:2px}
+
+/* MUGENATE typographic wordmark while the final approved emblem export is prepared. */
+.brand-wordmark{font-family:Manrope,sans-serif;font-size:14px;font-weight:800;letter-spacing:.22em;color:#e7e5ef;text-shadow:0 0 18px #9874ed24;white-space:nowrap}
+.brand-wordmark span{color:var(--hub-accent);text-shadow:0 0 14px var(--hub-glow)}
+.public-profile-brand{letter-spacing:.24em}
+.public-profile-brand span{color:var(--hub-accent)}
+@media(max-width:700px){.brand-wordmark{font-size:12px;letter-spacing:.16em}}

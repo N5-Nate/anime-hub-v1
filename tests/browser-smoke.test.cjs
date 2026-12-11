@@ -584,3 +584,45 @@ test('MUGENATE theme presets remain distinct, accessible and persistent', async 
     assert.deepEqual(pageErrors,[],'theme changes should not throw uncaught browser errors');
   } finally { await context.close(); }
 });
+
+
+for (const viewport of [
+  { name: 'desktop', width: 1440, height: 900 },
+  { name: 'tablet', width: 820, height: 1180 },
+  { name: 'iPhone', width: 390, height: 844 }
+]) {
+  test('MUGENATE appearance controls fit the ' + viewport.name + ' layout', async () => {
+    const { context, page, pageErrors } = await openFreshApp();
+    try {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await enterGuestWorkspace(page);
+      await page.locator('[data-view="settings"]:visible').first().click();
+      await page.locator('#settingsPage').waitFor({ state: 'visible' });
+      await page.locator('[data-settings-panel="appearance"]').click();
+      await page.locator('[data-settings-section="appearance"]').waitFor({ state: 'visible' });
+      await page.locator('input[name="settingsTheme"][value="volt"]').check({ force: true });
+      const layout = await page.evaluate(() => {
+        const options = document.querySelector('.settings-theme-field .profile-theme-options');
+        const labels = [...options.querySelectorAll('.theme-choice')].map(node => {
+          const rect=node.getBoundingClientRect();
+          return {left:rect.left,right:rect.right,width:rect.width};
+        });
+        return {
+          viewport:document.documentElement.clientWidth,
+          document:document.documentElement.scrollWidth,
+          options:options.getBoundingClientRect().toJSON(),
+          labels,
+          theme:document.documentElement.dataset.hubTheme
+        };
+      });
+      assert.equal(layout.theme,'volt');
+      assert.ok(layout.document <= layout.viewport + 2,
+        viewport.name+' appearance settings should not create horizontal overflow: '+JSON.stringify(layout));
+      assert.ok(layout.labels.every(item => item.left >= -1 && item.right <= layout.viewport + 1 && item.width > 0),
+        viewport.name+' theme choices should remain inside the viewport: '+JSON.stringify(layout.labels));
+      assert.deepEqual(pageErrors, [], viewport.name+' appearance controls should not throw browser errors');
+    } finally {
+      await context.close();
+    }
+  });
+}

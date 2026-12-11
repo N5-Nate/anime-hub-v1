@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#100e18">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Anime Hub">
+  <meta name="apple-mobile-web-app-title" content="MUGENATE">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="Anime Hub — your anime, your universe.">
-  <title>Anime Hub</title>
+  <meta name="description" content="MUGENATE — YOUR UNIVERSE. YOUR STORY.">
+  <title>MUGENATE</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
@@ -17,9 +17,9 @@
 <body>
   <section class="public-landing" id="publicLanding" hidden aria-labelledby="publicLandingTitle">
   <header class="public-landing-header">
-    <a class="brand public-landing-brand" href="./" aria-label="Anime Hub home">
+    <a class="brand public-landing-brand" href="./" aria-label="MUGENATE home">
       <span class="brand-mark">A<span>H</span></span>
-      <span><b>ANIME</b><small>HUB</small></span>
+      <span class="brand-wordmark">MUGENATE</span>
     </a>
     <nav class="public-landing-nav" aria-label="Welcome navigation">
       <a class="landing-nav-link" href="./?view=discover">Discover anime</a>
@@ -48,7 +48,7 @@
         <span class="landing-art-star landing-art-star-one">✦</span><span class="landing-art-star landing-art-star-two">✧</span>
       </div>
     </section>
-    <section class="public-landing-features" aria-label="What you can do with Anime Hub">
+    <section class="public-landing-features" aria-label="What you can do with MUGENATE">
       <article class="landing-feature"><span class="landing-feature-icon">⌕</span><div><h2>Discover</h2><p>Explore anime, search for titles and find your next obsession.</p></div></article>
       <article class="landing-feature"><span class="landing-feature-icon">◷</span><div><h2>Keep track</h2><p>Follow your progress, episode by episode, season by season.</p></div></article>
       <article class="landing-feature"><span class="landing-feature-icon">▦</span><div><h2>Build your collection</h2><p>Organise what you're watching, what you've finished and what's next.</p></div></article>
@@ -58,13 +58,13 @@
       <a class="primary-button" href="./?view=discover">Start exploring <span>→</span></a>
     </section>
   </main>
-  <footer class="public-landing-footer">ANIME HUB <span>—</span> YOUR ANIME, YOUR UNIVERSE</footer>
+  <footer class="public-landing-footer">MUGENATE <span>—</span> YOUR UNIVERSE. YOUR STORY.</footer>
 </section>
 <div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" href="#" data-view="home" aria-label="Anime Hub home">
+      <a class="brand" href="#" data-view="home" aria-label="MUGENATE home">
         <span class="brand-mark">A<span>H</span></span>
-        <span><b>ANIME</b><small>HUB</small></span>
+        <span class="brand-wordmark">MUGENATE</span>
       </a>
       <div class="side-label">LIBRARY</div>
       <nav class="side-nav" aria-label="Main navigation">
@@ -88,7 +88,7 @@
 
     <main class="main">
       <header class="topbar">
-        <button class="mobile-brand" type="button" data-view="home" aria-label="Return to Anime Hub homepage"><span class="brand-mark">A<span>H</span></span> ANIME HUB</button>
+        <button class="mobile-brand" type="button" data-view="home" aria-label="Return to MUGENATE homepage"><span class="brand-mark">A<span>H</span></span> MUGENATE</button>
         <div class="breadcrumb">MY COLLECTION <span>/</span> <b id="pageCrumb">OVERVIEW</b></div>
         <div class="top-actions">
           <span class="private-pill"><i></i> <span id="collectionModeLabel">YOUR COLLECTION</span></span>
@@ -103,7 +103,7 @@
 
       <section class="workspace-banner" id="workspaceBanner" hidden><strong>🧪 TEST MODE ACTIVE</strong><span>This workspace is stored separately on this device. Cloud sync and your real collection are protected.</span></section>
       <section class="auth-panel" id="authPanel" hidden>
-        <div class="auth-copy"><div class="eyebrow">CLOUD COLLECTION</div><h2>Keep your anime in sync</h2><p id="authMessage">Sign in or create an account to access your collection on any device.</p><button type="button" class="auth-back-link" id="landingAuthBackBtn">← Back to Anime Hub</button></div>
+        <div class="auth-copy"><div class="eyebrow">CLOUD COLLECTION</div><h2>Keep your anime in sync</h2><p id="authMessage">Sign in or create an account to access your collection on any device.</p><button type="button" class="auth-back-link" id="landingAuthBackBtn">← Back to MUGENATE</button></div>
         <form id="authForm" class="auth-form">
           <label>Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
           <label>Password<div class="password-input-wrap"><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"><button class="password-visibility-toggle" type="button" data-password-toggle="authPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
@@ -112,7 +112,7 @@
         </form>
         <section class="auth-recovery" id="emailConfirmationPanel" hidden>
           <h3>Confirm your email</h3>
-          <p>We've sent a confirmation link to the address below. Open it to verify your email and finish creating your Anime Hub account.</p>
+          <p>We've sent a confirmation link to the address below. Open it to verify your email and finish creating your MUGENATE account.</p>
           <p class="auth-confirmation-address" id="emailConfirmationAddress"></p>
           <div class="auth-recovery-actions">
             <button type="button" class="primary-button" id="resendConfirmationBtn">Resend confirmation email</button>
@@ -122,7 +122,7 @@
         </section>
         <section class="auth-recovery" id="passwordRecoveryRequest" hidden>
           <h3>Reset your password</h3>
-          <p>Enter the email address associated with your Anime Hub account.</p>
+          <p>Enter the email address associated with your MUGENATE account.</p>
           <form id="passwordRecoveryRequestForm">
             <label>Email address<input id="passwordRecoveryEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
             <div class="auth-recovery-actions"><button type="submit" class="primary-button" id="sendPasswordRecoveryBtn">Send reset link</button><button type="button" class="subtle-button" id="cancelPasswordRecoveryBtn">Back to sign in</button></div>
@@ -131,7 +131,7 @@
         </section>
         <section class="auth-recovery" id="passwordUpdatePanel" hidden>
           <h3>Choose a new password</h3>
-          <p>Use at least 8 characters. Choose something unique to your Anime Hub account.</p>
+          <p>Use at least 8 characters. Choose something unique to your MUGENATE account.</p>
           <form id="passwordUpdateForm">
             <label>New password<div class="password-input-wrap"><input id="newAccountPassword" type="password" autocomplete="new-password" minlength="8" required><button class="password-visibility-toggle" type="button" data-password-toggle="newAccountPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
             <label>Confirm new password<div class="password-input-wrap"><input id="confirmAccountPassword" type="password" autocomplete="new-password" minlength="8" required><button class="password-visibility-toggle" type="button" data-password-toggle="confirmAccountPassword" aria-label="Show password" aria-pressed="false">Show</button></div></label>
@@ -141,7 +141,7 @@
         </section>
         <div class="auth-signed-in" id="authSignedIn" hidden><div class="signed-in-identity"><img id="signedInAvatar" alt="" hidden><div class="signed-in-account"><strong id="signedInUsername">Your profile</strong><small id="signedInEmail"></small></div></div><button type="button" class="subtle-button" id="openProfileBtn">My profile</button><button type="button" class="subtle-button" id="signOutBtn">Sign out</button></div>
         <section class="profile-editor" id="profileEditor" hidden>
-          <div class="profile-editor-heading"><div><div class="eyebrow">YOUR ANIME HUB IDENTITY</div><h3>Edit your profile</h3><p>Choose how other Anime Hub users see you.</p></div><button type="button" class="subtle-button" id="closeProfileBtn">Close</button></div>
+          <div class="profile-editor-heading"><div><div class="eyebrow">YOUR MUGENATE IDENTITY</div><h3>Edit your profile</h3><p>Choose how other MUGENATE users see you.</p></div><button type="button" class="subtle-button" id="closeProfileBtn">Close</button></div>
           <form id="profileForm" class="profile-form">
             <label>Username <span>Used in your profile link</span><input id="profileUsername" required minlength="3" maxlength="20" pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{2,19}" autocomplete="username" placeholder="your-username"></label>
             <label>Display name<input id="profileDisplayName" required maxlength="40" placeholder="Your display name"></label>
@@ -178,7 +178,7 @@
             </div>
             <label>Bio <span>Up to 160 characters</span><textarea id="profileBio" maxlength="160" rows="3" placeholder="A little about your anime tastes…"></textarea></label>
             <div class="profile-theme-field">
-              <div><strong>Hub &amp; profile appearance</strong><span>Choose a ready-made theme or build your own. Your choice follows you across Anime Hub and your public profile.</span></div>
+              <div><strong>Hub &amp; profile appearance</strong><span>Choose a ready-made theme or build your own. Your choice follows you across MUGENATE and your public profile.</span></div>
               <div class="profile-theme-options">
                 <label class="theme-choice"><input type="radio" name="profileTheme" value="midnight"><span class="theme-swatch theme-midnight"></span><b>Midnight</b></label>
                 <label class="theme-choice"><input type="radio" name="profileTheme" value="sakura"><span class="theme-swatch theme-sakura"></span><b>Sakura</b></label>
@@ -218,7 +218,7 @@
                 </div></div>
                 <button type="button" class="subtle-button" id="resetProfileThemeBtn">Reset colours</button>
               </div>
-              <div class="profile-theme-preview" id="profileThemePreview" aria-label="Theme preview" aria-live="polite"><div class="profile-theme-preview-top"><strong>Anime Hub</strong><span>LIVE PREVIEW</span></div><div class="profile-theme-preview-stats"><div><small>WATCHING</small><b>12</b></div><div><small>COMPLETED</small><b>28</b></div></div><div class="profile-theme-preview-card"><i></i><span><b>Currently watching</b><small>Your collection, your way.</small></span></div></div>
+              <div class="profile-theme-preview" id="profileThemePreview" aria-label="Theme preview" aria-live="polite"><div class="profile-theme-preview-top"><strong>MUGENATE</strong><span>LIVE PREVIEW</span></div><div class="profile-theme-preview-stats"><div><small>WATCHING</small><b>12</b></div><div><small>COMPLETED</small><b>28</b></div></div><div class="profile-theme-preview-card"><i></i><span><b>Currently watching</b><small>Your collection, your way.</small></span></div></div>
             </div>
             <div class="profile-privacy">
               <label class="profile-toggle"><input id="profilePublic" type="checkbox"> Make my profile public</label>
@@ -240,7 +240,7 @@
               <span id="homeProfileAvatarFallback" aria-hidden="true">A</span>
             </div>
             <div class="signed-in-profile-banner-copy">
-              <div class="eyebrow">YOUR ANIME HUB PROFILE</div>
+              <div class="eyebrow">YOUR MUGENATE PROFILE</div>
               <h1 id="homeProfileDisplayName">Your profile</h1>
               <p class="signed-in-profile-banner-username" id="homeProfileUsername"></p>
               <p class="signed-in-profile-banner-bio" id="homeProfileBio" hidden></p>
@@ -251,10 +251,10 @@
       </section>
 
       <section class="owner-panel" id="ownerPanel" hidden>
-        <div class="owner-heading"><div><div class="eyebrow">PRIVATE ADMINISTRATION</div><h2>Owner dashboard</h2><p>Manage who can help develop Anime Hub. Only your Owner account can make these changes.</p></div><span class="owner-badge">✦ OWNER</span></div>
+        <div class="owner-heading"><div><div class="eyebrow">PRIVATE ADMINISTRATION</div><h2>Owner dashboard</h2><p>Manage who can help develop MUGENATE. Only your Owner account can make these changes.</p></div><span class="owner-badge">✦ OWNER</span></div>
         
         <section class="owner-analytics" aria-labelledby="ownerAnalyticsTitle">
-          <div class="developer-list-title"><div><h3 id="ownerAnalyticsTitle">Account statistics</h3><p class="owner-hint">Live account totals and activity across Anime Hub.</p></div><button type="button" class="subtle-button" id="refreshAnalyticsBtn">Refresh statistics</button></div>
+          <div class="developer-list-title"><div><h3 id="ownerAnalyticsTitle">Account statistics</h3><p class="owner-hint">Live account totals and activity across MUGENATE.</p></div><button type="button" class="subtle-button" id="refreshAnalyticsBtn">Refresh statistics</button></div>
           <div class="owner-stat-grid" id="ownerStatGrid"><p class="owner-muted">Loading statistics…</p></div>
         </section>
         <section class="owner-recent-activity" aria-labelledby="ownerRecentActivityTitle">
@@ -284,7 +284,7 @@
         <div class="owner-tools" hidden><label for="developerSelect">Choose a registered user</label><div class="owner-action-row"><select id="developerSelect"><option value="">Loading registered users…</option></select><button type="button" class="primary-button" id="grantDeveloperBtn">Make Developer</button></div><p class="owner-hint">Only existing registered accounts can be appointed. Your Owner account cannot be changed here.</p></div>
         <div class="developer-list-wrap" hidden><div class="developer-list-title"><h3>Current Developers</h3><button type="button" class="subtle-button" id="refreshRolesBtn">Refresh list</button></div><div id="developerList" class="developer-list"><p class="owner-muted">Loading permissions…</p></div></div>
         <section class="user-management" aria-labelledby="userManagementTitle">
-          <div class="developer-list-title"><div><h3 id="userManagementTitle">User Management</h3><p class="owner-hint">Registered Anime Hub accounts and their access levels.</p></div><span class="owner-count" id="accountCount">0 ACCOUNTS</span></div>
+          <div class="developer-list-title"><div><h3 id="userManagementTitle">User Management</h3><p class="owner-hint">Registered MUGENATE accounts and their access levels.</p></div><span class="owner-count" id="accountCount">0 ACCOUNTS</span></div>
           <div class="user-directory-tools"><input id="userSearch" type="search" placeholder="Search by email or role…" aria-label="Search registered accounts"><button type="button" class="subtle-button" id="refreshUsersBtn">Refresh accounts</button></div>
           <div class="user-directory" id="userDirectory"><p class="owner-muted">Loading account directory…</p></div>
           <section class="user-activity-panel" id="userActivityPanel" hidden aria-live="polite"><div class="developer-list-title"><h3>Recent account activity</h3><button type="button" class="subtle-button" id="closeActivityBtn">Close</button></div><div class="user-activity-content" id="userActivityContent"></div></section>
@@ -293,7 +293,7 @@
         <div class="owner-status" id="ownerStatus" role="status">Checking Owner permissions…</div>
       </section>
       <section class="staff-dashboard" id="staffDashboard" hidden>
-        <div class="staff-dashboard-hero"><div class="eyebrow">ANIME HUB TEAM</div><h1 id="staffDashboardTitle">Staff workspace</h1><p id="staffDashboardDescription">Your assigned responsibilities and tools.</p></div>
+        <div class="staff-dashboard-hero"><div class="eyebrow">MUGENATE TEAM</div><h1 id="staffDashboardTitle">Staff workspace</h1><p id="staffDashboardDescription">Your assigned responsibilities and tools.</p></div>
         <section class="staff-dashboard-card">
           <div class="developer-list-title"><div><h3>Your responsibilities</h3><p class="owner-hint">Access is determined by your assigned role and any permissions granted by the Owner.</p></div><span class="account-role" id="staffRoleBadge">STAFF</span></div>
           <div class="staff-permission-list" id="staffPermissionList"></div>
@@ -313,7 +313,7 @@
         <p class="staff-owner-note">The Owner retains final platform authority. Staff permissions do not grant access to private member collections or unrelated staff responsibilities.</p>
       </section>
       <section class="feedback-section" id="feedbackSection" hidden>
-        <div class="feedback-page-hero"><div class="eyebrow"><span class="eyebrow-line"></span> YOUR VOICE SHAPES THE FUTURE</div><h1>Feedback <em>& ideas.</em></h1><p>Share suggestions, report issues and help shape what Anime Hub becomes next.</p></div>
+        <div class="feedback-page-hero"><div class="eyebrow"><span class="eyebrow-line"></span> YOUR VOICE SHAPES THE FUTURE</div><h1>Feedback <em>& ideas.</em></h1><p>Share suggestions, report issues and help shape what MUGENATE becomes next.</p></div>
         <p class="feedback-message" id="feedbackMessage" role="status" aria-live="polite"></p>
         <div id="feedbackHubContent"></div>
       </section>
@@ -334,12 +334,12 @@
       </section>
 
       <section class="discover-section" id="discoverSection" hidden>
-        <div class="discover-hero"><div class="eyebrow"><span class="eyebrow-line"></span> FIND YOUR NEXT FAVOURITE</div><h1>Discover <em>anime.</em></h1><p>Explore Japanese animation, find something new and add it to your Anime Hub collection.</p><div class="discover-search"><span aria-hidden="true">⌕</span><input id="discoverSearch" type="search" maxlength="100" placeholder="Search anime titles, including Japanese and alternative names…" autocomplete="off"><button type="button" class="primary-button" id="discoverSearchBtn">Search</button></div></div>
+        <div class="discover-hero"><div class="eyebrow"><span class="eyebrow-line"></span> FIND YOUR NEXT FAVOURITE</div><h1>Discover <em>anime.</em></h1><p>Explore Japanese animation, find something new and add it to your MUGENATE collection.</p><div class="discover-search"><span aria-hidden="true">⌕</span><input id="discoverSearch" type="search" maxlength="100" placeholder="Search anime titles, including Japanese and alternative names…" autocomplete="off"><button type="button" class="primary-button" id="discoverSearchBtn">Search</button></div></div>
         <div class="discover-controls"><label>Genre<select id="discoverGenre"><option value="">All genres</option><option value="10759">Action & Adventure</option><option value="10749">Romance</option><option value="35">Comedy</option><option value="18">Drama</option><option value="10765">Fantasy & Sci-Fi</option><option value="9648">Mystery</option><option value="80">Crime</option><option value="10766">Soap / Melodrama</option><option value="10768">War & Politics</option><option value="37">Western</option><option value="10751">Family</option><option value="10762">Kids</option><optgroup label="Anime-specific"><option value="anime:harem">Harem</option><option value="anime:isekai">Isekai</option><option value="anime:shounen">Shounen</option><option value="anime:seinen">Seinen</option><option value="anime:supernatural">Supernatural</option></optgroup></select></label><label>Studio<input id="discoverStudio" type="search" maxlength="80" placeholder="e.g. MAPPA, Ufotable…" autocomplete="off"></label><label>Release year<select id="discoverYear"><option value="">Any year</option></select></label><label>Sort by<select id="discoverSort"><option value="popularity.desc">Most popular</option><option value="vote_average.desc">Highest rated</option><option value="first_air_date.desc">Newest</option></select></label><button type="button" class="subtle-button" id="discoverResetBtn">Reset filters</button></div>
         <div class="discover-results-heading"><div><div class="eyebrow">THE ANIME CATALOGUE</div><h2 id="discoverResultsTitle">Popular anime</h2><p id="discoverResultsMeta" role="status">Open Discover to load the catalogue.</p></div></div><div class="discover-grid" id="discoverGrid" aria-live="polite"></div><div class="discover-empty" id="discoverEmpty" hidden>No anime found. Try another title or adjust your filters.</div><div class="discover-pagination"><button type="button" class="subtle-button" id="discoverLoadMoreBtn">Load more anime</button></div>
       </section>
       <section class="settings-page" id="settingsPage" hidden aria-labelledby="settingsTitle">
-        <div class="settings-heading"><div class="settings-heading-copy"><div class="eyebrow"><span class="eyebrow-line"></span> MAKE ANIME HUB YOURS</div><h1 id="settingsTitle">Settings</h1><p>Manage your account, personalise your space and control how your anime world is shared.</p></div><button type="button" class="subtle-button settings-close-button" data-view="home" aria-label="Close settings and return home">✕ <span>Done</span></button></div>
+        <div class="settings-heading"><div class="settings-heading-copy"><div class="eyebrow"><span class="eyebrow-line"></span> MAKE MUGENATE YOURS</div><h1 id="settingsTitle">Settings</h1><p>Manage your account, personalise your space and control how your anime world is shared.</p></div><button type="button" class="subtle-button settings-close-button" data-view="home" aria-label="Close settings and return home">✕ <span>Done</span></button></div>
         <div class="settings-layout">
           <nav class="settings-nav" aria-label="Settings sections">
             <button class="settings-tab active" data-settings-panel="account"><span>◉</span><span><b>Account</b><small>Login and security</small></span><i>›</i></button>
@@ -347,18 +347,18 @@
             <button class="settings-tab" data-settings-panel="appearance"><span>◐</span><span><b>Appearance</b><small>Themes and colours</small></span><i>›</i></button>
             <button class="settings-tab" data-settings-panel="profile"><span>◎</span><span><b>Profile</b><small>Your public identity</small></span><i>›</i></button>
             <button class="settings-tab" data-settings-panel="privacy"><span>◇</span><span><b>Privacy</b><small>Visibility and sharing</small></span><i>›</i></button>
-            <button class="settings-tab" data-settings-panel="about"><span>✦</span><span><b>About Anime Hub</b><small>App information</small></span><i>›</i></button>
+            <button class="settings-tab" data-settings-panel="about"><span>✦</span><span><b>About MUGENATE</b><small>App information</small></span><i>›</i></button>
           </nav>
           <div class="settings-content">
             <section class="settings-panel active" data-settings-section="account">
-              <div class="settings-panel-heading"><div class="eyebrow">YOUR ACCOUNT</div><h2>Account</h2><p>Manage the account you use to access Anime Hub.</p></div>
+              <div class="settings-panel-heading"><div class="eyebrow">YOUR ACCOUNT</div><h2>Account</h2><p>Manage the account you use to access MUGENATE.</p></div>
               <article class="settings-card"><div class="settings-card-icon">◉</div><div class="settings-card-copy"><h3>Account details</h3><p>Your signed-in email address and profile identity.</p><div class="settings-detail-row"><span>Email address</span><strong id="settingsAccountEmail">Not signed in</strong></div><div class="settings-detail-row"><span>Username</span><strong id="settingsAccountUsername">—</strong></div></div></article>
               <article class="settings-card"><div class="settings-card-icon">⌑</div><div class="settings-card-copy"><h3>Password and sign-in</h3><p>Password recovery is available from the sign-in screen.</p><button class="subtle-button" id="settingsPasswordBtn" type="button">Password help</button></div></article>
-              <article class="settings-card settings-card-danger"><div class="settings-card-icon">↪</div><div class="settings-card-copy"><h3>Sign out</h3><p>Sign out of this Anime Hub account on this device.</p><button class="subtle-button" id="settingsSignOutBtn" type="button">Sign out</button></div></article>
+              <article class="settings-card settings-card-danger"><div class="settings-card-icon">↪</div><div class="settings-card-copy"><h3>Sign out</h3><p>Sign out of this MUGENATE account on this device.</p><button class="subtle-button" id="settingsSignOutBtn" type="button">Sign out</button></div></article>
             </section>
             <section class="settings-panel" data-settings-section="archive" hidden><div class="settings-panel-heading"><div class="eyebrow">YOUR SAVED HISTORY</div><h2>Archived anime</h2><p>Titles moved out of your library stay here with their complete watch progress. Restore a title whenever you want, or permanently delete it if you are certain.</p><p class="settings-note" id="archiveStatus" role="status" aria-live="polite">Loading archive…</p></div><div id="archivedAnimeList" class="archived-anime-list"></div></section>
-            <section class="settings-panel" data-settings-section="appearance" hidden><div class="settings-panel-heading"><div class="eyebrow">MAKE IT YOURS</div><h2>Appearance</h2><p>Choose the look and feel of your Anime Hub experience. Changes here are saved independently from your profile editor, but both use the same appearance settings.</p></div><div class="profile-theme-field settings-theme-field"><div class="settings-theme-actions"><button type="button" class="primary-button" id="saveSettingsThemeBtn">Save appearance</button><button type="button" class="subtle-button" id="resetSettingsThemeBtn">Reset to saved</button></div>
-              <div><strong>Hub &amp; profile appearance</strong><span>Choose a ready-made theme or build your own. Your choice follows you across Anime Hub and your public profile.</span></div>
+            <section class="settings-panel" data-settings-section="appearance" hidden><div class="settings-panel-heading"><div class="eyebrow">MAKE IT YOURS</div><h2>Appearance</h2><p>Choose the look and feel of your MUGENATE experience. Changes here are saved independently from your profile editor, but both use the same appearance settings.</p></div><div class="profile-theme-field settings-theme-field"><div class="settings-theme-actions"><button type="button" class="primary-button" id="saveSettingsThemeBtn">Save appearance</button><button type="button" class="subtle-button" id="resetSettingsThemeBtn">Reset to saved</button></div>
+              <div><strong>Hub &amp; profile appearance</strong><span>Choose a ready-made theme or build your own. Your choice follows you across MUGENATE and your public profile.</span></div>
               <div class="profile-theme-options">
                 <label class="theme-choice"><input type="radio" name="settingsTheme" value="midnight"><span class="theme-swatch theme-midnight"></span><b>Midnight</b></label>
                 <label class="theme-choice"><input type="radio" name="settingsTheme" value="sakura"><span class="theme-swatch theme-sakura"></span><b>Sakura</b></label>
@@ -398,11 +398,11 @@
                 </div></div>
                 
               </div>
-              <div class="profile-theme-preview" id="settingsThemePreview" aria-label="Theme preview" aria-live="polite"><div class="profile-theme-preview-top"><strong>Anime Hub</strong><span>LIVE PREVIEW</span></div><div class="profile-theme-preview-stats"><div><small>WATCHING</small><b>12</b></div><div><small>COMPLETED</small><b>28</b></div></div><div class="profile-theme-preview-card"><i></i><span><b>Currently watching</b><small>Your collection, your way.</small></span></div></div>
+              <div class="profile-theme-preview" id="settingsThemePreview" aria-label="Theme preview" aria-live="polite"><div class="profile-theme-preview-top"><strong>MUGENATE</strong><span>LIVE PREVIEW</span></div><div class="profile-theme-preview-stats"><div><small>WATCHING</small><b>12</b></div><div><small>COMPLETED</small><b>28</b></div></div><div class="profile-theme-preview-card"><i></i><span><b>Currently watching</b><small>Your collection, your way.</small></span></div></div>
             </div><p class="settings-theme-status" id="settingsThemeStatus" role="status" aria-live="polite"></p><div class="settings-note">Your theme is shared across your personal hub and public profile.</div></section>
-            <section class="settings-panel" data-settings-section="profile" hidden><div class="settings-panel-heading"><div class="eyebrow">YOUR ANIME HUB IDENTITY</div><h2>Profile</h2><p>Shape how other Anime Hub members see you.</p></div><article class="settings-card"><div class="settings-card-icon">◎</div><div class="settings-card-copy"><h3>Profile details</h3><p>Update your username, display name, profile picture, banner and bio.</p><button class="primary-button" type="button" data-open-profile-editor>Edit profile</button></div></article><article class="settings-card"><div class="settings-card-icon">✧</div><div class="settings-card-copy"><h3>Featured anime</h3><p>Pick up to three titles and choose which collection sections appear on your public profile.</p><button class="subtle-button" type="button" data-open-profile-editor>Manage profile highlights</button></div></article></section>
-            <section class="settings-panel" data-settings-section="privacy" hidden><div class="settings-panel-heading"><div class="eyebrow">YOUR SPACE, YOUR CHOICE</div><h2>Privacy</h2><p>Choose what other people can see when they visit your profile.</p></div><article class="settings-card"><div class="settings-card-icon">◇</div><div class="settings-card-copy"><h3>Profile visibility</h3><p>Control whether your Anime Hub profile and collection can be viewed by others.</p><button class="primary-button" type="button" data-open-profile-editor>Manage privacy settings</button></div></article><div class="settings-note">Your email address and private account details are never displayed on your public profile.</div></section>
-            <section class="settings-panel" data-settings-section="about" hidden><div class="settings-panel-heading"><div class="eyebrow">THE HOME OF YOUR ANIME</div><h2>About Anime Hub</h2><p>A personal space to discover, organise and share the anime you love.</p></div><article class="settings-card"><div class="settings-about-mark">A<span>H</span></div><div class="settings-card-copy"><h3>Anime Hub</h3><p>Your anime. Your universe.</p><div class="settings-detail-row"><span>Version</span><strong>Early access</strong></div><div class="settings-detail-row"><span>Built for</span><strong>Anime fans</strong></div></div></article><div class="settings-note">Anime Hub uses The Movie Database (TMDB) for selected catalogue information and artwork. This product uses the TMDB API but is not endorsed or certified by TMDB.</div></section>
+            <section class="settings-panel" data-settings-section="profile" hidden><div class="settings-panel-heading"><div class="eyebrow">YOUR MUGENATE IDENTITY</div><h2>Profile</h2><p>Shape how other MUGENATE members see you.</p></div><article class="settings-card"><div class="settings-card-icon">◎</div><div class="settings-card-copy"><h3>Profile details</h3><p>Update your username, display name, profile picture, banner and bio.</p><button class="primary-button" type="button" data-open-profile-editor>Edit profile</button></div></article><article class="settings-card"><div class="settings-card-icon">✧</div><div class="settings-card-copy"><h3>Featured anime</h3><p>Pick up to three titles and choose which collection sections appear on your public profile.</p><button class="subtle-button" type="button" data-open-profile-editor>Manage profile highlights</button></div></article></section>
+            <section class="settings-panel" data-settings-section="privacy" hidden><div class="settings-panel-heading"><div class="eyebrow">YOUR SPACE, YOUR CHOICE</div><h2>Privacy</h2><p>Choose what other people can see when they visit your profile.</p></div><article class="settings-card"><div class="settings-card-icon">◇</div><div class="settings-card-copy"><h3>Profile visibility</h3><p>Control whether your MUGENATE profile and collection can be viewed by others.</p><button class="primary-button" type="button" data-open-profile-editor>Manage privacy settings</button></div></article><div class="settings-note">Your email address and private account details are never displayed on your public profile.</div></section>
+            <section class="settings-panel" data-settings-section="about" hidden><div class="settings-panel-heading"><div class="eyebrow">THE HOME OF YOUR ANIME</div><h2>About MUGENATE</h2><p>A personal space to discover, organise and share the anime you love.</p></div><article class="settings-card"><div class="settings-about-mark">A<span>H</span></div><div class="settings-card-copy"><h3>MUGENATE</h3><p>Your anime. Your universe.</p><div class="settings-detail-row"><span>Version</span><strong>Early access</strong></div><div class="settings-detail-row"><span>Built for</span><strong>Anime fans</strong></div></div></article><div class="settings-note">MUGENATE uses The Movie Database (TMDB) for selected catalogue information and artwork. This product uses the TMDB API but is not endorsed or certified by TMDB.</div></section>
           </div>
         </div>
       </section>
@@ -428,13 +428,13 @@
         <div class="anime-grid" id="allGrid"></div>
         <div class="empty-state" id="emptyState" hidden><div>✦</div><h3>Your next favourite starts here.</h3><p>Your collection is waiting to take shape. Add a title you already love, or explore highly rated anime to find something new.</p><div class="empty-state-actions"><button class="primary-button" id="emptyAddBtn">＋ Add your first anime</button><button class="subtle-button" id="emptyDiscoverBtn">⌕ Discover anime</button></div></div>
       </section>
-      <footer>ANIME HUB <span>—</span> YOUR ANIME, YOUR UNIVERSE <span class="footer-right">This product uses the TMDB API and is not endorsed or certified by TMDB.</span></footer>
+      <footer>MUGENATE <span>—</span> YOUR UNIVERSE. YOUR STORY. <span class="footer-right">This product uses the TMDB API and is not endorsed or certified by TMDB.</span></footer>
     </main>
   </div>
 
 
   <main class="public-profile-page" id="publicProfilePage" hidden>
-    <header class="public-profile-top"><a class="public-profile-brand" href="./">ANIME <span>HUB</span></a><a class="public-profile-home" href="./">Anime Hub home ↗</a></header>
+    <header class="public-profile-top"><a class="public-profile-brand" href="./">ANIME <span>HUB</span></a><a class="public-profile-home" href="./">MUGENATE home ↗</a></header>
     <section class="public-profile-hero" id="publicProfileHero">
       <div class="public-profile-loading" id="publicProfileStatus">Loading profile…</div>
     </section>
@@ -446,7 +446,7 @@
       <div class="public-collection-heading"><div><div class="eyebrow">THEIR ANIME UNIVERSE</div><h2 id="publicCollectionTitle">Anime collection</h2><p id="publicCollectionSummary"></p></div></div>
       <div class="anime-grid public-anime-grid" id="publicAnimeGrid"></div>
     </section>
-    <footer class="public-profile-footer">ANIME HUB <span>—</span> YOUR ANIME, YOUR UNIVERSE</footer>
+    <footer class="public-profile-footer">MUGENATE <span>—</span> YOUR UNIVERSE. YOUR STORY.</footer>
   </main>
   <nav class="mobile-nav" aria-label="Mobile navigation">
     <a class="active" href="./?view=home"><span>⌂</span><small>Home</small></a>
@@ -520,8 +520,8 @@
           message.textContent = window.__animeHubSdkFailed
             ? 'The cloud sign-in library could not load. Please check your connection and refresh.'
             : window.__animeHubAppFailed
-              ? 'Anime Hub could not start correctly. Please refresh the page.'
-              : 'Anime Hub loaded, but cloud sign-in did not initialise. Please refresh and try again.';
+              ? 'MUGENATE could not start correctly. Please refresh the page.'
+              : 'MUGENATE loaded, but cloud sign-in did not initialise. Please refresh and try again.';
           if (window.__animeHubStartupErrors && window.__animeHubStartupErrors.length) message.textContent += ' Startup detail: ' + window.__animeHubStartupErrors[0];
         }
       }
@@ -562,7 +562,7 @@
       app.onerror = function() {
         window.__animeHubAppFailed = true;
         var message = document.getElementById('authMessage');
-        if (message) message.textContent = 'Anime Hub could not load its application script. Please refresh the page.';
+        if (message) message.textContent = 'MUGENATE could not load its application script. Please refresh the page.';
       };
       document.body.appendChild(app);
     });

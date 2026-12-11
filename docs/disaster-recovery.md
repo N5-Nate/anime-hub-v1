@@ -6,6 +6,7 @@ This workflow creates an encrypted daily logical backup of the MUGENATE Supabase
 
 - PostgreSQL roles, application schema and application data for `public` and `private`.
 - Supabase Auth account rows from `auth.users` and linked identities from `auth.identities` (including password hashes).
+- Custom RLS policies and non-internal triggers attached to Supabase-managed `auth` and `storage` tables, exported as reviewable JSON so project-specific hooks and avatar policies can be recreated.
 - Supabase Storage bucket settings, object metadata and the actual object bytes for the configured buckets (currently `avatars`).
 - The repository's Supabase migrations and Edge Function source.
 - A timestamped manifest and SHA-256 checksums for Storage objects and the encrypted archive.

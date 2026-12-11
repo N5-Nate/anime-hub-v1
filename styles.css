@@ -1463,3 +1463,29 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 .staff-account-info strong{font-size:10px;overflow-wrap:anywhere}
 .staff-account-info span{font-size:9px;color:var(--muted)}
 @media(max-width:700px){.staff-account-row{align-items:flex-start;flex-direction:column}.staff-account-row button{width:100%}}
+
+
+/* iPhone visual audit: resolve late mobile cascade conflicts and improve native form ergonomics. */
+@media (max-width:700px){
+  /* Keep public profile statistics balanced on normal-width phones.
+     The later <=700px three-column rule previously overrode the <=520px layout. */
+  .public-profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+  /* Use the live iOS viewport when browser chrome or the keyboard changes height. */
+  .public-profile-page{min-height:100vh;min-height:100dvh}
+  dialog{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+  .anime-details-dialog{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
+
+  /* Prevent iOS focus zoom and give form controls a comfortable reading size. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea{
+    font-size:16px;
+    line-height:1.4;
+  }
+  .discover-search input,
+  .discover-controls select,
+  .detail-section-heading select{
+    min-height:44px;
+  }
+}

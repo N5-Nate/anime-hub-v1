@@ -1,6 +1,6 @@
-# Anime Hub
+# MUGENATE
 
-**Your anime, your universe.** Anime Hub is a responsive, installable anime collection and discovery app, built as a static web front end with Supabase for accounts and cloud data.
+**Your anime, your universe.** MUGENATE is a responsive, installable anime collection and discovery app, built as a static web front end with Supabase for accounts and cloud data.
 
 ## What it does
 
@@ -47,7 +47,7 @@ Bump the cache version in `sw.js` on every release that changes application asse
 
 ## Beta testing
 
-Anime Hub is being prepared for a small, invited friends beta. Before widening access, validate the real user journeys on both mobile and desktop:
+MUGENATE is being prepared for a small, invited friends beta. Before widening access, validate the real user journeys on both mobile and desktop:
 
 1. Browse Discover as a guest without signing in; add anime and confirm the guest collection survives refresh on the same device.
 2. Create an account, confirm the email link returns to the project site, then sign in and sign out.

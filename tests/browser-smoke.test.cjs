@@ -440,7 +440,7 @@ test('iPhone home-screen install assets and service-worker precache are complete
   const worker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   assert.match(html, /apple-mobile-web-app-capable/);
   assert.match(html, /rel="apple-touch-icon" href="\.\/assets\/apple-touch-icon\.png"/);
-  assert.equal(manifest.name, 'Anime Hub');
+  assert.equal(manifest.name, 'MUGENATE');
   assert.equal(manifest.display, 'standalone');
   for (const icon of manifest.icons) {
     assert.equal(fs.existsSync(path.join(root, icon.src.replace(/^\.\//, ''))), true, icon.src + ' should exist');

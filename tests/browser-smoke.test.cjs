@@ -5,6 +5,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
+function relativeLuminance(hex) {
+  const channels=[0,2,4].map(index=>parseInt(hex.replace('#','').slice(index,index+2),16)/255);
+  const linear=channels.map(value=>value<=0.04045?value/12.92:Math.pow((value+0.055)/1.055,2.4));
+  return 0.2126*linear[0]+0.7152*linear[1]+0.0722*linear[2];
+}
+function contrast(a,b) {
+  const pair=[relativeLuminance(a),relativeLuminance(b)].sort((x,y)=>y-x);
+  return (pair[0]+0.05)/(pair[1]+0.05);
+}
+
 const root = path.resolve(__dirname, '..');
 let server;
 let browser;

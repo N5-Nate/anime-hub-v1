@@ -39,7 +39,7 @@ jobs:
           done
           case "$AGE_RECIPIENT" in age1*) ;; *) echo "::error::AGE_RECIPIENT must be an age public recipient (age1...)."; exit 1 ;; esac
 
-      - name: Install pinned backup utilities
+      - name: Install backup utilities
         run: |
           set -euo pipefail
           sudo apt-get update
@@ -65,7 +65,6 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p backup/database backup/recovery-source
-          supabase --version || true
           npx --yes supabase@3.4.0 db dump --remote="$SUPABASE_DB_URL" --role-only -f backup/database/roles.sql
           npx --yes supabase@3.4.0 db dump --remote="$SUPABASE_DB_URL" --schema public,private -f backup/database/schema.sql
           npx --yes supabase@3.4.0 db dump --remote="$SUPABASE_DB_URL" --schema public,private --data-only --use-copy -f backup/database/data.sql

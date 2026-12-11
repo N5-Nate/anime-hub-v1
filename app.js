@@ -356,7 +356,7 @@ async function archiveAnimeEntry(selected){
    localStorage.setItem(archiveKey,JSON.stringify(nextArchive));
    localStorage.setItem(libraryKey,JSON.stringify(nextAnime));
   }catch(error){
-   try{if(previousArchive===null)localStorage.removeItem(archiveKey);else localStorage.setItem(archiveKey,previousArchive);}catch(rollbackError){console.error('Anime Hub archive rollback failed:',rollbackError);}
+   try{if(previousArchive===null)localStorage.removeItem(archiveKey);else localStorage.setItem(archiveKey,previousArchive);}catch(rollbackError){console.error('MUGENATE archive rollback failed:',rollbackError);}
    throw error;
   }
   archivedAnime=nextArchive;anime=nextAnime;return true;
@@ -398,7 +398,7 @@ async function restoreArchivedAnime(entry,candidate=null){
    localStorage.setItem(libraryKey,JSON.stringify(nextAnime));
    localStorage.setItem(archiveKey,JSON.stringify(nextArchive));
   }catch(error){
-   try{if(previousLibrary===null)localStorage.removeItem(libraryKey);else localStorage.setItem(libraryKey,previousLibrary);}catch(rollbackError){console.error('Anime Hub restore rollback failed:',rollbackError);}
+   try{if(previousLibrary===null)localStorage.removeItem(libraryKey);else localStorage.setItem(libraryKey,previousLibrary);}catch(rollbackError){console.error('MUGENATE restore rollback failed:',rollbackError);}
    throw error;
   }
  }else{
@@ -1080,7 +1080,7 @@ function openWorkspaceAuth(mode='signin'){
   document.body.classList.remove('landing-auth-mode');
   if(panel)panel.hidden=false;
   if($('guestSignInBtn'))$('guestSignInBtn').hidden=true;
-  setAuthMessage(mode==='signup'?'Create your free Anime Hub account to sync your collection across devices.':'Welcome back. Sign in to access your Anime Hub collection.');
+  setAuthMessage(mode==='signup'?'Create your free MUGENATE account to sync your collection across devices.':'Welcome back. Sign in to access your MUGENATE collection.');
   syncPublicLanding();
   if(panel)panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -1097,7 +1097,7 @@ function openLandingAuth(mode){
   if(panel){
     panel.hidden=false;
     $('guestSignInBtn').hidden=true;
-    setAuthMessage(mode==='signup'?'Create your free Anime Hub account to sync your collection across devices.':'Welcome back. Sign in to access your Anime Hub collection.');
+    setAuthMessage(mode==='signup'?'Create your free MUGENATE account to sync your collection across devices.':'Welcome back. Sign in to access your MUGENATE collection.');
   }
   render();
   if(panel)setTimeout(()=>$('authEmail')?.focus({preventScroll:true}),350);
@@ -1244,7 +1244,7 @@ function saveAnime(e){
     $('animeDialog').close();
     toast(old?'Anime updated':'Anime added');
   }catch(error){
-    console.error('Anime Hub save failed',error);
+    console.error('MUGENATE save failed',error);
     toast('Save failed: '+(error?.message||'check your connection and try again'));
   }
 }
@@ -1261,7 +1261,7 @@ $('deleteAnimeBtn').addEventListener('click',async()=>{
  if(!confirm('Move '+selected.title+' to your archive? All seasons, episodes, specials, films and watch status will be kept.'))return;
  button.disabled=true;setDeleteStatus('Saving anime and progress to your archive…','busy');
  try{await archiveAnimeEntry(selected);editorAnimeRef=null;$('animeDialog').close();render();renderArchivedAnime();setSyncStatus('Anime archived with progress preserved','ok');toast(selected.title+' moved to your archive.');}
- catch(error){console.error('Anime Hub archive failed:',error);setDeleteStatus('Archive was not completed. Your anime remains in your library. '+(error.message||'Please try again.'),'error');setSyncStatus('Archive failed · '+(error.message||'Please try again'),'error');}
+ catch(error){console.error('MUGENATE archive failed:',error);setDeleteStatus('Archive was not completed. Your anime remains in your library. '+(error.message||'Please try again.'),'error');setSyncStatus('Archive failed · '+(error.message||'Please try again'),'error');}
  finally{button.disabled=false;}
 });
 
@@ -1329,7 +1329,7 @@ async function loadDiscover(reset=false){
     discoverHasMore=Boolean(data?.has_more)&&results.length>0;discoverPage++;$('discoverResultsTitle').textContent=$('discoverStudio').value.trim()?'Anime from '+$('discoverStudio').value.trim():(query?'Search results for “'+query+'”':'Popular anime');renderDiscover();
     $('discoverResultsMeta').textContent=discoverItems.length?discoverItems.length+' anime shown'+(discoverHasMore?' · more available':''):'No anime found. Try another title or clear a filter.';
     $('discoverEmpty').hidden=discoverItems.length>0;
-  }catch(error){console.error('Anime Hub Discover:',error);$('discoverResultsMeta').textContent=error.message||'The catalogue is temporarily unavailable.';$('discoverEmpty').hidden=true;}
+  }catch(error){console.error('MUGENATE Discover:',error);$('discoverResultsMeta').textContent=error.message||'The catalogue is temporarily unavailable.';$('discoverEmpty').hidden=true;}
   finally{if(token===discoverRequestToken){discoverLoading=false;$('discoverLoadMoreBtn').disabled=!discoverHasMore;}}
 }
 async function addCatalogueEntry(item){
@@ -1350,12 +1350,12 @@ async function addDiscoverAnime(item){const entry=await addCatalogueEntry({...it
 $('discoverSearchBtn').addEventListener('click',()=>loadDiscover(true));$('discoverSearch').addEventListener('keydown',e=>{if(e.key==='Enter')loadDiscover(true);});$('discoverGenre').addEventListener('change',()=>{if($('discoverGenre').value.startsWith('anime:'))$('discoverSearch').value='';loadDiscover(true);});$('discoverStudio').addEventListener('keydown',e=>{if(e.key==='Enter')loadDiscover(true);});$('discoverYear').addEventListener('change',()=>loadDiscover(true));$('discoverSort').addEventListener('change',()=>loadDiscover(true));$('discoverResetBtn').addEventListener('click',()=>{$('discoverSearch').value='';$('discoverStudio').value='';$('discoverGenre').value='';$('discoverYear').value='';$('discoverSort').value='popularity.desc';loadDiscover(true);});$('discoverLoadMoreBtn').addEventListener('click',()=>loadDiscover(false));initDiscoverFilters();
 
 $('searchInput').addEventListener('input',render);$('statusFilter').addEventListener('change',render);$('exportBtn').addEventListener('click',exportData);
-function exportData(){const blob=new Blob([JSON.stringify({app:'Anime Hub',version:3,workspace,anime,archivedAnime},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=workspace==='test'?'anime-hub-test-collection.json':'anime-hub-collection.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function exportData(){const blob=new Blob([JSON.stringify({app:'MUGENATE',version:3,workspace,anime,archivedAnime},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=workspace==='test'?'anime-hub-test-collection.json':'anime-hub-collection.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $('importInput').addEventListener('change',async e=>{
  const file=e.target.files[0];if(!file)return;
  try{
   const data=JSON.parse(await file.text()),incoming=Array.isArray(data)?data:data.anime,incomingArchive=Array.isArray(data?.archivedAnime)?data.archivedAnime.map(normalize):[];
-  if(!Array.isArray(incoming))throw new Error('This file does not contain a valid Anime Hub collection.');
+  if(!Array.isArray(incoming))throw new Error('This file does not contain a valid MUGENATE collection.');
   if(workspace==='live'&&!activeCloudUser){toast('Please sign in before importing into an account');return;}
   const unique=new Map();
   for(const item of incoming.map(normalize)){const keys=animeIdentityKeys(item),existingKey=keys.find(key=>unique.has(key));if(existingKey)continue;for(const key of keys)unique.set(key,item);}
@@ -1380,7 +1380,7 @@ $('importInput').addEventListener('change',async e=>{
  }catch(error){toast('Import failed: '+(error.message||'Please check the file and try again.'));}
  e.target.value='';
 });
-// Legacy AniList artwork requests are disabled. New catalogue providers will be connected through the Anime Hub search system.
+// Legacy AniList artwork requests are disabled. New catalogue providers will be connected through the MUGENATE search system.
 // Check for a newer app shell whenever the installed app is opened. The worker uses skipWaiting(),
 // so an update can take control immediately; reload once so the page picks up the new HTML/JS/CSS.
 if('serviceWorker'in navigator&&location.protocol.startsWith('http')){
@@ -1477,7 +1477,7 @@ function handleAuthRedirectError() {
 
   const expired = /expired|invalid|otp_expired/i.test([errorCode, errorName, description].join(' '));
   const message = expired
-    ? 'That email link has expired or is no longer valid. Return to sign in and choose “Forgot password?” to request a fresh reset link. If you were confirming a new account, try signing in with that email and Anime Hub will offer to resend the confirmation link.'
+    ? 'That email link has expired or is no longer valid. Return to sign in and choose “Forgot password?” to request a fresh reset link. If you were confirming a new account, try signing in with that email and MUGENATE will offer to resend the confirmation link.'
     : 'We could not complete that email link. It may have already been used or may no longer be valid. Sign in or request a fresh link and try again.';
 
   // Keep normal app routing parameters, but remove one-time auth error details
@@ -1518,7 +1518,7 @@ function friendlyAuthError(error, mode) {
     return 'Choose a stronger password that you have not used elsewhere.';
   }
   if (/fetch|network|failed to connect|load failed/.test(message)) {
-    return 'Anime Hub could not reach the sign-in service. Check your connection and try again.';
+    return 'MUGENATE could not reach the sign-in service. Check your connection and try again.';
   }
   return mode === 'signup'
     ? 'We could not create the account just now. Please check your details and try again shortly.'
@@ -1533,7 +1533,7 @@ cloud.auth.onAuthStateChange((event, session) => {
     $('authSignedIn').hidden = true;
     $('passwordRecoveryRequest').hidden = true;
     $('passwordUpdatePanel').hidden = false;
-    $('passwordUpdateMessage').textContent = 'Choose a new password for your Anime Hub account.';
+    $('passwordUpdateMessage').textContent = 'Choose a new password for your MUGENATE account.';
   }
   // Token refreshes do not change the signed-in account and must not reload its library.
   if (event === 'TOKEN_REFRESHED') return;
@@ -1643,10 +1643,10 @@ if(requestedPublicProfile) {
         }).join('');
         $('publicAnimeGrid').innerHTML=visibleGroups||(animeList.length
           ?'<div class="public-collection-empty"><div class="public-empty-mark">✦</div><div class="eyebrow">COLLECTION SECTIONS</div><h3>No titles in these sections yet</h3><p>This member has chosen which parts of their collection to show. There are no anime to display in the selected sections right now.</p></div>'
-          :'<div class="public-collection-empty public-collection-empty-welcome"><div class="public-empty-mark">✦</div><div class="eyebrow">THE FIRST EPISODE</div><h3>Every great anime journey starts somewhere</h3><p>This collection is waiting for its first title. Check back soon to discover what this member watches, loves and recommends.</p><a class="subtle-button" href="./">Explore Anime Hub</a></div>');
+          :'<div class="public-collection-empty public-collection-empty-welcome"><div class="public-empty-mark">✦</div><div class="eyebrow">THE FIRST EPISODE</div><h3>Every great anime journey starts somewhere</h3><p>This collection is waiting for its first title. Check back soon to discover what this member watches, loves and recommends.</p><a class="subtle-button" href="./">Explore MUGENATE</a></div>');
       }
     } catch(error) {
-      console.error('Public Anime Hub profile:',error);
+      console.error('Public MUGENATE profile:',error);
       status.innerHTML='<div class="public-profile-empty"><div class="eyebrow">COULD NOT LOAD PROFILE</div><h1>Something went wrong</h1><p>Please refresh the page and try again.</p></div>';
     }
   }
@@ -2042,7 +2042,7 @@ async function maybeShowDiscoveryOnboarding(){
       <p class="discovery-onboarding-intro">You can jump straight in, or tell us what you enjoy and we'll help you find something to watch.</p>
       <div class="discovery-onboarding-choices">
         <button type="button" class="discovery-onboarding-choice" id="onboardingSkip">
-          <span class="onboarding-choice-icon">✦</span><strong>I know what I like</strong><small>Take me straight to my Anime Hub. I’ll explore in my own time.</small><span class="onboarding-choice-action">Enter Anime Hub →</span>
+          <span class="onboarding-choice-icon">✦</span><strong>I know what I like</strong><small>Take me straight to my MUGENATE. I’ll explore in my own time.</small><span class="onboarding-choice-action">Enter MUGENATE →</span>
         </button>
         <button type="button" class="discovery-onboarding-choice" id="onboardingPersonalise">
           <span class="onboarding-choice-icon">⌕</span><strong>Help me discover anime</strong><small>Choose a few genres and get a hand-picked starting point.</small><span class="onboarding-choice-action">Find recommendations →</span>
@@ -2073,7 +2073,7 @@ async function maybeShowDiscoveryOnboarding(){
   $('onboardingSkip').addEventListener('click',async()=>{
     $('onboardingSkip').disabled=true;
     try{await saveDiscoveryOnboarding([]);close();}
-    catch(error){$('onboardingStatus').textContent='Could not save your choice. Please try again.';$('onboardingSkip').disabled=false;console.error('Anime Hub onboarding:',error);}
+    catch(error){$('onboardingStatus').textContent='Could not save your choice. Please try again.';$('onboardingSkip').disabled=false;console.error('MUGENATE onboarding:',error);}
   });
   $('onboardingPersonalise').addEventListener('click',()=>{$('onboardingGenres').hidden=false;$('onboardingPersonalise').closest('.discovery-onboarding-choices').hidden=true;});
   $('onboardingBack').addEventListener('click',()=>{$('onboardingGenres').hidden=true;overlay.querySelector('.discovery-onboarding-choices').hidden=false;});
@@ -2089,7 +2089,7 @@ async function maybeShowDiscoveryOnboarding(){
       $('discoverSort').value='vote_average.desc';
       $('discoverResultsTitle').textContent='Highly rated anime to get you started';
       close();view('discover');
-    }catch(error){$('onboardingStatus').textContent='Could not save your preferences. Please try again.';button.disabled=false;button.textContent='Show my recommendations →';console.error('Anime Hub onboarding:',error);}
+    }catch(error){$('onboardingStatus').textContent='Could not save your preferences. Please try again.';button.disabled=false;button.textContent='Show my recommendations →';console.error('MUGENATE onboarding:',error);}
   });
 }
 async function openProfileEditor(focusAppearance=false){
@@ -2196,8 +2196,8 @@ $('copyProfileLinkBtn').addEventListener('click',copyPublicProfileLink);
 $('shareProfileBtn').addEventListener('click',async()=>{
   const url=$('profileShareUrl').textContent.trim();
   if(!url){profileStatus('Save a public username before sharing your profile.');return;}
-  const title=(currentProfile?.display_name||currentProfile?.username||'My')+' on Anime Hub';
-  const shareData={title,text:'Check out my anime profile on Anime Hub.',url};
+  const title=(currentProfile?.display_name||currentProfile?.username||'My')+' on MUGENATE';
+  const shareData={title,text:'Check out my anime profile on MUGENATE.',url};
   $('profileShareStatus').textContent='';
   if(typeof navigator.share==='function'){
     try{await navigator.share(shareData);$('profileShareStatus').textContent='Share sheet opened.';}
@@ -2267,7 +2267,7 @@ async function searchTmdb(query) {
       $('catalogueResults').append(card);
     });
   } catch (error) {
-    console.error('Anime Hub TMDB search:', error);
+    console.error('MUGENATE TMDB search:', error);
     $('catalogueSearchStatus').textContent = 'Search failed: ' + (error.message || 'Please try again.');
   } finally {
     $('catalogueSearchBtn').disabled = false;
@@ -2317,7 +2317,7 @@ $('findArtworkBtn').addEventListener('click', async () => {
     setSyncStatus(summary, 'ok');
     toast('Artwork added to ' + updated + ' of ' + checked + ' anime.');
   } catch (error) {
-    console.error('Anime Hub artwork enrichment:', error);
+    console.error('MUGENATE artwork enrichment:', error);
     setSyncStatus('Artwork search stopped · ' + (error.message || 'Please try again'), 'error');
     toast('Artwork search stopped: ' + (error.message || 'Please try again.'));
   } finally {
@@ -2370,7 +2370,7 @@ async function syncCollectionToCloud() {
     if (missing.length) throw new Error('Cloud verification failed for ' + missing.length + ' anime entr' + (missing.length === 1 ? 'y' : 'ies'));
     setSyncStatus('Cloud sync saved and verified (' + anime.length + ' anime)', 'ok');
   } catch (error) {
-    console.error('Anime Hub cloud sync:', error);
+    console.error('MUGENATE cloud sync:', error);
     setSyncStatus('Sync issue: ' + (error.message || 'Please try again'), 'error');
   } finally {
     cloudSyncRunning = false;
@@ -2461,7 +2461,7 @@ async function mergeGuestCollectionIntoAccount(){
     // Keep the in-memory account library untouched on failure. Guest source data
     // is deliberately retained until cloud and local verification both succeed.
     if(activeCloudUser?.id===targetUserId&&workspace==='live')anime=baseAnime;
-    console.error('Anime Hub guest collection transfer:',error);
+    console.error('MUGENATE guest collection transfer:',error);
     setSyncStatus('Your guest collection is still saved on this device. Transfer failed: '+(error.message||'Please try again'),'error');
   }finally{
     guestTransferRunning=false;
@@ -2544,9 +2544,9 @@ function renderStaffDashboard(){
   if(!access){
     const signedIn=!!cloudUser;
     $('staffDashboardTitle').textContent=signedIn?'Checking staff access':'Staff sign-in required';
-    $('staffDashboardDescription').textContent=signedIn?'Verifying your Anime Hub role and permissions…':'Sign in with an appointed staff account to open this workspace.';
+    $('staffDashboardDescription').textContent=signedIn?'Verifying your MUGENATE role and permissions…':'Sign in with an appointed staff account to open this workspace.';
     $('staffPermissionList').replaceChildren();
-    const p=document.createElement('p');p.className='owner-muted';p.textContent=signedIn?'Your workspace will appear once your account has been checked.':'This area is reserved for appointed Anime Hub staff.';$('staffPermissionList').append(p);
+    const p=document.createElement('p');p.className='owner-muted';p.textContent=signedIn?'Your workspace will appear once your account has been checked.':'This area is reserved for appointed MUGENATE staff.';$('staffPermissionList').append(p);
     $('staffFeedbackBtn').hidden=true;$('staffQueueEmpty').hidden=false;
     return;
   }
@@ -2590,7 +2590,7 @@ async function refreshOwnerDashboard() {
   if(error){
     ownerRoleActive=false;window.animeHubOwnerRoleActive=false;window.animeHubRoleAccess=null;
     if(panel)panel.hidden=true;updateWorkspaceAccess();renderStaffDashboard();
-    console.error('Anime Hub role access check:',error);return;
+    console.error('MUGENATE role access check:',error);return;
   }
   window.animeHubRoleAccess=data||null;
   ownerRoleActive=data?.role==='owner';
@@ -2848,7 +2848,7 @@ async function toggleUserSuspension(user) {
   const suspended = user.account_status === 'suspended';
   const message = suspended
     ? 'Restore access for ' + user.email + '?'
-    : 'Suspend ' + user.email + '? They will lose access to their Anime Hub collection until restored.';
+    : 'Suspend ' + user.email + '? They will lose access to their MUGENATE collection until restored.';
   if (!confirm(message)) return;
   const reason = suspended ? null : (prompt('Optional suspension reason:', 'Suspended by Owner') || 'Suspended by Owner');
   setOwnerStatus((suspended ? 'Restoring ' : 'Suspending ') + user.email + '…');
@@ -3126,7 +3126,7 @@ async function resendSignupConfirmation() {
     if (error) throw error;
     $('emailConfirmationMessage').textContent = 'If this address still needs confirmation, a new link has been sent. Check your inbox and spam folder.';
   } catch (error) {
-    console.error('Anime Hub confirmation resend:', error);
+    console.error('MUGENATE confirmation resend:', error);
     $('emailConfirmationMessage').textContent = 'We could not send another link just now. Please wait a little while and try again.';
   } finally {
     button.disabled = false;
@@ -3179,7 +3179,7 @@ async function handleAuthSession(session) {
     $('authSignedIn').hidden = true;
     $('passwordRecoveryRequest').hidden = true;
     $('passwordUpdatePanel').hidden = false;
-    setAuthMessage('Choose a new password for your Anime Hub account.');
+    setAuthMessage('Choose a new password for your MUGENATE account.');
     return;
   }
   if (!signedIn) {
@@ -3196,8 +3196,8 @@ async function handleAuthSession(session) {
     return;
   }
   setAuthMessage('Signed in as ' + cloudUser.email);
-  try { await loadMyProfile(); } catch(profileError) { console.error('Anime Hub profile:',profileError); }
-  try { await refreshOwnerDashboard(); } catch (roleError) { console.error('Anime Hub Owner dashboard:', roleError); }
+  try { await loadMyProfile(); } catch(profileError) { console.error('MUGENATE profile:',profileError); }
+  try { await refreshOwnerDashboard(); } catch (roleError) { console.error('MUGENATE Owner dashboard:', roleError); }
   if (workspace === 'test') { setSyncStatus('TEST MODE · cloud sync disabled; live data is protected', 'busy'); return; }
   anime = [];
   render();
@@ -3205,10 +3205,10 @@ async function handleAuthSession(session) {
     await loadCloudCollection(cloudUser);
     await mergeGuestCollectionIntoAccount();
   } catch (error) {
-    console.error('Anime Hub cloud load:', error);
+    console.error('MUGENATE cloud load:', error);
     setSyncStatus('Could not load cloud collection: ' + (error.message || 'Please try again'), 'error');
   }
-  try { await maybeShowDiscoveryOnboarding(); } catch (onboardingError) { console.error('Anime Hub first-time onboarding:', onboardingError); }
+  try { await maybeShowDiscoveryOnboarding(); } catch (onboardingError) { console.error('MUGENATE first-time onboarding:', onboardingError); }
 }
 async function requestPasswordRecovery() {
   const email = $('passwordRecoveryEmail').value.trim();
@@ -3221,7 +3221,7 @@ async function requestPasswordRecovery() {
     if (error) throw error;
     $('passwordRecoveryRequestMessage').textContent = 'If an account exists for that email, a password-reset link will be sent. Check your inbox and spam folder.';
   } catch (error) {
-    console.error('Anime Hub password recovery request:', error);
+    console.error('MUGENATE password recovery request:', error);
     $('passwordRecoveryRequestMessage').textContent = 'We could not send the reset email right now. Please try again shortly.';
   } finally {
     button.disabled = false;
@@ -3250,7 +3250,7 @@ async function updateRecoveredPassword() {
     $('signedInEmail').textContent = cloudUser?.email || activeCloudUser?.email || '';
     setAuthMessage('Your password has been updated successfully. You are now signed in.');
   } catch (error) {
-    console.error('Anime Hub password update:', error);
+    console.error('MUGENATE password update:', error);
     $('passwordUpdateMessage').textContent = error.message || 'We could not update your password. Please try again.';
   } finally {
     button.disabled = false;

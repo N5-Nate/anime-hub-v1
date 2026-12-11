@@ -1,0 +1,66 @@
+# MUGENATE pre-launch audit
+
+Last reviewed: 2026-12-11
+Scope: draft application branch and connected Supabase project. This is a pre-launch engineering review, not a production release approval.
+
+## Draft branch
+
+- Keep all work on `rebrand/mugenate-theme-system`.
+- Pull request #30 remains draft, open and unmerged.
+- Do not merge or deploy until the Owner explicitly approves.
+- The approved brand artwork is not yet present in `assets/brand/`; the image integration must wait for the upload.
+
+## Completed code-side checks
+
+- Browser JavaScript syntax checks pass.
+- Browser smoke suite passes, including guest navigation, guest collection persistence, archive/restore, settings/theme persistence, responsive layouts and service-worker update behaviour.
+- Catalogue Edge Function type-check and catalogue regression tests pass.
+- Role-infrastructure validation passes.
+- Existing browser storage namespaces remain unchanged for compatibility.
+- Frontend uses a Supabase publishable key; the TMDB and service-role credentials are read from Edge Function secrets rather than embedded in browser code.
+- The public catalogue Edge Function has an origin allow-list, request-method checks and server-side rate limiting.
+- Public profile fields are escaped before HTML insertion; avatar/banner URLs are restricted to HTTPS; YouTube video IDs are pattern-validated before iframe construction.
+
+## Accessibility improvements made on the draft
+
+- Added accessible names to the Discover title search, studio filter and library search.
+- Added a consistent keyboard `:focus-visible` indicator for links, buttons, form controls, summaries and tabindex controls.
+- Added reduced-motion support.
+- Added a browser regression test that checks visible form controls and buttons for accessible names and checks the focus/reduced-motion baseline.
+- Updated the stylesheet cache token and service-worker cache version together.
+
+## Supabase review (read-only)
+
+The connected project is active and healthy. Live RLS policies were inspected for the core collection, archive, profile, role, feedback and avatar-storage tables.
+
+- `anime_entries` and `anime_archive`: authenticated access is constrained to the caller's own `user_id`; write policies also require an active account.
+- `profiles`: direct row access is limited to the caller's own profile. Public profile access is through the narrow `get_public_anime_profile` RPC.
+- `user_roles`: members can read their own role; privileged role changes are routed through server-side functions.
+- Feedback tables: member identifiers are column-restricted; internal notes are role-gated; vote state is returned through a member-specific RPC.
+- Private role/permission tables, activity logs and catalogue rate-limit storage have RLS enabled and no direct member policies, giving them default-deny client access. Privileged functions provide the required narrow operations.
+- Authenticated-callable `SECURITY DEFINER` RPCs are flagged by the generic Supabase advisor. The checked owner-management and staff-management functions perform server-side owner/permission checks; member state functions bind their results to `auth.uid()`. Trigger-only functions are not granted to client roles.
+- `get_public_anime_profile` is intentionally callable by `anon` so public profile links work. It returns data only for profiles explicitly marked public; collection rows are included only when collection visibility is enabled. This is an intentional exception to the generic public-`SECURITY DEFINER` warning.
+
+### Remaining security action before public launch
+
+- Supabase currently reports **Leaked Password Protection disabled**. Enable Supabase Auth's leaked-password protection in the project Auth password-security settings before opening registration to the public. This is a project setting, not a repository change, and has not been changed as part of this read-only audit.
+
+## Low-priority database performance observations
+
+Supabase reports seven unindexed foreign-key relationships on the newer role/account-control tables and five indexes that have not yet been used. These are performance advisories, not evidence of broken access control. No live database schema or index changes were made during this audit. Review index candidates against actual query patterns before adding indexes; do not drop unused indexes solely because the project is still early in its usage.
+
+## Still requires the uploaded brand pack
+
+- Validate all 10 artwork exports and README against the approved filenames and dimensions.
+- Replace every temporary AH mark, including welcome, desktop sidebar, compact mobile header and About card.
+- Apply the approved wordmark/emblem lockups to desktop, tablet and iPhone layouts.
+- Replace favicon, PWA and Apple touch icons.
+- Update service-worker precache entries only after the files exist.
+- Verify GitHub Pages project-path URLs and installed-app update behaviour.
+
+## Final human/device checks
+
+- Review actual iPhone screenshots after integration, including top safe area, compact header, bottom navigation, settings, profile and public profile.
+- Test installed PWA icon and launch appearance on a real iPhone.
+- Re-run the full regression suite after asset integration.
+- Obtain explicit Owner approval before merging or deploying.

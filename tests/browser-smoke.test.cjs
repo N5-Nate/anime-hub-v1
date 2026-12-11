@@ -679,3 +679,33 @@ test('MUGENATE controls expose accessible names and global keyboard focus stylin
   }
 });
 
+
+
+test('MUGENATE public-profile rendering and catalogue credentials keep trust boundaries', async () => {
+  const app = await fs.promises.readFile(path.join(root,'app.js'),'utf8');
+  const feedback = await fs.promises.readFile(path.join(root,'feedback.js'),'utf8');
+  const edge = await fs.promises.readFile(path.join(root,'supabase/functions/tmdb-search/index.ts'),'utf8');
+  assert.match(app,/const displayName = esc\(data\.display_name/,
+    'public display names must be escaped before HTML insertion');
+  assert.match(app,/const username = esc\(data\.username/,
+    'public usernames must be escaped before HTML insertion');
+  assert.match(app,/const bio = esc\(data\.bio/,
+    'public bios must be escaped before HTML insertion');
+  assert.match(app,/url\.protocol === 'https:'/,
+    'profile image URLs must be HTTPS-only');
+  assert.match(app,/\^\[A-Za-z0-9_-\]\{6,20\}\$/.test\(trailer\.key\)/,
+    'YouTube iframe IDs must be validated before interpolation');
+  assert.doesNotMatch(app,/SUPABASE_SERVICE_ROLE_KEY|TMDB_READ_ACCESS_TOKEN|service_role/i,
+    'privileged service credentials must never be embedded in browser code');
+  assert.doesNotMatch(feedback,/\.innerHTML\s*=/,
+    'feedback content should be rendered with safe DOM text APIs');
+  assert.match(edge,/Deno\.env\.get\("SUPABASE_SERVICE_ROLE_KEY"\)/,
+    'the service role key must be read from the Edge Function secret store');
+  assert.match(edge,/Deno\.env\.get\("TMDB_READ_ACCESS_TOKEN"\)/,
+    'the TMDB token must be read from the Edge Function secret store');
+  assert.match(edge,/Access-Control-Allow-Origin": "https:\/\/n5-nate\.github\.io/,
+    'the public catalogue proxy must keep its production origin allow-list');
+  assert.match(edge,/check_anime_hub_catalogue_rate_limit/,
+    'the public catalogue proxy must keep server-side rate limiting');
+});
+

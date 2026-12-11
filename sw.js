@@ -43,7 +43,7 @@ self.addEventListener('fetch', event => {
         if (event.request.mode === 'navigate') {
           return (await caches.match('./index.html')) || Response.error();
         }
-        return new Response('Anime Hub is offline and this item is not cached.', {
+        return new Response('MUGENATE is offline and this item is not cached.', {
           status: 503,
           statusText: 'Offline',
           headers: { 'Content-Type': 'text/plain; charset=utf-8' }

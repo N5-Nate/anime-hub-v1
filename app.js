@@ -1619,7 +1619,7 @@ if(requestedPublicProfile) {
         : (!animeList.length&&!featuredList.length
           ? '<div class="public-profile-note"><span class="public-profile-note-mark">✦</span><div><strong>A new anime journey starts here</strong><p>This profile is ready to grow. Check back later to see the titles, favourites and milestones they add.</p></div></div>'
           : '');
-      hero.innerHTML = '<div class="public-profile-identity">'+(avatar?'<img class="public-profile-avatar" src="'+esc(avatar)+'" alt="'+displayName+' avatar">':'<div class="public-profile-avatar public-profile-avatar-fallback" aria-hidden="true">✦</div>')+'<div class="public-profile-names"><div class="eyebrow">ANIME HUB MEMBER</div><h1>'+displayName+'</h1><p>@'+username+'</p></div></div>'+(bio?'<p class="public-profile-bio">'+bio+'</p>':'')+stats+profileIntro;
+      hero.innerHTML = '<div class="public-profile-identity">'+(avatar?'<img class="public-profile-avatar" src="'+esc(avatar)+'" alt="'+displayName+' avatar">':'<div class="public-profile-avatar public-profile-avatar-fallback" aria-hidden="true">✦</div>')+'<div class="public-profile-names"><div class="eyebrow">MUGENATE MEMBER</div><h1>'+displayName+'</h1><p>@'+username+'</p></div></div>'+(bio?'<p class="public-profile-bio">'+bio+'</p>':'')+stats+profileIntro;
       if(featuredList.length) {
         $('publicFeaturedSection').hidden=false;
         $('publicFeaturedGrid').innerHTML=featuredList.map(renderPublicAnimeCard).join('');
@@ -2037,7 +2037,7 @@ async function maybeShowDiscoveryOnboarding(){
   overlay.className='discovery-onboarding-backdrop';
   overlay.innerHTML=`
     <section class="discovery-onboarding" role="dialog" aria-modal="true" aria-labelledby="discoveryOnboardingTitle">
-      <div class="eyebrow"><span class="eyebrow-line"></span> WELCOME TO ANIME HUB</div>
+      <div class="eyebrow"><span class="eyebrow-line"></span> WELCOME TO MUGENATE</div>
       <h2 id="discoveryOnboardingTitle">Your next anime adventure starts here.</h2>
       <p class="discovery-onboarding-intro">You can jump straight in, or tell us what you enjoy and we'll help you find something to watch.</p>
       <div class="discovery-onboarding-choices">

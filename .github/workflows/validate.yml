@@ -29,6 +29,9 @@ jobs:
       - name: Check browser JavaScript syntax
         run: node --check app.js && node --check feedback.js && node --check scripts/validate-mugenate-brand-assets.cjs
 
+      - name: Validate backup helper syntax
+        run: python3 -m py_compile scripts/backup_supabase_storage.py && python3 scripts/backup_supabase_storage.py --help >/dev/null
+
       - name: Install browser test dependency
         run: npm install --no-save --no-package-lock playwright@1.58.2
 

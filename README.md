@@ -1,6 +1,6 @@
 # MUGENATE
 
-**Your anime, your universe.** MUGENATE is a responsive, installable anime collection and discovery app, built as a static web front end with Supabase for accounts and cloud data.
+**YOUR UNIVERSE. YOUR STORY.** MUGENATE is a responsive, installable anime collection and discovery app, built as a static web front end with Supabase for accounts and cloud data.
 
 ## What it does
 

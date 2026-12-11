@@ -645,3 +645,37 @@ test('MUGENATE rebrand preserves every existing browser storage namespace', () =
   assert.match(app, /function userArchiveStorageKey\(userId\)\{return 'anime-hub-archive-user-'/);
   assert.doesNotMatch(app, /Anime Hub|ANIME HUB/);
 });
+
+
+test('MUGENATE controls expose accessible names and global keyboard focus styling', async () => {
+  const { context, page, pageErrors } = await openFreshApp();
+  try {
+    await enterGuestWorkspace(page);
+    const audit = await page.evaluate(() => {
+      const controls = [...document.querySelectorAll('input:not([type="hidden"]),select,textarea')]
+        .filter(el => el.getClientRects().length && !el.disabled);
+      const unnamedControls = controls.filter(el =>
+        !el.labels?.length &&
+        !el.getAttribute('aria-label') &&
+        !el.getAttribute('aria-labelledby') &&
+        !el.getAttribute('title')
+      ).map(el => ({tag:el.tagName,id:el.id,type:el.type||'',placeholder:el.placeholder||''}));
+      const unnamedButtons = [...document.querySelectorAll('button')]
+        .filter(el => el.getClientRects().length && !el.disabled)
+        .filter(el => !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !el.innerText.trim() && !el.getAttribute('title'))
+        .map(el => el.outerHTML.slice(0,180));
+      return {unnamedControls,unnamedButtons};
+    });
+    assert.deepEqual(audit.unnamedControls, [], 'every visible form control should have an accessible name');
+    assert.deepEqual(audit.unnamedButtons, [], 'every visible button should have an accessible name');
+    const css=await fs.promises.readFile(path.join(root,'styles.css'),'utf8');
+    assert.match(css, /:where\(a,button,input,select,textarea,summary,\[tabindex\]\):focus-visible/,
+      'all keyboard-operable controls should receive a visible focus indicator');
+    assert.match(css, /prefers-reduced-motion:reduce/,
+      'the interface should respect reduced-motion preferences');
+    assert.deepEqual(pageErrors, [], 'the accessibility baseline should not introduce browser errors');
+  } finally {
+    await context.close();
+  }
+});
+

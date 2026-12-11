@@ -69,6 +69,22 @@ function sanitizeHubThemeSettings(value={}) {
     accent:allowed('accents',settings.accent,'purple')
   };
 }
+function accessibleButtonText(colors) {
+  const luminance=hex=>{
+    const values=[0,2,4].map(index=>parseInt(hex.replace('#','').slice(index,index+2),16)/255);
+    const linear=values.map(value=>value<=.04045?value/12.92:Math.pow((value+.055)/1.055,2.4));
+    return .2126*linear[0]+.7152*linear[1]+.0722*linear[2];
+  };
+  const contrast=(a,b)=>{
+    const pair=[luminance(a),luminance(b)].sort((x,y)=>y-x);
+    return (pair[0]+.05)/(pair[1]+.05);
+  };
+  const candidates=['#101010','#ffffff'];
+  return candidates.sort((a,b)=>{
+    const score=color=>Math.min(...colors.map(stop=>contrast(color,stop)));
+    return score(b)-score(a);
+  })[0];
+}
 function applyHubTheme(theme='midnight',settings={}) {
   const safeTheme=HUB_THEMES.includes(theme)?theme:'midnight';
   const root=document.documentElement,style=root.style;
@@ -84,7 +100,7 @@ function applyHubTheme(theme='midnight',settings={}) {
     set('--panel',panels.panel);set('--panel2',panels.panel2);set('--line',panels.line);
     set('--hub-accent',accent.accent);set('--hub-accent-strong',accent.strong);set('--hub-accent-soft',accent.accent+'26');
     set('--purple',accent.accent);set('--purple2',accent.strong);set('--pink',accent.accent);
-    set('--hub-button',`linear-gradient(120deg,${accent.accent},${accent.strong})`);set('--hub-button-text','#101010');
+    set('--hub-button',`linear-gradient(120deg,${accent.accent},${accent.strong})`);set('--hub-button-text',accessibleButtonText([accent.accent,accent.strong]));
     set('--hub-glow',accent.accent+'33');
     set('--hub-welcome',`radial-gradient(ellipse at 80% 45%,${accent.strong}66 0%,${panels.panel2} 42%,${bg.bg} 78%)`);
   }

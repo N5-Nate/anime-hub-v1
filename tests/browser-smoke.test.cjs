@@ -540,3 +540,47 @@ test('cloud collection loading merges cached TV episode progress before replacin
   assert.ok(loader.includes('cloudItem.episodeGuide=cloudItem.episodeGuide||cachedItem.episodeGuide'),
     'a locally cached episode guide should survive if the cloud copy is missing it');
 });
+
+
+test('MUGENATE theme presets remain distinct, accessible and persistent', async () => {
+  const { context, page, pageErrors } = await openFreshApp();
+  try {
+    await enterGuestWorkspace(page);
+    await page.locator('.side-nav [data-view="settings"]').click();
+    await page.locator('#settingsPage').waitFor({ state: 'visible' });
+    await page.locator('[data-settings-panel="appearance"]').click();
+    await page.locator('[data-settings-section="appearance"]').waitFor({ state: 'visible' });
+    const expected = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','custom'];
+    assert.deepEqual(await page.locator('input[name="settingsTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected);
+    const contrast = (a,b) => {
+      const luminance = value => {
+        const hex=value.replace('#','');
+        const c=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));
+        return .2126*c[0]+.7152*c[1]+.0722*c[2];
+      };
+      const pair=[luminance(a),luminance(b)].sort((x,y)=>y-x);
+      return (pair[0]+.05)/(pair[1]+.05);
+    };
+    for (const theme of expected.filter(value => value !== 'custom')) {
+      await page.locator('input[name="settingsTheme"][value="'+theme+'"]').check();
+      const tokens=await page.evaluate(()=>{const s=getComputedStyle(document.documentElement);return {key:document.documentElement.dataset.hubTheme,background:s.getPropertyValue('--bg').trim(),panel:s.getPropertyValue('--panel').trim(),accent:s.getPropertyValue('--hub-accent').trim(),button:s.getPropertyValue('--hub-button').trim(),buttonText:s.getPropertyValue('--hub-button-text').trim()};});
+      assert.equal(tokens.key,theme,theme+' should apply to the whole document');
+      assert.ok(tokens.background&&tokens.panel&&tokens.accent,theme+' should define all core surface tokens');
+      const colors=[...tokens.button.matchAll(/#([0-9a-f]{6})/gi)].map(match=>'#'+match[1]);
+      assert.ok(colors.length>=2,theme+' should define a complete button gradient');
+      for(const color of colors)assert.ok(contrast(tokens.buttonText,color)>=4.5,theme+' button text must meet WCAG AA against '+color);
+    }
+    await page.locator('input[name="settingsTheme"][value="custom"]').check();
+    await page.locator('input[name="settingsBackground"][value="forest"]').check();
+    await page.locator('input[name="settingsPanel"][value="green"]').check();
+    await page.locator('input[name="settingsAccent"][value="volt"]').check();
+    const custom=await page.evaluate(()=>({key:document.documentElement.dataset.hubTheme,background:getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(),accent:getComputedStyle(document.documentElement).getPropertyValue('--hub-accent').trim(),buttonText:getComputedStyle(document.documentElement).getPropertyValue('--hub-button-text').trim()}));
+    assert.equal(custom.key,'custom');assert.equal(custom.background,'#101a18');assert.equal(custom.accent,'#ffd629');assert.equal(custom.buttonText,'#101010');
+    await page.locator('#saveSettingsThemeBtn').click();
+    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('anime-hub-guest-theme-v1')||'{}').theme_key==='custom');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.__animeHubAppReachedEnd===true,null,{timeout:20000});
+    assert.equal(await page.evaluate(()=>document.documentElement.dataset.hubTheme),'custom','custom appearance should survive a reload');
+    assert.deepEqual(pageErrors,[],'theme changes should not throw uncaught browser errors');
+  } finally { await context.close(); }
+});

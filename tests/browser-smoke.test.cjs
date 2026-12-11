@@ -693,7 +693,7 @@ test('MUGENATE public-profile rendering and catalogue credentials keep trust bou
     'public bios must be escaped before HTML insertion');
   assert.match(app,/url\.protocol === 'https:'/,
     'profile image URLs must be HTTPS-only');
-  assert.match(app,/\^\[A-Za-z0-9_-\]\{6,20\}\$/.test\(trailer\.key\)/,
+  assert.ok(app.includes('/^[A-Za-z0-9_-]{6,20}$/.test(trailer.key)'),
     'YouTube iframe IDs must be validated before interpolation');
   assert.doesNotMatch(app,/SUPABASE_SERVICE_ROLE_KEY|TMDB_READ_ACCESS_TOKEN|service_role/i,
     'privileged service credentials must never be embedded in browser code');

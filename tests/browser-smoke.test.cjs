@@ -441,7 +441,13 @@ test('iPhone home-screen install assets and service-worker precache are complete
   assert.match(html, /apple-mobile-web-app-capable/);
   assert.match(html, /rel="apple-touch-icon" href="\.\/assets\/apple-touch-icon\.png"/);
   assert.equal(manifest.name, 'MUGENATE');
+  assert.equal(manifest.short_name, 'MUGENATE');
+  assert.equal(manifest.theme_color, '#090817');
   assert.equal(manifest.display, 'standalone');
+  assert.match(html, /<title>MUGENATE<\\/title>/);
+  assert.match(html, /apple-mobile-web-app-title" content="MUGENATE"/);
+  assert.match(html, /name="theme-color" content="#090817"/);
+  assert.doesNotMatch(html, /Anime Hub|ANIME HUB/);
   for (const icon of manifest.icons) {
     assert.equal(fs.existsSync(path.join(root, icon.src.replace(/^\.\//, ''))), true, icon.src + ' should exist');
   }
@@ -626,3 +632,16 @@ for (const viewport of [
     }
   });
 }
+
+
+test('MUGENATE rebrand preserves every existing browser storage namespace', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /const LIVE_KEY='anime-hub-library-v1'/);
+  assert.match(app, /const GUEST_KEY='anime-hub-guest-library-v1'/);
+  assert.match(app, /const TEST_KEY='anime-hub-test-library-v1'/);
+  assert.match(app, /const GUEST_ARCHIVE_KEY='anime-hub-guest-archive-v1'/);
+  assert.match(app, /const TEST_ARCHIVE_KEY='anime-hub-test-archive-v1'/);
+  assert.match(app, /function userStorageKey\(userId\)\{return 'anime-hub-library-user-'/);
+  assert.match(app, /function userArchiveStorageKey\(userId\)\{return 'anime-hub-archive-user-'/);
+  assert.doesNotMatch(app, /Anime Hub|ANIME HUB/);
+});

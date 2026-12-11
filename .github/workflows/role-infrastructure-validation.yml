@@ -60,7 +60,7 @@ jobs:
           assert(html.includes('styles.css?v=20261211-visual1') && sw.includes('styles.css?v=20261211-visual1'), 'Stylesheet versions must match');
           assert(html.includes('app.js?v=20261210-roles1') && sw.includes('app.js?v=20261210-roles1'), 'App script versions must match');
           assert(html.includes('feedback.js?v=20261210-roles1') && sw.includes('feedback.js?v=20261210-roles1'), 'Feedback script versions must match');
-          assert(sw.includes("anime-hub-v178"), 'PWA cache key must be bumped');
+          assert(sw.includes("anime-hub-v179"), 'PWA cache key must be bumped');
           for (const name of [
             '20261210221546_anime_hub_role_infrastructure_foundation.sql',
             '20261210221603_anime_hub_role_permission_controls.sql',

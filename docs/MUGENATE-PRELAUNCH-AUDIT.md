@@ -62,7 +62,7 @@ Supabase reports seven unindexed foreign-key relationships on the newer role/acc
 
 - Existing responsive CSS includes desktop, intermediate tablet and mobile breakpoints, including narrower-phone rules.
 - The page declares `viewport-fit=cover`; existing mobile CSS accounts for both top and bottom iPhone safe-area insets, including standalone/PWA mode.
-- The existing automated suite exercises responsive viewports and theme persistence. This source review did not establish pixel-perfect visual correctness or contrast compliance for every theme; those require rendered-device review and a contrast pass after the new palette set is final.
+- The existing automated suite exercises responsive viewports and theme persistence. Automated WCAG AA checks now cover each preset's accent against the page background and panels, plus button text against both gradient stops; the custom builder also checks every available accent combination. This does not establish contrast for every text/control pairing or pixel-perfect visual correctness, which still require rendered-device review.
 - The mobile bottom navigation uses equal-flex links and a safe-area-aware fixed bar. No navigation geometry was changed in this audit.
 
 ## Final human/device checks

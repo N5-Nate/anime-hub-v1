@@ -566,6 +566,8 @@ test('MUGENATE theme presets remain distinct, accessible and persistent', async 
       const tokens=await page.evaluate(()=>{const s=getComputedStyle(document.documentElement);return {key:document.documentElement.dataset.hubTheme,background:s.getPropertyValue('--bg').trim(),panel:s.getPropertyValue('--panel').trim(),accent:s.getPropertyValue('--hub-accent').trim(),button:s.getPropertyValue('--hub-button').trim(),buttonText:s.getPropertyValue('--hub-button-text').trim()};});
       assert.equal(tokens.key,theme,theme+' should apply to the whole document');
       assert.ok(tokens.background&&tokens.panel&&tokens.accent,theme+' should define all core surface tokens');
+      assert.ok(contrast(tokens.accent,tokens.background)>=4.5,theme+' accent must meet WCAG AA on the page background');
+      assert.ok(contrast(tokens.accent,tokens.panel)>=4.5,theme+' accent must meet WCAG AA on cards and panels');
       const colors=[...tokens.button.matchAll(/#([0-9a-f]{6})/gi)].map(match=>'#'+match[1]);
       assert.ok(colors.length>=2,theme+' should define a complete button gradient');
       for(const color of colors)assert.ok(contrast(tokens.buttonText,color)>=4.5,theme+' button text must meet WCAG AA against '+color);

@@ -73,7 +73,7 @@ function applyHubTheme(theme='midnight',settings={}) {
   const safeTheme=HUB_THEMES.includes(theme)?theme:'midnight';
   const root=document.documentElement,style=root.style;
   root.dataset.hubTheme=safeTheme;
-  ['--bg','--panel','--panel2','--line','--muted','--hub-sidebar','--hub-nav-active','--hub-accent','--hub-accent-strong','--hub-accent-soft','--purple','--purple2','--pink','--hub-button','--hub-glow','--hub-welcome'].forEach(name=>style.removeProperty(name));
+  ['--bg','--panel','--panel2','--line','--muted','--hub-sidebar','--hub-nav-active','--hub-accent','--hub-accent-strong','--hub-accent-soft','--purple','--purple2','--pink','--hub-button','--hub-button-text','--hub-glow','--hub-welcome'].forEach(name=>style.removeProperty(name));
   if(safeTheme==='custom'){
     const selected=sanitizeHubThemeSettings(settings);
     const bg=HUB_THEME_PALETTES.backgrounds[selected.background];
@@ -84,7 +84,7 @@ function applyHubTheme(theme='midnight',settings={}) {
     set('--panel',panels.panel);set('--panel2',panels.panel2);set('--line',panels.line);
     set('--hub-accent',accent.accent);set('--hub-accent-strong',accent.strong);set('--hub-accent-soft',accent.accent+'26');
     set('--purple',accent.accent);set('--purple2',accent.strong);set('--pink',accent.accent);
-    set('--hub-button',`linear-gradient(120deg,${accent.accent},${accent.strong})`);
+    set('--hub-button',`linear-gradient(120deg,${accent.accent},${accent.strong})`);set('--hub-button-text','#101010');
     set('--hub-glow',accent.accent+'33');
     set('--hub-welcome',`radial-gradient(ellipse at 80% 45%,${accent.strong}66 0%,${panels.panel2} 42%,${bg.bg} 78%)`);
   }

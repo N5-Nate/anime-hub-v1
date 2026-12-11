@@ -1515,3 +1515,14 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 :root[data-hub-theme] .theme-choice input:checked+.theme-swatch{box-shadow:0 0 0 2px var(--hub-accent)}
 .theme-midnight{background:linear-gradient(135deg,#090817,#9874ed)}.theme-sakura{background:linear-gradient(135deg,#241529,#f0a9cc)}.theme-ocean{background:linear-gradient(135deg,#103039,#70d3d0)}.theme-ember{background:linear-gradient(135deg,#2b1420,#ff713d)}.theme-emerald{background:linear-gradient(135deg,#15332b,#8ccb9a)}.theme-crimson{background:linear-gradient(135deg,#2a1b25,#f07886)}.theme-amethyst{background:linear-gradient(135deg,#38265b,#d6a94f)}.theme-arctic{background:linear-gradient(135deg,#071329,#003594)}.theme-volt{background:linear-gradient(135deg,#090a0d,#ffd629)}
 .profile-theme-preview{border-color:var(--line)}
+
+/* Public profile hero follows the same preset identities as the private hub. */
+.public-profile-hero.theme-midnight{--profile-accent:#9874ed;background:radial-gradient(ellipse at 90% 0%,#9874ed33,transparent 48%),linear-gradient(140deg,#100d24,#241c43)}
+.public-profile-hero.theme-sakura{--profile-accent:#f0a9cc;background:radial-gradient(ellipse at 90% 0%,#f0a9cc33,transparent 48%),linear-gradient(140deg,#1d1023,#39203b)}
+.public-profile-hero.theme-ocean{--profile-accent:#70d3d0;background:radial-gradient(ellipse at 90% 0%,#70d3d033,transparent 48%),linear-gradient(140deg,#0b252b,#17434a)}
+.public-profile-hero.theme-ember{--profile-accent:#ff713d;background:radial-gradient(ellipse at 90% 0%,#ff713d33,transparent 48%),linear-gradient(140deg,#230f1a,#481d2b)}
+.public-profile-hero.theme-emerald{--profile-accent:#8ccb9a;background:radial-gradient(ellipse at 90% 0%,#8ccb9a33,transparent 48%),linear-gradient(140deg,#102720,#1d493b)}
+.public-profile-hero.theme-crimson{--profile-accent:#f07886;background:radial-gradient(ellipse at 90% 0%,#f0788633,transparent 48%),linear-gradient(140deg,#21151c,#3a2633)}
+.public-profile-hero.theme-amethyst{--profile-accent:#d6a94f;background:radial-gradient(ellipse at 90% 0%,#8055c933,transparent 48%),linear-gradient(140deg,#1d1530,#38265b)}
+.public-profile-hero.theme-arctic{--profile-accent:#559bff;background:radial-gradient(ellipse at 90% 0%,#1764d233,transparent 48%),linear-gradient(140deg,#091a36,#122b53)}
+.public-profile-hero.theme-volt{--profile-accent:#ffd629;background:radial-gradient(ellipse at 90% 0%,#ffd62933,transparent 48%),linear-gradient(140deg,#101114,#302819)}

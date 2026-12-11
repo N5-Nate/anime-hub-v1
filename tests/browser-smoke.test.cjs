@@ -5,6 +5,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
+function relativeLuminance(hex) {
+  const channels=[0,2,4].map(index=>parseInt(hex.replace('#','').slice(index,index+2),16)/255);
+  const linear=channels.map(value=>value<=0.04045?value/12.92:Math.pow((value+0.055)/1.055,2.4));
+  return 0.2126*linear[0]+0.7152*linear[1]+0.0722*linear[2];
+}
+function contrast(a,b) {
+  const pair=[relativeLuminance(a),relativeLuminance(b)].sort((x,y)=>y-x);
+  return (pair[0]+0.05)/(pair[1]+0.05);
+}
+
 const root = path.resolve(__dirname, '..');
 let server;
 let browser;
@@ -381,10 +391,10 @@ test('guest export includes both active and archived collection data', async () 
     const downloadPromise = page.waitForEvent('download');
     await page.locator('#exportBtn').click();
     const download = await downloadPromise;
-    assert.equal(download.suggestedFilename(), 'anime-hub-collection.json');
+    assert.equal(download.suggestedFilename(), 'mugenate-collection.json');
     const downloadPath = await download.path();
     const exported = JSON.parse(require('node:fs').readFileSync(downloadPath, 'utf8'));
-    assert.equal(exported.app, 'Anime Hub');
+    assert.equal(exported.app, 'MUGENATE');
     assert.equal(exported.anime.length, 1);
     assert.equal(exported.anime[0].id, active.id);
     assert.equal(exported.archivedAnime.length, 1);
@@ -440,8 +450,14 @@ test('iPhone home-screen install assets and service-worker precache are complete
   const worker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   assert.match(html, /apple-mobile-web-app-capable/);
   assert.match(html, /rel="apple-touch-icon" href="\.\/assets\/apple-touch-icon\.png"/);
-  assert.equal(manifest.name, 'Anime Hub');
+  assert.equal(manifest.name, 'MUGENATE');
+  assert.equal(manifest.short_name, 'MUGENATE');
+  assert.equal(manifest.theme_color, '#090817');
   assert.equal(manifest.display, 'standalone');
+  assert.match(html, /<title>MUGENATE<\/title>/);
+  assert.match(html, /apple-mobile-web-app-title" content="MUGENATE"/);
+  assert.match(html, /name="theme-color" content="#090817"/);
+  assert.doesNotMatch(html, /Anime Hub|ANIME HUB/);
   for (const icon of manifest.icons) {
     assert.equal(fs.existsSync(path.join(root, icon.src.replace(/^\.\//, ''))), true, icon.src + ' should exist');
   }
@@ -474,6 +490,18 @@ test('guest can save an appearance locally and close Settings without changing n
     await page.locator('#settingsPage').waitFor({ state: 'visible' });
     await page.locator('.settings-tab[data-settings-panel="appearance"]').click();
     await page.locator('#settingsPage label.theme-choice').filter({ has: page.locator('input[name="settingsTheme"][value="sakura"]') }).locator('b').click();
+    for (const accent of ['purple','sakura','ocean','ember','emerald','crimson','gold','ice','volt']) {
+      const tokens=await page.evaluate(accent=>{
+        applyHubTheme('custom',{background:'midnight',panel:'purple',accent});
+        const style=getComputedStyle(document.documentElement);
+        return {button:style.getPropertyValue('--hub-button').trim(),text:style.getPropertyValue('--hub-button-text').trim()};
+      },accent);
+      const stops=[...tokens.button.matchAll(/#([0-9a-f]{6})/gi)].map(match=>'#'+match[1]);
+      assert.ok(stops.length>=2,accent+' custom button gradient should define both stops');
+      for(const stop of stops)assert.ok(contrast(tokens.text,stop)>=4.5,accent+' custom button text must meet WCAG AA against '+stop);
+    }
+    // This test deliberately saves the Sakura preset; custom palette controls must remain hidden.
+    await page.locator('#settingsThemeCustomControls').waitFor({ state: 'hidden' });
     await page.locator('#saveSettingsThemeBtn').click();
     await page.waitForFunction(() => {
       const saved = JSON.parse(localStorage.getItem('anime-hub-guest-theme-v1') || 'null');
@@ -540,3 +568,166 @@ test('cloud collection loading merges cached TV episode progress before replacin
   assert.ok(loader.includes('cloudItem.episodeGuide=cloudItem.episodeGuide||cachedItem.episodeGuide'),
     'a locally cached episode guide should survive if the cloud copy is missing it');
 });
+
+
+test('MUGENATE theme presets remain distinct, accessible and persistent', async () => {
+  const { context, page, pageErrors } = await openFreshApp();
+  try {
+    await enterGuestWorkspace(page);
+    await page.locator('.side-nav [data-view="settings"]').click();
+    await page.locator('#settingsPage').waitFor({ state: 'visible' });
+    await page.locator('[data-settings-panel="appearance"]').click();
+    await page.locator('[data-settings-section="appearance"]').waitFor({ state: 'visible' });
+    const expected = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','custom'];
+    assert.deepEqual(await page.locator('input[name="settingsTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected);
+    const contrast = (a,b) => {
+      const luminance = value => {
+        const hex=value.replace('#','');
+        const c=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));
+        return .2126*c[0]+.7152*c[1]+.0722*c[2];
+      };
+      const pair=[luminance(a),luminance(b)].sort((x,y)=>y-x);
+      return (pair[0]+.05)/(pair[1]+.05);
+    };
+    for (const theme of expected.filter(value => value !== 'custom')) {
+      await page.locator('label.theme-choice:has(input[name="settingsTheme"][value="'+theme+'"])').click();
+      const tokens=await page.evaluate(()=>{const s=getComputedStyle(document.documentElement);return {key:document.documentElement.dataset.hubTheme,background:s.getPropertyValue('--bg').trim(),panel:s.getPropertyValue('--panel').trim(),accent:s.getPropertyValue('--hub-accent').trim(),button:s.getPropertyValue('--hub-button').trim(),buttonText:s.getPropertyValue('--hub-button-text').trim()};});
+      assert.equal(tokens.key,theme,theme+' should apply to the whole document');
+      assert.ok(tokens.background&&tokens.panel&&tokens.accent,theme+' should define all core surface tokens');
+      assert.ok(contrast(tokens.accent,tokens.background)>=4.5,theme+' accent must meet WCAG AA on the page background');
+      assert.ok(contrast(tokens.accent,tokens.panel)>=4.5,theme+' accent must meet WCAG AA on cards and panels');
+      const colors=[...tokens.button.matchAll(/#([0-9a-f]{6})/gi)].map(match=>'#'+match[1]);
+      assert.ok(colors.length>=2,theme+' should define a complete button gradient');
+      for(const color of colors)assert.ok(contrast(tokens.buttonText,color)>=4.5,theme+' button text must meet WCAG AA against '+color);
+    }
+    await page.locator('label.theme-choice:has(input[name="settingsTheme"][value="custom"])').click();
+    await page.locator('label.palette-choice:has(input[name="settingsBackground"][value="forest"])').click();
+    await page.locator('label.palette-choice:has(input[name="settingsPanel"][value="green"])').click();
+    await page.locator('label.palette-choice:has(input[name="settingsAccent"][value="volt"])').click();
+    const custom=await page.evaluate(()=>({key:document.documentElement.dataset.hubTheme,background:getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(),accent:getComputedStyle(document.documentElement).getPropertyValue('--hub-accent').trim(),buttonText:getComputedStyle(document.documentElement).getPropertyValue('--hub-button-text').trim()}));
+    assert.equal(custom.key,'custom');assert.equal(custom.background,'#101a18');assert.equal(custom.accent,'#ffd629');assert.equal(custom.buttonText,'#101010');
+    await page.locator('#saveSettingsThemeBtn').click();
+    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('anime-hub-guest-theme-v1')||'{}').theme_key==='custom');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.__animeHubAppReachedEnd===true,null,{timeout:20000});
+    assert.equal(await page.evaluate(()=>document.documentElement.dataset.hubTheme),'custom','custom appearance should survive a reload');
+    assert.deepEqual(pageErrors,[],'theme changes should not throw uncaught browser errors');
+  } finally { await context.close(); }
+});
+
+
+for (const viewport of [
+  { name: 'desktop', width: 1440, height: 900 },
+  { name: 'tablet', width: 820, height: 1180 },
+  { name: 'iPhone', width: 390, height: 844 }
+]) {
+  test('MUGENATE appearance controls fit the ' + viewport.name + ' layout', async () => {
+    const { context, page, pageErrors } = await openFreshApp();
+    try {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await enterGuestWorkspace(page);
+      await page.locator('[data-view="settings"]:visible').first().click();
+      await page.locator('#settingsPage').waitFor({ state: 'visible' });
+      await page.locator('[data-settings-panel="appearance"]').click();
+      await page.locator('[data-settings-section="appearance"]').waitFor({ state: 'visible' });
+      await page.locator('label.theme-choice:has(input[name="settingsTheme"][value="volt"])').click();
+      const layout = await page.evaluate(() => {
+        const labels = [...document.querySelectorAll('input[name="settingsTheme"]')].map(input => {
+          const rect=input.closest('label.theme-choice').getBoundingClientRect();
+          return {left:rect.left,right:rect.right,width:rect.width};
+        });
+        return {
+          viewport:document.documentElement.clientWidth,
+          document:document.documentElement.scrollWidth,
+          labels,
+          theme:document.documentElement.dataset.hubTheme
+        };
+      });
+      assert.equal(layout.theme,'volt');
+      assert.ok(layout.document <= layout.viewport + 2,
+        viewport.name+' appearance settings should not create horizontal overflow: '+JSON.stringify(layout));
+      assert.ok(layout.labels.every(item => item.left >= -1 && item.right <= layout.viewport + 1 && item.width > 0),
+        viewport.name+' theme choices should remain inside the viewport: '+JSON.stringify(layout.labels));
+      assert.deepEqual(pageErrors, [], viewport.name+' appearance controls should not throw browser errors');
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+
+test('MUGENATE rebrand preserves every existing browser storage namespace', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  assert.match(app, /const LIVE_KEY='anime-hub-library-v1'/);
+  assert.match(app, /const GUEST_KEY='anime-hub-guest-library-v1'/);
+  assert.match(app, /const TEST_KEY='anime-hub-test-library-v1'/);
+  assert.match(app, /const GUEST_ARCHIVE_KEY='anime-hub-guest-archive-v1'/);
+  assert.match(app, /const TEST_ARCHIVE_KEY='anime-hub-test-archive-v1'/);
+  assert.match(app, /function userStorageKey\(userId\)\{return 'anime-hub-library-user-'/);
+  assert.match(app, /function userArchiveStorageKey\(userId\)\{return 'anime-hub-archive-user-'/);
+  assert.doesNotMatch(app, /Anime Hub|ANIME HUB/);
+});
+
+
+test('MUGENATE controls expose accessible names and global keyboard focus styling', async () => {
+  const { context, page, pageErrors } = await openFreshApp();
+  try {
+    await enterGuestWorkspace(page);
+    const audit = await page.evaluate(() => {
+      const controls = [...document.querySelectorAll('input:not([type="hidden"]),select,textarea')]
+        .filter(el => el.getClientRects().length && !el.disabled);
+      const unnamedControls = controls.filter(el =>
+        !el.labels?.length &&
+        !el.getAttribute('aria-label') &&
+        !el.getAttribute('aria-labelledby') &&
+        !el.getAttribute('title')
+      ).map(el => ({tag:el.tagName,id:el.id,type:el.type||'',placeholder:el.placeholder||''}));
+      const unnamedButtons = [...document.querySelectorAll('button')]
+        .filter(el => el.getClientRects().length && !el.disabled)
+        .filter(el => !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !el.innerText.trim() && !el.getAttribute('title'))
+        .map(el => el.outerHTML.slice(0,180));
+      return {unnamedControls,unnamedButtons};
+    });
+    assert.deepEqual(audit.unnamedControls, [], 'every visible form control should have an accessible name');
+    assert.deepEqual(audit.unnamedButtons, [], 'every visible button should have an accessible name');
+    const css=await fs.promises.readFile(path.join(root,'styles.css'),'utf8');
+    assert.match(css, /:where\(a,button,input,select,textarea,summary,\[tabindex\]\):focus-visible/,
+      'all keyboard-operable controls should receive a visible focus indicator');
+    assert.match(css, /prefers-reduced-motion:reduce/,
+      'the interface should respect reduced-motion preferences');
+    assert.deepEqual(pageErrors, [], 'the accessibility baseline should not introduce browser errors');
+  } finally {
+    await context.close();
+  }
+});
+
+
+
+test('MUGENATE public-profile rendering and catalogue credentials keep trust boundaries', async () => {
+  const app = await fs.promises.readFile(path.join(root,'app.js'),'utf8');
+  const feedback = await fs.promises.readFile(path.join(root,'feedback.js'),'utf8');
+  const edge = await fs.promises.readFile(path.join(root,'supabase/functions/tmdb-search/index.ts'),'utf8');
+  assert.match(app,/const displayName = esc\(data\.display_name/,
+    'public display names must be escaped before HTML insertion');
+  assert.match(app,/const username = esc\(data\.username/,
+    'public usernames must be escaped before HTML insertion');
+  assert.match(app,/const bio = esc\(data\.bio/,
+    'public bios must be escaped before HTML insertion');
+  assert.match(app,/url\.protocol === 'https:'/,
+    'profile image URLs must be HTTPS-only');
+  assert.ok(app.includes('/^[A-Za-z0-9_-]{6,20}$/.test(trailer.key)'),
+    'YouTube iframe IDs must be validated before interpolation');
+  assert.doesNotMatch(app,/SUPABASE_SERVICE_ROLE_KEY|TMDB_READ_ACCESS_TOKEN|service_role/i,
+    'privileged service credentials must never be embedded in browser code');
+  assert.doesNotMatch(feedback,/\.innerHTML\s*=/,
+    'feedback content should be rendered with safe DOM text APIs');
+  assert.match(edge,/Deno\.env\.get\("SUPABASE_SERVICE_ROLE_KEY"\)/,
+    'the service role key must be read from the Edge Function secret store');
+  assert.match(edge,/Deno\.env\.get\("TMDB_READ_ACCESS_TOKEN"\)/,
+    'the TMDB token must be read from the Edge Function secret store');
+  assert.match(edge,/Access-Control-Allow-Origin": "https:\/\/n5-nate\.github\.io/,
+    'the public catalogue proxy must keep its production origin allow-list');
+  assert.match(edge,/check_anime_hub_catalogue_rate_limit/,
+    'the public catalogue proxy must keep server-side rate limiting');
+});
+

@@ -602,7 +602,7 @@ for (const viewport of [
       await page.locator('#settingsPage').waitFor({ state: 'visible' });
       await page.locator('[data-settings-panel="appearance"]').click();
       await page.locator('[data-settings-section="appearance"]').waitFor({ state: 'visible' });
-      await page.locator('label.theme-choice:has(input[name="settingsTheme"][value="volt"])').click({ force: true });
+      await page.locator('label.theme-choice:has(input[name="settingsTheme"][value="volt"])').click();
       const layout = await page.evaluate(() => {
         const labels = [...document.querySelectorAll('input[name="settingsTheme"]')].map(input => {
           const rect=input.closest('label.theme-choice').getBoundingClientRect();

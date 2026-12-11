@@ -604,13 +604,17 @@ for (const viewport of [
       await page.locator('[data-settings-section="appearance"]').waitFor({ state: 'visible' });
       await page.locator('label.theme-choice:has(input[name="settingsTheme"][value="volt"])').click({ force: true });
       const layout = await page.evaluate(() => {
-        const selected = document.querySelector('input[name="settingsTheme"][value="volt"]');
-        const options = selected?.closest('.profile-theme-options');
-        if (!options) return { missingOptions: true, viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth, theme: document.documentElement.dataset.hubTheme };
-        const labels = [...options.querySelectorAll('.theme-choice')].map(node => {
-          const rect=node.getBoundingClientRect();
+        const labels = [...document.querySelectorAll('input[name="settingsTheme"]')].map(input => {
+          const rect=input.closest('label.theme-choice').getBoundingClientRect();
           return {left:rect.left,right:rect.right,width:rect.width};
         });
+        return {
+          viewport:document.documentElement.clientWidth,
+          document:document.documentElement.scrollWidth,
+          labels,
+          theme:document.documentElement.dataset.hubTheme
+        };
+      });
         return {
           viewport:document.documentElement.clientWidth,
           document:document.documentElement.scrollWidth,

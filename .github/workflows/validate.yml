@@ -32,6 +32,9 @@ jobs:
       - name: Validate backup helper syntax
         run: python3 -m py_compile scripts/backup_supabase_storage.py && python3 scripts/backup_supabase_storage.py --help >/dev/null
 
+      - name: Parse encrypted backup workflow YAML
+        run: npx --yes prettier@3.6.2 .github/workflows/mugenate-backup.yml >/dev/null
+
       - name: Install browser test dependency
         run: npm install --no-save --no-package-lock playwright@1.58.2
 

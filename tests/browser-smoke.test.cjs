@@ -500,7 +500,8 @@ test('guest can save an appearance locally and close Settings without changing n
       assert.ok(stops.length>=2,accent+' custom button gradient should define both stops');
       for(const stop of stops)assert.ok(contrast(tokens.text,stop)>=4.5,accent+' custom button text must meet WCAG AA against '+stop);
     }
-    await page.locator('label.palette-choice:has(input[name="settingsAccent"][value="volt"])').click();
+    // This test deliberately saves the Sakura preset; custom palette controls must remain hidden.
+    await page.locator('#settingsThemeCustomControls').waitFor({ state: 'hidden' });
     await page.locator('#saveSettingsThemeBtn').click();
     await page.waitForFunction(() => {
       const saved = JSON.parse(localStorage.getItem('anime-hub-guest-theme-v1') || 'null');

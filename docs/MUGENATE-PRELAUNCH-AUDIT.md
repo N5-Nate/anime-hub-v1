@@ -51,12 +51,19 @@ Supabase reports seven unindexed foreign-key relationships on the newer role/acc
 
 ## Still requires the uploaded brand pack
 
-- Validate all 10 artwork exports and README against the approved filenames and dimensions.
+- Validate all 10 artwork exports and README against the approved filenames and dimensions using `node scripts/validate-mugenate-brand-assets.cjs` after upload. The script is deliberately excluded from pre-upload CI because the pack is not yet in the repository.
 - Replace every temporary AH mark, including welcome, desktop sidebar, compact mobile header and About card.
 - Apply the approved wordmark/emblem lockups to desktop, tablet and iPhone layouts.
 - Replace favicon, PWA and Apple touch icons.
 - Update service-worker precache entries only after the files exist.
 - Verify GitHub Pages project-path URLs and installed-app update behaviour.
+
+## Responsive and theme audit notes
+
+- Existing responsive CSS includes desktop, intermediate tablet and mobile breakpoints, including narrower-phone rules.
+- The page declares `viewport-fit=cover`; existing mobile CSS accounts for both top and bottom iPhone safe-area insets, including standalone/PWA mode.
+- The existing automated suite exercises responsive viewports and theme persistence. This source review did not establish pixel-perfect visual correctness or contrast compliance for every theme; those require rendered-device review and a contrast pass after the new palette set is final.
+- The mobile bottom navigation uses equal-flex links and a safe-area-aware fixed bar. No navigation geometry was changed in this audit.
 
 ## Final human/device checks
 

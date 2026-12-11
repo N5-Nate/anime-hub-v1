@@ -480,6 +480,17 @@ test('guest can save an appearance locally and close Settings without changing n
     await page.locator('#settingsPage').waitFor({ state: 'visible' });
     await page.locator('.settings-tab[data-settings-panel="appearance"]').click();
     await page.locator('#settingsPage label.theme-choice').filter({ has: page.locator('input[name="settingsTheme"][value="sakura"]') }).locator('b').click();
+    for (const accent of ['purple','sakura','ocean','ember','emerald','crimson','gold','ice','volt']) {
+      const tokens=await page.evaluate(accent=>{
+        applyHubTheme('custom',{background:'midnight',panel:'purple',accent});
+        const style=getComputedStyle(document.documentElement);
+        return {button:style.getPropertyValue('--hub-button').trim(),text:style.getPropertyValue('--hub-button-text').trim()};
+      },accent);
+      const stops=[...tokens.button.matchAll(/#([0-9a-f]{6})/gi)].map(match=>'#'+match[1]);
+      assert.ok(stops.length>=2,accent+' custom button gradient should define both stops');
+      for(const stop of stops)assert.ok(contrast(tokens.text,stop)>=4.5,accent+' custom button text must meet WCAG AA against '+stop);
+    }
+    await page.locator('label.palette-choice:has(input[name="settingsAccent"][value="volt"])').click();
     await page.locator('#saveSettingsThemeBtn').click();
     await page.waitForFunction(() => {
       const saved = JSON.parse(localStorage.getItem('anime-hub-guest-theme-v1') || 'null');

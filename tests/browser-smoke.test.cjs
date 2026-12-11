@@ -444,7 +444,7 @@ test('iPhone home-screen install assets and service-worker precache are complete
   assert.equal(manifest.short_name, 'MUGENATE');
   assert.equal(manifest.theme_color, '#090817');
   assert.equal(manifest.display, 'standalone');
-  assert.match(html, /<title>MUGENATE<\\/title>/);
+  assert.match(html, /<title>MUGENATE<\/title>/);
   assert.match(html, /apple-mobile-web-app-title" content="MUGENATE"/);
   assert.match(html, /name="theme-color" content="#090817"/);
   assert.doesNotMatch(html, /Anime Hub|ANIME HUB/);

@@ -27,7 +27,7 @@ jobs:
           node-version: 22
 
       - name: Check browser JavaScript syntax
-        run: node --check app.js && node --check feedback.js
+        run: node --check app.js && node --check feedback.js && node --check scripts/validate-mugenate-brand-assets.cjs
 
       - name: Install browser test dependency
         run: npm install --no-save --no-package-lock playwright@1.58.2

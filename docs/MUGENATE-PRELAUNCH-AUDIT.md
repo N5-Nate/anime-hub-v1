@@ -43,7 +43,7 @@ The connected project is active and healthy. Live RLS policies were inspected fo
 
 ### Remaining security action before public launch
 
-- Supabase currently reports **Leaked Password Protection disabled**. Enable Supabase Auth's leaked-password protection in the project Auth password-security settings before opening registration to the public. This is a project setting, not a repository change, and has not been changed as part of this read-only audit.
+- Supabase currently reports **Leaked Password Protection disabled**. The current Free plan does not include this protection, so it cannot be enabled without changing plans. Treat this as a documented launch limitation: consider a plan upgrade before public registration; if remaining on Free, retain email confirmation, enforce strong passwords, keep auth rate limits in place and monitor abuse. This is a project-plan limitation, not a repository change.
 
 ## Low-priority database performance observations
 
@@ -75,4 +75,4 @@ Supabase reports seven unindexed foreign-key relationships on the newer role/acc
 ## Additional account and deployment observations
 
 - The browser client uses Supabase's default persistent session storage. Closing and reopening the browser does not itself guarantee a sign-out; token refresh can keep a valid session alive. A short idle/close timeout is not currently enforced in the client. Treat the desired session lifetime as a product/security decision before changing it, because it affects every member and installed-PWA behaviour.
-- The live Supabase migration ledger contains 30 versions, while the current repository contains 22 SQL migration files. Several live migration versions do not have a same-version file in the repository, and four repository migration filenames are not recorded under those exact versions in the live ledger. Some differences may be timestamp/name changes or migrations applied outside version control; the exact SQL equivalence has not been established. This is a migration-history/rebuildability gap to reconcile before relying on automated fresh-project provisioning. No attempt was made to replay or rewrite migration history.
+- The live Supabase migration ledger contains 31 applied versions, while the current repository contains 22 SQL migration files. Several live migration versions do not have a same-version file in the repository, and four repository migration filenames are not recorded under those exact versions in the live ledger. Some differences may be timestamp/name changes or migrations applied outside version control; the exact SQL equivalence has not been established. This is a migration-history/rebuildability gap to reconcile before relying on automated fresh-project provisioning. No attempt was made to replay or rewrite migration history.

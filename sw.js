@@ -1,7 +1,7 @@
 // Bump the cache key on every app release so installed PWAs install the new worker.
-const CACHE = 'anime-hub-v182';
+const CACHE = 'anime-hub-v183';
 const CACHE_PREFIX = 'anime-hub-';
-const FILES = ['./', './index.html', './styles.css', './styles.css?v=20261214-nakano2', './app.js', './app.js?v=20261214-nakano1', './feedback.js', './feedback.js?v=20261210-roles1', './manifest.webmanifest', './assets/icon.svg', './assets/apple-touch-icon.png'];
+const FILES = ['./', './index.html', './styles.css', './styles.css?v=20261214-nakano3', './app.js', './app.js?v=20261214-nakano2', './feedback.js', './feedback.js?v=20261210-roles1', './manifest.webmanifest', './assets/icon.svg', './assets/apple-touch-icon.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(

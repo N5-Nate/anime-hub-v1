@@ -1539,6 +1539,68 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 .public-profile-hero.theme-nakano-itsuki{--profile-accent:#FF929F;background:radial-gradient(ellipse at 90% 0%,#FF929F33,transparent 48%),linear-gradient(140deg,#220F17,#401C29)}
 
 
+
+/* Nakano Collection signature details — abstract, low-contrast motifs; no character art or layout changes. */
+:root[data-hub-theme^="nakano-"] .welcome-art .art-ring{
+  border-color:color-mix(in srgb,var(--hub-accent) 48%,transparent);
+  box-shadow:0 0 0 25px color-mix(in srgb,var(--hub-accent) 7%,transparent),0 0 0 55px color-mix(in srgb,var(--hub-accent) 5%,transparent);
+}
+:root[data-hub-theme^="nakano-"] .welcome-art .art-ring:before,
+:root[data-hub-theme^="nakano-"] .welcome-art .art-ring:after{border-color:color-mix(in srgb,var(--hub-accent) 35%,transparent)}
+:root[data-hub-theme^="nakano-"] .welcome-art .orb-one{
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--hub-accent) 72%,white),var(--hub-accent-strong) 48%,var(--panel2) 82%);
+  box-shadow:0 0 65px var(--hub-glow);
+}
+:root[data-hub-theme^="nakano-"] .welcome-art .orb-two{background:var(--hub-accent);box-shadow:0 0 22px var(--hub-glow)}
+:root[data-hub-theme^="nakano-"] .welcome-art .art-star{color:var(--hub-accent);text-shadow:0 0 18px var(--hub-glow)}
+:root[data-hub-theme^="nakano-"] .welcome-art:before{
+  content:"";position:absolute;z-index:2;pointer-events:none;right:12%;top:24%;width:94px;height:94px;
+  border:1px solid color-mix(in srgb,var(--hub-accent) 42%,transparent);opacity:.42;
+}
+:root[data-hub-theme^="nakano-"] .welcome-art:after{
+  content:"✧";position:absolute;z-index:3;pointer-events:none;right:9%;bottom:18%;
+  color:var(--hub-accent);font:300 34px/1 Georgia,serif;opacity:.58;
+  text-shadow:0 0 18px var(--hub-glow);
+}
+/* Ichika — a fine film-frame outline and soft stage-light glow. */
+:root[data-hub-theme="nakano-ichika"] .welcome-art:before{
+  width:116px;height:78px;top:34%;right:17%;border-radius:9px;border-style:dashed;transform:rotate(-9deg);
+  background:repeating-linear-gradient(90deg,transparent 0 13px,color-mix(in srgb,var(--hub-accent) 14%,transparent) 13px 15px);
+}
+:root[data-hub-theme="nakano-ichika"] .welcome-art:after{content:"✿";font-size:29px;transform:rotate(-12deg)}
+/* Nino — butterfly-like paired wings, kept geometric and understated. */
+:root[data-hub-theme="nakano-nino"] .welcome-art:before{
+  width:76px;height:58px;right:18%;top:30%;border:0;border-radius:48% 52% 48% 52%;
+  background:radial-gradient(ellipse at 25% 35%,var(--hub-accent) 0 27%,transparent 30%),radial-gradient(ellipse at 75% 35%,var(--hub-accent) 0 27%,transparent 30%),radial-gradient(ellipse at 35% 78%,color-mix(in srgb,var(--hub-accent) 65%,transparent) 0 23%,transparent 26%),radial-gradient(ellipse at 65% 78%,color-mix(in srgb,var(--hub-accent) 65%,transparent) 0 23%,transparent 26%);
+  opacity:.2;transform:rotate(-12deg);
+}
+:root[data-hub-theme="nakano-nino"] .welcome-art:after{content:"蝶";font-size:27px;font-family:serif}
+/* Miku — quiet equaliser lines and a headphone-arc silhouette. */
+:root[data-hub-theme="nakano-miku"] .welcome-art:before{
+  width:86px;height:70px;right:17%;top:29%;border:2px solid color-mix(in srgb,var(--hub-accent) 58%,transparent);
+  border-bottom-color:transparent;border-radius:48px 48px 12px 12px;transform:rotate(8deg);
+  background:repeating-linear-gradient(90deg,transparent 0 9px,color-mix(in srgb,var(--hub-accent) 34%,transparent) 9px 11px);
+  clip-path:inset(0 0 10px 0);
+}
+:root[data-hub-theme="nakano-miku"] .welcome-art:after{content:"♫";font-size:34px}
+/* Yotsuba — a light ribbon/bow motif with two soft loops. */
+:root[data-hub-theme="nakano-yotsuba"] .welcome-art:before{
+  width:82px;height:54px;right:17%;top:31%;border:0;opacity:.23;
+  background:radial-gradient(ellipse at 24% 50%,transparent 0 25%,var(--hub-accent) 27% 34%,transparent 36%),radial-gradient(ellipse at 76% 50%,transparent 0 25%,var(--hub-accent) 27% 34%,transparent 36%);
+  transform:rotate(-8deg);
+}
+:root[data-hub-theme="nakano-yotsuba"] .welcome-art:after{content:"⋈";font-size:38px}
+/* Itsuki — a small constellation of five-point stars. */
+:root[data-hub-theme="nakano-itsuki"] .welcome-art:before{
+  width:92px;height:82px;right:15%;top:27%;border:0;opacity:.34;
+  background:radial-gradient(circle,var(--hub-accent) 0 1px,transparent 2px) 0 0/29px 27px;
+  clip-path:polygon(50% 0,61% 34%,98% 35%,68% 57%,79% 94%,50% 72%,20% 94%,31% 57%,2% 35%,39% 34%);
+}
+:root[data-hub-theme="nakano-itsuki"] .welcome-art:after{content:"★";font-size:29px}
+@media(prefers-reduced-motion:no-preference){
+  :root[data-hub-theme^="nakano-"] .welcome-art:after{transition:opacity .2s ease,text-shadow .2s ease}
+}
+
 /* MUGENATE shared surface tokens: keep every hub area inside the selected palette. */
 :root[data-hub-theme]{
   --hub-surface:var(--panel);

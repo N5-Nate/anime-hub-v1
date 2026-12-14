@@ -1681,3 +1681,46 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 .discover-inline-loader{border:1px solid color-mix(in srgb,var(--hub-accent) 22%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--panel) 82%,transparent)}
 .public-profile-inline-loader{min-height:260px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px}
 @media(prefers-reduced-motion:reduce){.mugenate-inline-loader .mugenate-loader-symbol,.mugenate-inline-loader .mugenate-loader-symbol:before{animation:none!important}}
+
+
+/* MUGENATE loading personalities, theme signatures and content-shaped skeletons. */
+:root{--mugenate-loader-speed:1;--mugenate-skeleton-opacity:.58}
+:root[data-loading-personality="minimal"]{--mugenate-loader-speed:1;--mugenate-skeleton-opacity:.34}
+:root[data-loading-personality="reduced"]{--mugenate-loader-speed:0;--mugenate-skeleton-opacity:.42}
+:root[data-hub-theme="sakura"] .mugenate-loader-symbol:before{content:"✿";animation:mugenate-loader-bloom 2.8s ease-in-out infinite}
+:root[data-hub-theme="ocean"] .mugenate-loader-symbol:before{content:"≋";animation:mugenate-wave 2.2s ease-in-out infinite}
+:root[data-hub-theme="ember"] .mugenate-loader-symbol:before{content:"◈";animation:mugenate-spark 1.9s ease-in-out infinite}
+:root[data-hub-theme="emerald"] .mugenate-loader-symbol:before{content:"❧";animation:mugenate-leaf 2.4s ease-in-out infinite}
+:root[data-hub-theme="crimson"] .mugenate-loader-symbol:before{content:"◆";animation:mugenate-pulse 1.8s ease-in-out infinite}
+:root[data-hub-theme="amethyst"] .mugenate-loader-symbol:before{content:"✧";animation:mugenate-loader-twinkle 2.1s ease-in-out infinite}
+:root[data-hub-theme="arctic"] .mugenate-loader-symbol:before{content:"❄";animation:mugenate-snow 3s ease-in-out infinite}
+:root[data-hub-theme="volt"] .mugenate-loader-symbol:before{content:"⚡";animation:mugenate-voltage 1.7s steps(2,end) infinite}
+:root[data-hub-theme="custom"] .mugenate-loader-symbol:before{content:"✧";animation:mugenate-loader-breathe 2s ease-in-out infinite}
+:root[data-loader-accent="sakura"] .mugenate-loader-symbol:before{content:"✿"}
+:root[data-loader-accent="ocean"] .mugenate-loader-symbol:before{content:"≋"}
+:root[data-loader-accent="ember"] .mugenate-loader-symbol:before{content:"◈"}
+:root[data-loader-accent="emerald"] .mugenate-loader-symbol:before{content:"❧"}
+:root[data-loader-accent="crimson"] .mugenate-loader-symbol:before{content:"◆"}
+:root[data-loader-accent="gold"] .mugenate-loader-symbol:before{content:"✦"}
+:root[data-loader-accent="ice"] .mugenate-loader-symbol:before{content:"❄"}
+:root[data-loader-accent="volt"] .mugenate-loader-symbol:before{content:"⚡"}
+@keyframes mugenate-wave{50%{transform:translateY(-3px) scaleX(1.16)}}
+@keyframes mugenate-spark{50%{transform:rotate(45deg) scale(1.16);filter:drop-shadow(0 0 7px var(--hub-accent))}}
+@keyframes mugenate-leaf{50%{transform:rotate(-24deg) scale(1.12)}}
+@keyframes mugenate-pulse{50%{transform:scale(.84);opacity:.62}}
+@keyframes mugenate-snow{50%{transform:rotate(45deg) scale(1.12)}}
+@keyframes mugenate-voltage{50%{transform:skew(-8deg) scale(1.13);filter:drop-shadow(0 0 8px var(--hub-accent))}}
+.mugenate-boot-loader:after,.mugenate-inline-loader:after{content:"✧";position:absolute;margin-top:-112px;margin-left:116px;color:var(--hub-accent);font-size:13px;opacity:0;animation:mugenate-rare-flourish 7s ease-in-out infinite}
+@keyframes mugenate-rare-flourish{0%,72%,100%{opacity:0;transform:scale(.5) rotate(-20deg)}78%{opacity:.8;transform:scale(1.15) rotate(20deg)}84%{opacity:0;transform:scale(.7) rotate(45deg)}}
+:root[data-loading-personality="minimal"] .mugenate-boot-loader:after,:root[data-loading-personality="minimal"] .mugenate-inline-loader:after{display:none}
+:root[data-loading-personality="minimal"] .mugenate-loader-symbol{width:34px;height:34px;border-radius:50%;box-shadow:none}
+:root[data-loading-personality="minimal"] .mugenate-inline-loader{min-height:104px}
+:root[data-loading-personality="reduced"] .mugenate-loader-symbol,:root[data-loading-personality="reduced"] .mugenate-loader-symbol:before,:root[data-loading-personality="reduced"] .mugenate-boot-loader:after,:root[data-loading-personality="reduced"] .mugenate-inline-loader:after,:root[data-loading-personality="reduced"] .mugenate-skeleton-block,:root[data-loading-personality="reduced"] .mugenate-skeleton-line{animation:none!important}
+.mugenate-skeleton-card .discover-poster-frame{background:var(--panel2)}
+.mugenate-skeleton-block,.mugenate-skeleton-line{display:block;background:linear-gradient(100deg,var(--panel2) 20%,color-mix(in srgb,var(--hub-accent) 15%,var(--panel2)) 45%,var(--panel2) 70%);background-size:220% 100%;animation:mugenate-skeleton-shimmer 1.8s ease-in-out infinite;border-radius:9px;opacity:var(--mugenate-skeleton-opacity)}
+.mugenate-skeleton-line{height:10px;margin:10px 0;width:100%}.mugenate-skeleton-line.wide{width:78%;height:14px}.mugenate-skeleton-line.short{width:42%}
+.mugenate-skeleton-card .discover-card-body{padding:14px}.public-profile-skeleton{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 14px 20px}.profile-skeleton-banner{width:100%;height:116px}.profile-skeleton-avatar{width:76px;height:76px;border-radius:50%;margin-top:-48px;border:4px solid var(--bg)}.profile-skeleton-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;margin-top:12px}.profile-skeleton-grid .mugenate-skeleton-block{height:104px}
+@keyframes mugenate-skeleton-shimmer{to{background-position-x:-220%}}
+.loading-personality-settings{margin-top:26px;padding-top:24px;border-top:1px solid var(--line)}.loading-personality-settings .settings-panel-heading h3{margin:5px 0}.loading-personality-options{display:grid;gap:10px;margin-top:16px}.loading-personality-choice{display:flex;align-items:center;gap:13px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer;transition:border-color .2s ease,background .2s ease}.loading-personality-choice:has(input:checked){border-color:var(--hub-accent);background:color-mix(in srgb,var(--hub-accent) 8%,var(--panel))}.loading-personality-choice input{accent-color:var(--hub-accent)}.loading-personality-icon{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:10px;background:var(--panel2);color:var(--hub-accent);font-size:20px}.loading-personality-choice b,.loading-personality-choice small{display:block}.loading-personality-choice small{margin-top:4px;color:var(--muted);line-height:1.45}
+@media(prefers-reduced-motion:reduce){.mugenate-loader-symbol,.mugenate-loader-symbol:before,.mugenate-boot-loader:after,.mugenate-inline-loader:after,.mugenate-skeleton-block,.mugenate-skeleton-line{animation:none!important;transition:none!important}}
+@media(max-width:560px){.loading-personality-choice{align-items:flex-start;padding:12px}.profile-skeleton-grid .mugenate-skeleton-block{height:78px}}

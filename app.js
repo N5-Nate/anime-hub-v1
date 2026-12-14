@@ -2536,7 +2536,7 @@ async function loadCloudCollection(user) {
   });
   anime = Array.from(merged.values());
   archivedAnime=(archiveRows||[]).filter(row=>!activeIds.has(String(row.id))).map(row=>normalize({...row.data,archivedAt:row.archived_at}));
-  if (activeCloudUser?.id !== user.id || workspace !== 'live') return;
+  if (activeCloudUser?.id !== user.id || workspace !== 'live'){setLibraryLoading(false);return;}
   localStorage.setItem(userStorageKey(user.id), JSON.stringify(anime));
   localStorage.setItem(userArchiveStorageKey(user.id),JSON.stringify(archivedAnime));
   render();

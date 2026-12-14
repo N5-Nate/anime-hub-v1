@@ -578,7 +578,7 @@ test('MUGENATE theme presets remain distinct, accessible and persistent', async 
     await page.locator('#settingsPage').waitFor({ state: 'visible' });
     await page.locator('[data-settings-panel="appearance"]').click();
     await page.locator('[data-settings-section="appearance"]').waitFor({ state: 'visible' });
-    const expected = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','custom'];
+    const expected = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','nakano-ichika','nakano-nino','nakano-miku','nakano-yotsuba','nakano-itsuki','custom'];
     assert.deepEqual(await page.locator('input[name="settingsTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected);
     const contrast = (a,b) => {
       const luminance = value => {

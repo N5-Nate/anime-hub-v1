@@ -1671,3 +1671,13 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 @keyframes mugenate-loader-bounce{50%{transform:translateY(-5px)}}
 @keyframes mugenate-loader-twinkle{50%{transform:scale(.78) rotate(25deg);opacity:.55}}
 @media(prefers-reduced-motion:reduce){.mugenate-loader-symbol,.mugenate-loader-symbol:before{animation:none!important}}
+
+
+/* Compact theme-aware loaders for in-page catalogue and profile requests. */
+.mugenate-inline-loader{grid-column:1/-1;display:flex;min-height:176px;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px 12px;color:var(--hub-accent,var(--purple));text-align:center}
+.mugenate-inline-loader .mugenate-loader-symbol{width:38px;height:38px;border-radius:13px;font-size:21px}
+.mugenate-inline-loader .mugenate-loader-wordmark{font-size:11px}
+.mugenate-inline-loader .mugenate-loader-caption{font-size:8px}
+.discover-inline-loader{border:1px solid color-mix(in srgb,var(--hub-accent) 22%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--panel) 82%,transparent)}
+.public-profile-inline-loader{min-height:260px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+@media(prefers-reduced-motion:reduce){.mugenate-inline-loader .mugenate-loader-symbol,.mugenate-inline-loader .mugenate-loader-symbol:before{animation:none!important}}

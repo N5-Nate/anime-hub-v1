@@ -3330,6 +3330,8 @@ document.addEventListener('click', event => {
 window.addEventListener('animehub-supabase-ready', startCloud);
 if (window.supabase && window.supabase.createClient) startCloud();
 window.__animeHubAppReachedEnd = true;
+const mugenateBootLoader=document.getElementById('mugenateBootLoader');
+if(mugenateBootLoader){mugenateBootLoader.classList.add('is-hidden');window.setTimeout(()=>mugenateBootLoader.remove(),350);}
 
 document.addEventListener('click', event => {
   const toggle = event.target instanceof Element ? event.target.closest('[data-password-toggle]') : null;

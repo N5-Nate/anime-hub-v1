@@ -32,7 +32,7 @@ function setSyncStatus(message, state='') {
 }
 let detailFilms=[];
 let detailSpecials=[];
-const HUB_THEMES = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','custom'];
+const HUB_THEMES = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','nakano-ichika','nakano-nino','nakano-miku','nakano-yotsuba','nakano-itsuki','custom'];
 const HUB_THEME_DEFAULTS = {background:'midnight',panel:'purple',accent:'purple'};
 const HUB_THEME_PALETTES = {
   backgrounds:{

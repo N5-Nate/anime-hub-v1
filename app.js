@@ -5,6 +5,14 @@ const TEST_KEY='anime-hub-test-library-v1';
 const GUEST_ARCHIVE_KEY='anime-hub-guest-archive-v1';
 const TEST_ARCHIVE_KEY='anime-hub-test-archive-v1';
 const GUEST_THEME_KEY='anime-hub-guest-theme-v1';
+const LOADING_PERSONALITY_KEY='mugenate-loading-personality-v1';
+const LOADING_PERSONALITIES=['immersive','minimal','reduced'];
+function getLoadingPersonality(){try{const value=localStorage.getItem(LOADING_PERSONALITY_KEY);return LOADING_PERSONALITIES.includes(value)?value:'immersive';}catch{return 'immersive';}}
+function setLoadingPersonality(value){const safe=LOADING_PERSONALITIES.includes(value)?value:'immersive';try{localStorage.setItem(LOADING_PERSONALITY_KEY,safe);}catch{}document.documentElement.dataset.loadingPersonality=safe;return safe;}
+function mugenateLoadingCopy(context){const copy={boot:['PREPARING YOUR UNIVERSE','Finding your place in the anime universe…'],discover:['SEARCHING YOUR NEXT OBSESSION','Exploring the anime universe…'],library:['PREPARING YOUR COLLECTION','Gathering your saved stories…'],profile:['OPENING YOUR ANIME UNIVERSE','Bringing this profile into view…'],watchlist:['YOUR NEXT ADVENTURE AWAITS','Getting your next story ready…']};return copy[context]||copy.boot;}
+function mugenateLoadingMarkup(context,extraClass=''){const copy=mugenateLoadingCopy(context);return '<div class="mugenate-inline-loader '+extraClass+'" role="status" aria-live="polite" aria-label="'+copy[0]+'"><span class="mugenate-loader-symbol" aria-hidden="true"></span><span class="mugenate-loader-wordmark">MUGENATE</span><span class="mugenate-loader-caption">'+copy[0]+'</span></div>';}
+function updateBootLoaderContext(){const loader=document.getElementById('mugenateBootLoader');if(!loader)return;const requested=new URLSearchParams(location.search).get('view')||'home';const context=requested==='discover'?'discover':requested==='watchlist'?'watchlist':requested==='settings'?'library':'boot';const caption=loader.querySelector('.mugenate-loader-caption');if(caption)caption.textContent=mugenateLoadingCopy(context)[0];}
+setLoadingPersonality(getLoadingPersonality());
 let workspace='live';
 let activeCloudUser=null;
 let lastAuthSessionSignature=null;
@@ -89,6 +97,7 @@ function applyHubTheme(theme='midnight',settings={}) {
   const safeTheme=HUB_THEMES.includes(theme)?theme:'midnight';
   const root=document.documentElement,style=root.style;
   root.dataset.hubTheme=safeTheme;
+  root.dataset.loaderAccent=safeTheme==='custom'?sanitizeHubThemeSettings(settings).accent:safeTheme;
   ['--bg','--panel','--panel2','--line','--muted','--hub-sidebar','--hub-nav-active','--hub-accent','--hub-accent-strong','--hub-accent-soft','--purple','--purple2','--pink','--hub-button','--hub-button-text','--hub-glow','--hub-welcome'].forEach(name=>style.removeProperty(name));
   if(safeTheme==='custom'){
     const selected=sanitizeHubThemeSettings(settings);
@@ -1309,7 +1318,7 @@ function renderDiscover(){
     const add=document.createElement('button');add.type='button';add.className='mini-button';const candidate=discoverCatalogueItem(item),existing=findAnimeDuplicate(candidate),archived=findArchivedAnimeDuplicate(candidate);add.textContent=existing?'In your library':archived?'↶ Restore from archive':'＋ Add to library';add.disabled=!!existing;add.addEventListener('click',()=>addDiscoverAnime(item));
     actions.append(details,add);body.append(title,meta,synopsis,actions);card.append(poster,body);grid.append(card);
   }
-  if(discoverLoading){const loader=document.createElement('div');loader.className='mugenate-inline-loader discover-inline-loader';loader.setAttribute('role','status');loader.setAttribute('aria-live','polite');loader.innerHTML='<span class="mugenate-loader-symbol" aria-hidden="true"></span><span class="mugenate-loader-wordmark">MUGENATE</span><span class="mugenate-loader-caption">SCANNING THE ANIME UNIVERSE</span>';grid.append(loader);}
+  if(discoverLoading){if(!discoverItems.length){for(let i=0;i<4;i++){const skeleton=document.createElement('article');skeleton.className='discover-card mugenate-skeleton-card';skeleton.setAttribute('aria-hidden','true');skeleton.innerHTML='<div class="discover-poster-frame mugenate-skeleton-block"></div><div class="discover-card-body"><i class="mugenate-skeleton-line wide"></i><i class="mugenate-skeleton-line short"></i><i class="mugenate-skeleton-line"></i><i class="mugenate-skeleton-line"></i></div>';grid.append(skeleton);}}const loader=document.createElement('div');loader.innerHTML=mugenateLoadingMarkup('discover','discover-inline-loader');grid.append(loader.firstElementChild);}
   $('discoverEmpty').hidden=discoverItems.length>0;$('discoverResultsMeta').textContent=discoverLoading?(discoverPage>1?'Loading more anime…':'Finding anime…'):discoverItems.length+' anime shown'+(discoverHasMore?' · more available':'');$('discoverLoadMoreBtn').hidden=!discoverHasMore;$('discoverLoadMoreBtn').disabled=discoverLoading;
 }
 async function loadDiscover(reset=false){
@@ -1576,7 +1585,7 @@ if(requestedPublicProfile) {
   $('publicProfilePage').hidden = false;
   async function loadPublicProfile() {
     const status = $('publicProfileStatus');
-    status.innerHTML = '<div class="mugenate-inline-loader public-profile-inline-loader" role="status" aria-live="polite" aria-label="Loading public profile"><span class="mugenate-loader-symbol" aria-hidden="true"></span><span class="mugenate-loader-wordmark">MUGENATE</span><span class="mugenate-loader-caption">OPENING YOUR ANIME UNIVERSE</span></div>';
+    status.innerHTML = mugenateLoadingMarkup('profile','public-profile-inline-loader')+'<div class="public-profile-skeleton" aria-hidden="true"><i class="mugenate-skeleton-block profile-skeleton-banner"></i><i class="mugenate-skeleton-block profile-skeleton-avatar"></i><i class="mugenate-skeleton-line wide"></i><i class="mugenate-skeleton-line short"></i><div class="profile-skeleton-grid"><i class="mugenate-skeleton-block"></i><i class="mugenate-skeleton-block"></i><i class="mugenate-skeleton-block"></i></div></div>';
     try {
       const {data,error} = await cloud.rpc('get_public_anime_profile',{p_username:requestedPublicProfile});
       if(error) throw error;
@@ -1941,11 +1950,13 @@ window.loadSettingsTheme=async function loadSettingsTheme(){
     applyHubTheme(saved.theme_key,saved.theme_settings);
     renderProfileThemePreview(saved.theme_key,saved.theme_settings,'settingsThemePreview');
     const status=$('settingsThemeStatus');if(status)status.textContent='Your appearance is saved on this device.';
+    const loading=getLoadingPersonality();const choice=document.querySelector('input[name="loadingPersonality"][value="'+loading+'"]');if(choice)choice.checked=true;
     return;
   }
   const {data,error}=await cloud.from('profiles').select('theme_key,theme_settings').eq('id',cloudUser.id).single();
   if(error)throw error;
   currentProfile={...currentProfile,...data};setThemeControls('settings',data.theme_key||'midnight',data.theme_settings);
+  const loading=getLoadingPersonality();const choice=document.querySelector('input[name="loadingPersonality"][value="'+loading+'"]');if(choice)choice.checked=true;
   renderProfileThemePreview(data.theme_key||'midnight',data.theme_settings,'settingsThemePreview');
   const status=$('settingsThemeStatus');if(status)status.textContent='Your saved appearance is up to date.';
 };
@@ -1994,6 +2005,7 @@ function previewSelectedProfileTheme(){
 }
 document.querySelectorAll('input[name="profileTheme"],input[name="profileBackground"],input[name="profilePanel"],input[name="profileAccent"]').forEach(input=>input.addEventListener('change',previewSelectedProfileTheme));
 document.querySelectorAll('input[name="settingsTheme"],input[name="settingsBackground"],input[name="settingsPanel"],input[name="settingsAccent"]').forEach(input=>input.addEventListener('change',previewSettingsTheme));
+document.querySelectorAll('input[name="loadingPersonality"]').forEach(input=>input.addEventListener('change',()=>{const value=setLoadingPersonality(input.value);const status=$('loadingPersonalityStatus');if(status)status.textContent=({immersive:'Immersive loading is selected.',minimal:'Minimal loading is selected.',reduced:'Reduced-motion loading is selected.'})[value];}));
 $('resetSettingsThemeBtn')?.addEventListener('click',restoreSettingsTheme);
 $('saveSettingsThemeBtn')?.addEventListener('click',saveSettingsTheme);
 $('resetProfileThemeBtn')?.addEventListener('click',()=>{
@@ -3332,6 +3344,7 @@ document.addEventListener('click', event => {
 window.addEventListener('animehub-supabase-ready', startCloud);
 if (window.supabase && window.supabase.createClient) startCloud();
 window.__animeHubAppReachedEnd = true;
+updateBootLoaderContext();
 const mugenateBootLoader=document.getElementById('mugenateBootLoader');
 if(mugenateBootLoader){mugenateBootLoader.classList.add('is-hidden');window.setTimeout(()=>mugenateBootLoader.remove(),350);}
 

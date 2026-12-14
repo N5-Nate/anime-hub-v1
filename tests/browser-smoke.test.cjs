@@ -766,3 +766,20 @@ test('MUGENATE public-profile rendering and catalogue credentials keep trust bou
     'the public catalogue proxy must keep server-side rate limiting');
 });
 
+
+
+test('MUGENATE loading personalities, contextual loaders and skeletons are wired', () => {
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
+  const css=fs.readFileSync(path.join(root,'styles.css'),'utf8');
+  const worker=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+  for(const value of ['immersive','minimal','reduced'])assert.match(html,new RegExp('name="loadingPersonality" value="'+value+'"'));
+  assert.match(app,/mugenate-loading-personality-v1/);
+  assert.match(app,/function mugenateLoadingCopy/);
+  for(const context of ['discover','profile','watchlist','library'])assert(app.includes(context),'missing loading context '+context);
+  assert.match(app,/mugenate-skeleton-card/);assert.match(app,/public-profile-skeleton/);
+  for(const theme of ['sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','custom'])assert(css.includes('data-hub-theme="'+theme+'"] .mugenate-loader-symbol:before'),'missing loading motif for '+theme);
+  assert.match(css,/data-loading-personality="minimal"/);assert.match(css,/data-loading-personality="reduced"/);
+  assert.match(css,/prefers-reduced-motion:reduce/);
+  assert.match(worker,/anime-hub-v185/);
+});

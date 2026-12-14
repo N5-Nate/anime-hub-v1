@@ -11,6 +11,7 @@ function getLoadingPersonality(){try{const value=localStorage.getItem(LOADING_PE
 function setLoadingPersonality(value){const safe=LOADING_PERSONALITIES.includes(value)?value:'immersive';try{localStorage.setItem(LOADING_PERSONALITY_KEY,safe);}catch{}document.documentElement.dataset.loadingPersonality=safe;return safe;}
 function mugenateLoadingCopy(context){const copy={boot:['PREPARING YOUR UNIVERSE','Finding your place in the anime universe…'],discover:['SEARCHING YOUR NEXT OBSESSION','Exploring the anime universe…'],library:['PREPARING YOUR COLLECTION','Gathering your saved stories…'],profile:['OPENING YOUR ANIME UNIVERSE','Bringing this profile into view…'],watchlist:['YOUR NEXT ADVENTURE AWAITS','Getting your next story ready…']};return copy[context]||copy.boot;}
 function mugenateLoadingMarkup(context,extraClass=''){const copy=mugenateLoadingCopy(context);return '<div class="mugenate-inline-loader '+extraClass+'" role="status" aria-live="polite" aria-label="'+copy[0]+'"><span class="mugenate-loader-symbol" aria-hidden="true"></span><span class="mugenate-loader-wordmark">MUGENATE</span><span class="mugenate-loader-caption">'+copy[0]+'</span></div>';}
+function setLibraryLoading(loading){const grid=document.getElementById('allGrid');if(!grid)return;if(!loading){grid.querySelectorAll('.mugenate-library-loader,.mugenate-library-skeleton').forEach(node=>node.remove());return;}if(grid.querySelector('.mugenate-library-loader'))return;for(let i=0;i<3;i++){const skeleton=document.createElement('article');skeleton.className='anime-card mugenate-library-skeleton';skeleton.setAttribute('aria-hidden','true');skeleton.innerHTML='<div class="mugenate-skeleton-block library-skeleton-poster"></div><div class="anime-card-body"><i class="mugenate-skeleton-line wide"></i><i class="mugenate-skeleton-line short"></i><i class="mugenate-skeleton-line"></i></div>';grid.append(skeleton);}const holder=document.createElement('div');holder.innerHTML=mugenateLoadingMarkup('library','mugenate-library-loader');grid.append(holder.firstElementChild);}
 function updateBootLoaderContext(){const loader=document.getElementById('mugenateBootLoader');if(!loader)return;const requested=new URLSearchParams(location.search).get('view')||'home';const context=requested==='discover'?'discover':requested==='watchlist'?'watchlist':requested==='settings'?'library':'boot';const caption=loader.querySelector('.mugenate-loader-caption');if(caption)caption.textContent=mugenateLoadingCopy(context)[0];}
 setLoadingPersonality(getLoadingPersonality());
 let workspace='live';
@@ -2500,9 +2501,12 @@ async function mergeGuestCollectionIntoAccount(){
 async function loadCloudCollection(user) {
   if (workspace !== 'live') return;
   setSyncStatus('Checking your cloud collection…', 'busy');
-  const [{data,error},{data:archiveRows,error:archiveError}] = await Promise.all([cloud.from('anime_entries').select('id,data').eq('user_id',user.id),cloud.from('anime_archive').select('id,data,archived_at').eq('user_id',user.id)]);
-  if(error)throw error;if(archiveError)throw archiveError;
-  if (workspace !== 'live') return;
+  setLibraryLoading(true);
+  let collectionResponse;
+  try{collectionResponse=await Promise.all([cloud.from('anime_entries').select('id,data').eq('user_id',user.id),cloud.from('anime_archive').select('id,data,archived_at').eq('user_id',user.id)]);}catch(error){setLibraryLoading(false);throw error;}
+  const [{data,error},{data:archiveRows,error:archiveError}]=collectionResponse;
+  if(error||archiveError){setLibraryLoading(false);throw error||archiveError;}
+  if (workspace !== 'live'){setLibraryLoading(false);return;}
   // Only use this account's private local cache. Never merge the old shared
   // device-wide collection into an account: it is preserved separately for recovery.
   let cached = [];
@@ -2536,6 +2540,7 @@ async function loadCloudCollection(user) {
   localStorage.setItem(userStorageKey(user.id), JSON.stringify(anime));
   localStorage.setItem(userArchiveStorageKey(user.id),JSON.stringify(archivedAnime));
   render();
+  setLibraryLoading(false);
   if (data && data.length) {
     await syncCollectionToCloud();
     setSyncStatus('Cloud collection loaded and verified (' + anime.length + ' anime)', 'ok');

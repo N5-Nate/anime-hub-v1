@@ -581,6 +581,13 @@ test('MUGENATE theme presets remain distinct, accessible and persistent', async 
     const expected = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','nakano-ichika','nakano-nino','nakano-miku','nakano-yotsuba','nakano-itsuki','custom'];
     assert.deepEqual(await page.locator('input[name="settingsTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected);
     assert.deepEqual(await page.locator('input[name="profileTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected, 'profile editor should expose the same theme collection');
+    for (const motif of [
+      'nakano-ichika .welcome-art:after{content:"✿"',
+      'nakano-nino .welcome-art:after{content:"蝶"',
+      'nakano-miku .welcome-art:after{content:"♫"',
+      'nakano-yotsuba .welcome-art:after{content:"⋈"',
+      'nakano-itsuki .welcome-art:after{content:"★"'
+    ]) assert(fs.readFileSync('styles.css', 'utf8').includes(motif), 'Missing Nakano signature detail: ' + motif);
     const contrast = (a,b) => {
       const luminance = value => {
         const hex=value.replace('#','');

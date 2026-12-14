@@ -341,6 +341,7 @@ body.landing-auth-mode .auth-form input{font-size:13px;padding:12px}
 /* Personal profile themes and collection showcase */
 .profile-theme-field{grid-column:1/-1;display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#110f19}
 .profile-theme-field>div:first-child{display:grid;gap:4px}.profile-theme-field strong{font-size:12px;color:#eee6f8}.profile-theme-field>div:first-child span{font-size:10px;color:var(--muted)}
+.theme-collection-divider{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:8px 0 1px;color:var(--muted);font-size:8px;font-weight:800;letter-spacing:1.3px}.theme-collection-divider:after{content:"";height:1px;flex:1;background:var(--line)}.theme-collection-divider span{white-space:nowrap}
 .profile-theme-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
 .theme-choice{display:grid;gap:6px;cursor:pointer;min-width:0}.theme-choice input{position:absolute;opacity:0;pointer-events:none}.theme-choice b{font-size:10px;color:#cfc3df;font-weight:600}
 .theme-swatch{height:46px;border:2px solid transparent;border-radius:8px;display:block;position:relative;overflow:hidden}.theme-swatch:after{content:"";position:absolute;left:10px;right:10px;bottom:7px;height:7px;border-radius:5px;background:#ffffff45}

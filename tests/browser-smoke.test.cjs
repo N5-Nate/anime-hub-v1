@@ -580,6 +580,7 @@ test('MUGENATE theme presets remain distinct, accessible and persistent', async 
     await page.locator('[data-settings-section="appearance"]').waitFor({ state: 'visible' });
     const expected = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','nakano-ichika','nakano-nino','nakano-miku','nakano-yotsuba','nakano-itsuki','custom'];
     assert.deepEqual(await page.locator('input[name="settingsTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected);
+    assert.deepEqual(await page.locator('input[name="profileTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected, 'profile editor should expose the same theme collection');
     const contrast = (a,b) => {
       const luminance = value => {
         const hex=value.replace('#','');

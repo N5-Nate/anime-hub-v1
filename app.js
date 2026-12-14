@@ -1309,7 +1309,8 @@ function renderDiscover(){
     const add=document.createElement('button');add.type='button';add.className='mini-button';const candidate=discoverCatalogueItem(item),existing=findAnimeDuplicate(candidate),archived=findArchivedAnimeDuplicate(candidate);add.textContent=existing?'In your library':archived?'↶ Restore from archive':'＋ Add to library';add.disabled=!!existing;add.addEventListener('click',()=>addDiscoverAnime(item));
     actions.append(details,add);body.append(title,meta,synopsis,actions);card.append(poster,body);grid.append(card);
   }
-  $('discoverEmpty').hidden=discoverItems.length>0;$('discoverResultsMeta').textContent=discoverItems.length+' anime shown'+(discoverHasMore?' · more available':'');$('discoverLoadMoreBtn').hidden=!discoverHasMore;$('discoverLoadMoreBtn').disabled=discoverLoading;
+  if(discoverLoading){const loader=document.createElement('div');loader.className='mugenate-inline-loader discover-inline-loader';loader.setAttribute('role','status');loader.setAttribute('aria-live','polite');loader.innerHTML='<span class="mugenate-loader-symbol" aria-hidden="true"></span><span class="mugenate-loader-wordmark">MUGENATE</span><span class="mugenate-loader-caption">SCANNING THE ANIME UNIVERSE</span>';grid.append(loader);}
+  $('discoverEmpty').hidden=discoverItems.length>0;$('discoverResultsMeta').textContent=discoverLoading?(discoverPage>1?'Loading more anime…':'Finding anime…'):discoverItems.length+' anime shown'+(discoverHasMore?' · more available':'');$('discoverLoadMoreBtn').hidden=!discoverHasMore;$('discoverLoadMoreBtn').disabled=discoverLoading;
 }
 async function loadDiscover(reset=false){
   if(discoverLoading&&!reset)return;
@@ -1336,7 +1337,7 @@ async function loadDiscover(reset=false){
       return;
     }
   }
-  discoverLoading=true;const token=++discoverRequestToken;$('discoverResultsMeta').textContent=reset?'Finding anime…':'Loading more anime…';$('discoverLoadMoreBtn').disabled=true;
+  discoverLoading=true;const token=++discoverRequestToken;$('discoverResultsMeta').textContent=reset?'Finding anime…':'Loading more anime…';$('discoverLoadMoreBtn').disabled=true;renderDiscover();$('discoverResultsMeta').textContent=reset?'Finding anime…':'Loading more anime…';
   try{
     const query=$('discoverSearch').value.trim();
     const body={action:'discover',query,genre:$('discoverGenre').value,studio:$('discoverStudio').value.trim(),year:$('discoverYear').value,sort:$('discoverSort').value,page:discoverPage};
@@ -1346,7 +1347,7 @@ async function loadDiscover(reset=false){
     $('discoverResultsMeta').textContent=discoverItems.length?discoverItems.length+' anime shown'+(discoverHasMore?' · more available':''):'No anime found. Try another title or clear a filter.';
     $('discoverEmpty').hidden=discoverItems.length>0;
   }catch(error){console.error('MUGENATE Discover:',error);$('discoverResultsMeta').textContent=error.message||'The catalogue is temporarily unavailable.';$('discoverEmpty').hidden=true;}
-  finally{if(token===discoverRequestToken){discoverLoading=false;$('discoverLoadMoreBtn').disabled=!discoverHasMore;}}
+  finally{if(token===discoverRequestToken){discoverLoading=false;$('discoverGrid').querySelector('.discover-inline-loader')?.remove();$('discoverLoadMoreBtn').disabled=!discoverHasMore;}}
 }
 async function addCatalogueEntry(item){
   const hasCatalogueId=!!item.catalogue?.providerId||!!(item.id&&!String(item.id).startsWith('franchise-'));
@@ -1575,6 +1576,7 @@ if(requestedPublicProfile) {
   $('publicProfilePage').hidden = false;
   async function loadPublicProfile() {
     const status = $('publicProfileStatus');
+    status.innerHTML = '<div class="mugenate-inline-loader public-profile-inline-loader" role="status" aria-live="polite" aria-label="Loading public profile"><span class="mugenate-loader-symbol" aria-hidden="true"></span><span class="mugenate-loader-wordmark">MUGENATE</span><span class="mugenate-loader-caption">OPENING YOUR ANIME UNIVERSE</span></div>';
     try {
       const {data,error} = await cloud.rpc('get_public_anime_profile',{p_username:requestedPublicProfile});
       if(error) throw error;

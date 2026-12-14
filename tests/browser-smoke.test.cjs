@@ -588,6 +588,19 @@ test('MUGENATE theme presets remain distinct, accessible and persistent', async 
       'nakano-yotsuba .welcome-art:after{content:"⋈"',
       'nakano-itsuki .welcome-art:after{content:"★"'
     ]) assert(fs.readFileSync('styles.css', 'utf8').includes(motif), 'Missing Nakano signature detail: ' + motif);
+    const loaderCss = fs.readFileSync('styles.css', 'utf8');
+    const loaderJs = fs.readFileSync('app.js', 'utf8');
+    const loaderHtml = fs.readFileSync('index.html', 'utf8');
+    assert.match(loaderHtml, /id="mugenateBootLoader"[^>]*role="status"/);
+    for (const signature of ['✿','蝶','♫','⋈','★']) {
+      assert(loaderCss.includes('content:"'+signature+'"'), 'Missing Nakano loading signature: '+signature);
+    }
+    assert.match(loaderCss, /prefers-reduced-motion:reduce\)\{\.mugenate-loader-symbol/);
+    assert.match(loaderJs, /mugenateBootLoader\.classList\.add\('is-hidden'\)/);
+    for (const selector of ['settingsTheme','profileTheme']) {
+      const values = [...loaderHtml.matchAll(new RegExp('name="'+selector+'" value="([^"]+)"','g'))].map(match=>match[1]);
+      assert.equal(new Set(values).size, values.length, selector+' should not contain duplicate theme choices');
+    }
     const contrast = (a,b) => {
       const luminance = value => {
         const hex=value.replace('#','');

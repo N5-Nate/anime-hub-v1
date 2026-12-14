@@ -783,3 +783,12 @@ test('MUGENATE loading personalities, contextual loaders and skeletons are wired
   assert.match(css,/prefers-reduced-motion:reduce/);
   assert.match(worker,/anime-hub-v185/);
 });
+
+
+test('signed-in library hydration uses contextual skeleton cards and always clears its loader', () => {
+  const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
+  assert.match(app,/function setLibraryLoading\(loading\)/);
+  const loader=app.slice(app.indexOf('async function loadCloudCollection(user)'),app.indexOf('let ownerRoleActive',app.indexOf('async function loadCloudCollection(user)')));
+  assert.match(loader,/setLibraryLoading\(true\)/);assert.match(loader,/setLibraryLoading\(false\)/);
+  assert.match(app,/mugenateLoadingMarkup\('library','mugenate-library-loader'\)/);
+});

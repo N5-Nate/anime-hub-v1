@@ -582,11 +582,11 @@ test('MUGENATE theme presets remain distinct, accessible and persistent', async 
     assert.deepEqual(await page.locator('input[name="settingsTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected);
     assert.deepEqual(await page.locator('input[name="profileTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected, 'profile editor should expose the same theme collection');
     for (const motif of [
-      'nakano-ichika .welcome-art:after{content:"✿"',
-      'nakano-nino .welcome-art:after{content:"蝶"',
-      'nakano-miku .welcome-art:after{content:"♫"',
-      'nakano-yotsuba .welcome-art:after{content:"⋈"',
-      'nakano-itsuki .welcome-art:after{content:"★"'
+      ':root[data-hub-theme="nakano-ichika"] .welcome-art:after{content:"✿"',
+      ':root[data-hub-theme="nakano-nino"] .welcome-art:after{content:"蝶"',
+      ':root[data-hub-theme="nakano-miku"] .welcome-art:after{content:"♫"',
+      ':root[data-hub-theme="nakano-yotsuba"] .welcome-art:after{content:"⋈"',
+      ':root[data-hub-theme="nakano-itsuki"] .welcome-art:after{content:"★"'
     ]) assert(fs.readFileSync('styles.css', 'utf8').includes(motif), 'Missing Nakano signature detail: ' + motif);
     const loaderCss = fs.readFileSync('styles.css', 'utf8');
     const loaderJs = fs.readFileSync('app.js', 'utf8');
@@ -723,6 +723,20 @@ test('MUGENATE controls expose accessible names and global keyboard focus stylin
 });
 
 
+
+test('Nakano loading signatures carry through catalogue searches and public profiles', () => {
+  const app = fs.readFileSync(path.join(root,'app.js'),'utf8');
+  const css = fs.readFileSync(path.join(root,'styles.css'),'utf8');
+  assert.match(app,/discover-inline-loader/,'catalogue loading should use the shared theme-aware loader');
+  assert.match(app,/SCANNING THE ANIME UNIVERSE/);
+  assert.match(app,/public-profile-inline-loader/,'public profile loading should use the shared theme-aware loader');
+  assert.match(app,/OPENING YOUR ANIME UNIVERSE/);
+  assert.match(css,/\.mugenate-inline-loader \.mugenate-loader-symbol/);
+  for (const signature of ['✿','蝶','♫','⋈','★']) {
+    assert(css.includes('content:"'+signature+'"'),'in-page loading should inherit Nakano signature '+signature);
+  }
+  assert.match(css,/prefers-reduced-motion:reduce\)\{\.mugenate-inline-loader/);
+});
 
 test('MUGENATE public-profile rendering and catalogue credentials keep trust boundaries', async () => {
   const app = await fs.promises.readFile(path.join(root,'app.js'),'utf8');

@@ -41,7 +41,9 @@ function setSyncStatus(message, state='') {
 }
 let detailFilms=[];
 let detailSpecials=[];
-const HUB_THEMES = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','nakano-ichika','nakano-nino','nakano-miku','nakano-yotsuba','nakano-itsuki','custom'];
+const HUB_THEMES = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','custom'];
+const LEGACY_THEME_MIGRATIONS = {'nakano-ichika':'ember','nakano-nino':'amethyst','nakano-miku':'ocean','nakano-yotsuba':'emerald','nakano-itsuki':'sakura'};
+function normalizeHubTheme(theme){return LEGACY_THEME_MIGRATIONS[theme]||theme;}
 const HUB_THEME_DEFAULTS = {background:'midnight',panel:'purple',accent:'purple'};
 const HUB_THEME_PALETTES = {
   backgrounds:{
@@ -95,7 +97,7 @@ function accessibleButtonText(colors) {
   })[0];
 }
 function applyHubTheme(theme='midnight',settings={}) {
-  const safeTheme=HUB_THEMES.includes(theme)?theme:'midnight';
+  theme=normalizeHubTheme(theme);const safeTheme=HUB_THEMES.includes(theme)?theme:'midnight';
   const root=document.documentElement,style=root.style;
   root.dataset.hubTheme=safeTheme;
   root.dataset.loaderAccent=safeTheme==='custom'?sanitizeHubThemeSettings(settings).accent:safeTheme;

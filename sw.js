@@ -1,5 +1,5 @@
 // Bump the cache key on every app release so installed PWAs install the new worker.
-const CACHE = 'anime-hub-v186';
+const CACHE = 'mugenate-brand-integration-v1';
 const CACHE_PREFIX = 'anime-hub-';
 const FILES = ['./', './index.html', './styles.css', './styles.css?v=20261214-loading3', './app.js', './app.js?v=20261214-loading3', './feedback.js', './feedback.js?v=20261210-roles1', './manifest.webmanifest', './assets/icon.svg', './assets/apple-touch-icon.png'];
 

@@ -63,7 +63,7 @@
       if(fbState.selected && !fbState.items.some(p=>p.id===fbState.selected.id)) fbState.selected=null;
       if(fbState.selected) await openFeedbackItem(fbState.selected.id);
     } catch(error) {
-      console.error('Anime Hub feedback:',error);
+      console.error('MUGENATE feedback:',error);
       fbSetStatus('Could not load feedback: '+(error.message||'Please try again.'),true);
     } finally { fbState.loading=false; }
   }
@@ -87,7 +87,7 @@
     if(!user){renderFeedbackGuest();return;}
     const form=document.createElement('form'); form.className='feedback-submit-card'; form.id='feedbackSubmitForm';
     const intro=document.createElement('div'); intro.className='feedback-section-heading';
-    intro.append(fbText('div','eyebrow','HELP SHAPE ANIME HUB'),fbText('h2','', 'Share an idea. Improve the Hub.'),fbText('p','', 'Your suggestions go to the staff role best placed to review them. The Owner makes every final development decision.'));
+    intro.append(fbText('div','eyebrow','HELP SHAPE MUGENATE'),fbText('h2','', 'Share an idea. Improve MUGENATE.'),fbText('p','', 'Your suggestions go to the staff role best placed to review them. The Owner makes every final development decision.'));
     form.append(intro);
     const fields=document.createElement('div'); fields.className='feedback-form-grid';
     const titleWrap=fbText('label','feedback-field','Title');

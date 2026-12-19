@@ -86,7 +86,9 @@ jobs:
           # Supabase connection strings may wrap a DNS hostname in square
           # brackets; Python treats bracketed hosts as IPv6 literals.
           # Remove brackets around the known Supabase pooler DNS host before URL parsing.
-          raw_url = raw_url.replace("@[aws-0-eu-west-1.pooler.supabase.com]:5432", "@aws-0-eu-west-1.pooler.supabase.com:5432")
+          # The supplied URI brackets the pooler DNS name; brackets are only valid for IP literals.
+          # Remove square brackets from the URI before urllib validates the authority.
+          raw_url = raw_url.replace("[", "").replace("]", "")
           u = urlsplit(raw_url)
           print(f"Database host: {u.hostname}")
           print(f"Database port: {u.port}")

@@ -188,12 +188,21 @@ jobs:
             -e SUPABASE_DB_URL \
             -v "$PWD/backup/database:/backup" \
             postgres:17-alpine sh -es <<'CONTAINER_SCRIPT'
-              pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --no-acl \
+              echo "Exporting Auth users and identities..."
+              if ! pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --no-acl \
                 --table=auth.users --table=auth.identities \
-                --file=/backup/auth-users-and-identities.sql
-              pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --no-acl \
+                --file=/backup/auth-users-and-identities.sql; then
+                echo "::error::Auth users/identities pg_dump failed."
+                exit 21
+              fi
+              echo "Exporting Supabase migration history..."
+              if ! pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --no-acl \
                 --table=supabase_migrations.schema_migrations \
-                --file=/backup/migration-history.sql
+                --file=/backup/migration-history.sql; then
+                echo "::error::Migration history pg_dump failed."
+                exit 22
+              fi
+              echo "Exporting Auth/Storage policies and triggers..."
               psql "$SUPABASE_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "
                 SELECT jsonb_pretty(jsonb_build_object(
                   'policies', COALESCE((
@@ -214,6 +223,7 @@ jobs:
                   ), '[]'::jsonb)
                 ));
               " > /backup/managed-schema-customizations.json
+              echo "Exporting Storage bucket and object metadata..."
               psql "$SUPABASE_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "
                 SELECT jsonb_pretty(jsonb_build_object(
                   'buckets', COALESCE((

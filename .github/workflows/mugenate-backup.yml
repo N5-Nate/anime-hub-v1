@@ -190,64 +190,24 @@ jobs:
           npx --yes supabase@3.4.0 db dump --remote="$SUPABASE_DB_URL" --schema public,private -f backup/database/schema.sql
           npx --yes supabase@3.4.0 db dump --remote="$SUPABASE_DB_URL" --schema public,private --data-only --use-copy -f backup/database/data.sql
 
-      - name: Export Supabase Auth users and identities
+      - name: Export Supabase Auth users, identities and managed metadata
         run: |
           set -euo pipefail
+          test -s /tmp/mugenate-pooler-db-url
           docker run --rm --network host \
-            --entrypoint /bin/sh \
-            -e "SUPABASE_DB_URL=$SUPABASE_DB_URL" \
             -v "$PWD/backup/database:/backup" \
-            postgres:17-alpine -es <<'CONTAINER_SCRIPT'
+            -v /tmp/mugenate-pooler-db-url:/run/db-url:ro \
+            postgres:17-alpine sh -ec '
+              DB_URL="$(cat /run/db-url)"
               echo "Exporting Auth users and identities..."
-              if ! pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --no-acl \
-                --table=auth.users --table=auth.identities \
-                --file=/backup/auth-users-and-identities.sql 2>/tmp/auth-export.err; then
-                echo "::error::Auth users/identities pg_dump failed:"
-                sed -E 's/(postgres(ql)?:\/\/[^:]+:)[^@]+@/\1[REDACTED]@/g' /tmp/auth-export.err
-                exit 21
-              fi
+              pg_dump "$DB_URL" --data-only --no-owner --no-acl --table=auth.users --table=auth.identities --file=/backup/auth-users-and-identities.sql
               echo "Exporting Supabase migration history..."
-              if ! pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --no-acl \
-                --table=supabase_migrations.schema_migrations \
-                --file=/backup/migration-history.sql; then
-                echo "::error::Migration history pg_dump failed."
-                exit 22
-              fi
+              pg_dump "$DB_URL" --data-only --no-owner --no-acl --table=supabase_migrations.schema_migrations --file=/backup/migration-history.sql
               echo "Exporting Auth/Storage policies and triggers..."
-              psql "$SUPABASE_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "
-                SELECT jsonb_pretty(jsonb_build_object(
-                  'policies', COALESCE((
-                    SELECT jsonb_agg(to_jsonb(p) ORDER BY schemaname, tablename, policyname)
-                    FROM pg_policies p WHERE schemaname IN ('auth','storage')
-                  ), '[]'::jsonb),
-                  'triggers', COALESCE((
-                    SELECT jsonb_agg(jsonb_build_object(
-                      'schema', n.nspname,
-                      'table', c.relname,
-                      'name', t.tgname,
-                      'definition', pg_get_triggerdef(t.oid, true)
-                    ) ORDER BY n.nspname, c.relname, t.tgname)
-                    FROM pg_trigger t
-                    JOIN pg_class c ON c.oid = t.tgrelid
-                    JOIN pg_namespace n ON n.oid = c.relnamespace
-                    WHERE NOT t.tgisinternal AND n.nspname IN ('auth','storage')
-                  ), '[]'::jsonb)
-                ));
-              " > /backup/managed-schema-customizations.json
+              psql "$DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT jsonb_pretty(jsonb_build_object(''policies'', COALESCE((SELECT jsonb_agg(to_jsonb(p) ORDER BY schemaname, tablename, policyname) FROM pg_policies p WHERE schemaname IN (''auth'',''storage'')), ''[]''::jsonb), ''triggers'', COALESCE((SELECT jsonb_agg(jsonb_build_object(''schema'', n.nspname, ''table'', c.relname, ''name'', t.tgname, ''definition'', pg_get_triggerdef(t.oid, true)) ORDER BY n.nspname, c.relname, t.tgname) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace WHERE NOT t.tgisinternal AND n.nspname IN (''auth'',''storage'')), ''[]''::jsonb))); " > /backup/managed-schema-customizations.json
               echo "Exporting Storage bucket and object metadata..."
-              psql "$SUPABASE_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "
-                SELECT jsonb_pretty(jsonb_build_object(
-                  'buckets', COALESCE((
-                    SELECT jsonb_agg(to_jsonb(b) ORDER BY id)
-                    FROM storage.buckets b WHERE id IN ('avatars')
-                  ), '[]'::jsonb),
-                  'objects', COALESCE((
-                    SELECT jsonb_agg(to_jsonb(o) ORDER BY name)
-                    FROM storage.objects o WHERE bucket_id IN ('avatars')
-                  ), '[]'::jsonb)
-                ));
-              " > /backup/storage-database-metadata.json
-          CONTAINER_SCRIPT
+              psql "$DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT jsonb_pretty(jsonb_build_object(''buckets'', COALESCE((SELECT jsonb_agg(to_jsonb(b) ORDER BY id) FROM storage.buckets b WHERE id IN (''avatars'')), ''[]''::jsonb), ''objects'', COALESCE((SELECT jsonb_agg(to_jsonb(o) ORDER BY name) FROM storage.objects o WHERE bucket_id IN (''avatars'')), ''[]''::jsonb))); " > /backup/storage-database-metadata.json
+            '
           test -s backup/database/auth-users-and-identities.sql
           test -s backup/database/migration-history.sql
           test -s backup/database/managed-schema-customizations.json

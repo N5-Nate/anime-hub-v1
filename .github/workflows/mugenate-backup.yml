@@ -292,9 +292,44 @@ jobs:
 
       - name: Encrypt archive before it leaves the runner
         env:
-          AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+          AGE_RECIPIENT_INPUT: ${{ secrets.AGE_RECIPIENT }}
         run: |
           set -euo pipefail
+          # Accept a pasted age recipient, a multiline key-file export, or a
+          # wrapped value, but pass only one validated public recipient to age.
+          mapfile -t RECIPIENTS < <(printf '%s' "$AGE_RECIPIENT_INPUT" | tr -d '\\r' | grep -Eo 'age1[0-9a-z]{50,}' | sort -u || true)
+          if [ "${#RECIPIENTS[@]}" -ne 1 ]; then
+            echo "::error::AGE_RECIPIENT must contain exactly one valid age public recipient (age1...). No key material was printed."
+            exit 1
+          fi
+          AGE_RECIPIENT="${RECIPIENTS[0]}"
+          unset AGE_RECIPIENT_INPUT
+          printf '%s' "$AGE_RECIPIENT" | grep -Eq '^age1[0-9a-z]{50,}
+      - name: Upload encrypted backup to OneDrive
+        run: |
+          set -euo pipefail
+          FILE=$(find . -maxdepth 1 -name 'mugenate-backup-*.tar.gz.age' -print -quit)
+          test -n "$FILE"
+          REMOTE_DIR='mugenate-onedrive:MUGENATE Backups'
+          rclone copyto "$FILE" "$REMOTE_DIR/$(basename "$FILE")" --immutable
+          rclone copyto backup-checksum.txt "$REMOTE_DIR/$(basename "$FILE").sha256" --immutable
+          rclone lsjson "$REMOTE_DIR" --files-only | grep -F "$(basename "$FILE")" >/dev/null
+          rclone check "$FILE" "$REMOTE_DIR/$(basename "$FILE")"
+          rclone check backup-checksum.txt "$REMOTE_DIR/$(basename "$FILE").sha256"
+
+      - name: Enforce 30-day retention
+        run: |
+          set -euo pipefail
+          REMOTE_DIR='mugenate-onedrive:MUGENATE Backups'
+          rclone delete "$REMOTE_DIR" --min-age 30d --include 'mugenate-backup-*.tar.gz.age' --include 'mugenate-backup-*.tar.gz.age.sha256'
+          rclone rmdirs "$REMOTE_DIR" --leave-root
+
+      - name: Remove local plaintext and encrypted working files
+        if: always()
+        run: |
+          rm -rf backup
+          rm -f mugenate-backup-*.tar.gz.age backup-checksum.txt
+
           tar -czf - backup | age --recipient "$AGE_RECIPIENT" --output mugenate-backup-$(date -u +'%Y%m%dT%H%M%SZ').tar.gz.age
           test -s mugenate-backup-*.tar.gz.age
           sha256sum mugenate-backup-*.tar.gz.age > backup-checksum.txt

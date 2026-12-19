@@ -1703,3 +1703,7 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 
 .settings-about-mark{display:grid;place-items:center}
 .settings-about-mark img{display:block;width:72%;height:72%;object-fit:contain}
+
+.public-profile-brand{display:inline-flex;align-items:center;gap:9px;letter-spacing:normal}
+.public-profile-brand .brand-emblem{width:31px;height:29px}
+.public-profile-brand .brand-wordmark-image{width:112px;max-height:27px}

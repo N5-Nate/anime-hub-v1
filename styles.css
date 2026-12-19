@@ -1767,3 +1767,8 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
     padding-bottom:calc(150px + env(safe-area-inset-bottom));
   }
 }
+
+
+/* Keep the mobile-only header brand out of the desktop layout. */
+.mobile-brand{display:none;appearance:none;-webkit-appearance:none;background:transparent;border:0;padding:0}
+@media(max-width:700px){.mobile-brand{display:flex}}

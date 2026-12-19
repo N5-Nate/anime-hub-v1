@@ -583,7 +583,6 @@ test('MUGENATE theme presets remain distinct, accessible and persistent', async 
     assert.deepEqual(await page.locator('input[name="profileTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected, 'profile editor should expose the same theme collection');
     const loaderCss = fs.readFileSync('styles.css', 'utf8');
     assert.doesNotMatch(loaderCss, /nakano-(ichika|nino|miku|yotsuba|itsuki)|Nakano Collection/i, 'legacy character-themed styling should not remain');
-    const loaderCss = fs.readFileSync('styles.css', 'utf8');
     const loaderJs = fs.readFileSync('app.js', 'utf8');
     const loaderHtml = fs.readFileSync('index.html', 'utf8');
     assert.match(loaderHtml, /id="mugenateBootLoader"[^>]*role="status"/);

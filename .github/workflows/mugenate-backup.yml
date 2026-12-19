@@ -226,7 +226,7 @@ jobs:
                   ), '[]'::jsonb)
                 ));
               " > /backup/storage-database-metadata.json
-            CONTAINER_SCRIPT
+          CONTAINER_SCRIPT
           test -s backup/database/auth-users-and-identities.sql
           test -s backup/database/migration-history.sql
           test -s backup/database/managed-schema-customizations.json
@@ -257,11 +257,24 @@ jobs:
           Storage bucket metadata and object bytes, migrations, Edge Function source,
           and recovery instructions.
           EOF
-          test -s backup/database/roles.sql
-          test -s backup/database/schema.sql
-          test -s backup/database/data.sql
-          test -s backup/database/auth-users-and-identities.sql
-          test -s backup/storage/storage-manifest.json
+          for required_file in \
+            backup/database/roles.sql \
+            backup/database/schema.sql \
+            backup/database/data.sql \
+            backup/database/auth-users-and-identities.sql \
+            backup/database/migration-history.sql \
+            backup/database/managed-schema-customizations.json \
+            backup/database/storage-database-metadata.json \
+            backup/storage/storage-manifest.json \
+            backup/backup-manifest.txt; do
+            if [ ! -s "$required_file" ]; then
+              echo "::error::Backup validation failed: expected non-empty file is missing: $required_file"
+              exit 1
+            fi
+          done
+          test -d backup/recovery-source/migrations
+          test -d backup/recovery-source/functions
+          test -s backup/recovery-source/disaster-recovery.md
 
       - name: Encrypt archive before it leaves the runner
         env:

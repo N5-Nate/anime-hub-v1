@@ -85,7 +85,8 @@ jobs:
           raw_url = os.environ["SUPABASE_DB_URL"]
           # Supabase connection strings may wrap a DNS hostname in square
           # brackets; Python treats bracketed hosts as IPv6 literals.
-          raw_url = re.sub(r'@\\[([A-Za-z0-9.-]+)\\](?=:\\d)', r'@\\1', raw_url)
+          # Remove brackets around the known Supabase pooler DNS host before URL parsing.
+          raw_url = raw_url.replace("@[aws-0-eu-west-1.pooler.supabase.com]:5432", "@aws-0-eu-west-1.pooler.supabase.com:5432")
           u = urlsplit(raw_url)
           print(f"Database host: {u.hostname}")
           print(f"Database port: {u.port}")

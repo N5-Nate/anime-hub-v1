@@ -107,6 +107,9 @@ jobs:
           with open("/tmp/mugenate-pooler-db-url", "w", encoding="utf-8") as handle:
               handle.write(canonical_url)
           os.chmod("/tmp/mugenate-pooler-db-url", 0o600)
+          with open("/tmp/mugenate-db-password", "w", encoding="utf-8") as handle:
+              handle.write(password)
+          os.chmod("/tmp/mugenate-db-password", 0o600)
           print(f"Pooler endpoint: {parsed.hostname}:{parsed.port}")
           print("Pooler username: expected shared-pooler role")
           print(f"Database: {database.lstrip('/')}")
@@ -125,8 +128,10 @@ jobs:
             > /tmp/mugenate-direct-test.log 2>&1
           DIRECT_STATUS=$?
           CANONICAL_DB_URL="$(cat /tmp/mugenate-pooler-db-url)"
-          docker run --rm --network host -e SUPABASE_DB_URL="$CANONICAL_DB_URL" postgres:17-alpine \
-            sh -ec 'psql "$SUPABASE_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "select current_user"' \
+          docker run --rm --network host \
+            -v /tmp/mugenate-db-password:/run/db-password:ro \
+            postgres:17-alpine \
+            sh -ec 'export PGPASSWORD="$(cat /run/db-password)"; psql -h aws-0-eu-west-1.pooler.supabase.com -p 5432 -U postgres.gswuhgedweyeutuhnezv -d postgres "sslmode=require" -X -A -t -v ON_ERROR_STOP=1 -c "select current_user"' \
             > /tmp/mugenate-pooler-test.log 2>&1
           POOLER_STATUS=$?
           set -e
@@ -154,7 +159,7 @@ jobs:
             fi
           fi
 
-          rm -f /tmp/mugenate-direct-db-url /tmp/mugenate-pooler-db-url
+          rm -f /tmp/mugenate-direct-db-url /tmp/mugenate-pooler-db-url /tmp/mugenate-db-password
           if [ "$POOLER_STATUS" -ne 0 ]; then
             if [ "$DIRECT_STATUS" -eq 0 ]; then
               echo "::error::The database password works on the direct endpoint but is rejected by the Session Pooler. The issue is specific to the pooler credentials/role or pooler configuration."

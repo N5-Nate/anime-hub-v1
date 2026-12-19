@@ -449,7 +449,7 @@ test('iPhone home-screen install assets and service-worker precache are complete
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
   const worker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   assert.match(html, /apple-mobile-web-app-capable/);
-  assert.match(html, /rel="apple-touch-icon" href="\.\/assets\/apple-touch-icon\.png"/);
+  assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="\.\/assets\/brand\/apple-touch-icon-180\.png"/);
   assert.equal(manifest.name, 'MUGENATE');
   assert.equal(manifest.short_name, 'MUGENATE');
   assert.equal(manifest.theme_color, '#090817');
@@ -578,23 +578,15 @@ test('MUGENATE theme presets remain distinct, accessible and persistent', async 
     await page.locator('#settingsPage').waitFor({ state: 'visible' });
     await page.locator('[data-settings-panel="appearance"]').click();
     await page.locator('[data-settings-section="appearance"]').waitFor({ state: 'visible' });
-    const expected = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','nakano-ichika','nakano-nino','nakano-miku','nakano-yotsuba','nakano-itsuki','custom'];
+    const expected = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','custom'];
     assert.deepEqual(await page.locator('input[name="settingsTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected);
     assert.deepEqual(await page.locator('input[name="profileTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected, 'profile editor should expose the same theme collection');
-    for (const motif of [
-      ':root[data-hub-theme="nakano-ichika"] .welcome-art:after{content:"✿"',
-      ':root[data-hub-theme="nakano-nino"] .welcome-art:after{content:"蝶"',
-      ':root[data-hub-theme="nakano-miku"] .welcome-art:after{content:"♫"',
-      ':root[data-hub-theme="nakano-yotsuba"] .welcome-art:after{content:"⋈"',
-      ':root[data-hub-theme="nakano-itsuki"] .welcome-art:after{content:"★"'
-    ]) assert(fs.readFileSync('styles.css', 'utf8').includes(motif), 'Missing Nakano signature detail: ' + motif);
+    const loaderCss = fs.readFileSync('styles.css', 'utf8');
+    assert.doesNotMatch(loaderCss, /nakano-(ichika|nino|miku|yotsuba|itsuki)|Nakano Collection/i, 'legacy character-themed styling should not remain');
     const loaderCss = fs.readFileSync('styles.css', 'utf8');
     const loaderJs = fs.readFileSync('app.js', 'utf8');
     const loaderHtml = fs.readFileSync('index.html', 'utf8');
     assert.match(loaderHtml, /id="mugenateBootLoader"[^>]*role="status"/);
-    for (const signature of ['✿','蝶','♫','⋈','★']) {
-      assert(loaderCss.includes('content:"'+signature+'"'), 'Missing Nakano loading signature: '+signature);
-    }
     assert.match(loaderCss, /prefers-reduced-motion:reduce\)\{\.mugenate-loader-symbol/);
     assert.match(loaderJs, /mugenateBootLoader\.classList\.add\('is-hidden'\)/);
     for (const selector of ['settingsTheme','profileTheme']) {
@@ -724,7 +716,7 @@ test('MUGENATE controls expose accessible names and global keyboard focus stylin
 
 
 
-test('Nakano loading signatures carry through catalogue searches and public profiles', () => {
+test('MUGENATE loading states carry through catalogue searches and public profiles', () => {
   const app = fs.readFileSync(path.join(root,'app.js'),'utf8');
   const css = fs.readFileSync(path.join(root,'styles.css'),'utf8');
   assert.match(app,/discover-inline-loader/,'catalogue loading should use the shared theme-aware loader');
@@ -732,9 +724,7 @@ test('Nakano loading signatures carry through catalogue searches and public prof
   assert.match(app,/public-profile-inline-loader/,'public profile loading should use the shared theme-aware loader');
   assert.match(app,/OPENING YOUR ANIME UNIVERSE/);
   assert.match(css,/\.mugenate-inline-loader \.mugenate-loader-symbol/);
-  for (const signature of ['✿','蝶','♫','⋈','★']) {
-    assert(css.includes('content:"'+signature+'"'),'in-page loading should inherit Nakano signature '+signature);
-  }
+  assert.doesNotMatch(css, /nakano-(ichika|nino|miku|yotsuba|itsuki)|Nakano Collection/i);
   assert.match(css,/prefers-reduced-motion:reduce\)\{\.mugenate-inline-loader/);
 });
 
@@ -781,7 +771,7 @@ test('MUGENATE loading personalities, contextual loaders and skeletons are wired
   for(const theme of ['sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','custom'])assert(css.includes('data-hub-theme="'+theme+'"] .mugenate-loader-symbol:before'),'missing loading motif for '+theme);
   assert.match(css,/data-loading-personality="minimal"/);assert.match(css,/data-loading-personality="reduced"/);
   assert.match(css,/prefers-reduced-motion:reduce/);
-  assert.match(worker,/anime-hub-v186/);
+  assert.match(worker,/mugenate-theme-system-v1/);
 });
 
 

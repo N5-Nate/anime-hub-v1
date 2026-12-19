@@ -770,7 +770,7 @@ test('MUGENATE loading personalities, contextual loaders and skeletons are wired
   for(const theme of ['sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','custom'])assert(css.includes('data-hub-theme="'+theme+'"] .mugenate-loader-symbol:before'),'missing loading motif for '+theme);
   assert.match(css,/data-loading-personality="minimal"/);assert.match(css,/data-loading-personality="reduced"/);
   assert.match(css,/prefers-reduced-motion:reduce/);
-  assert.match(worker,/mugenate-theme-system-v1/);
+  assert.match(worker,/const CACHE = 'mugenate-release-[^']+';/);
 });
 
 

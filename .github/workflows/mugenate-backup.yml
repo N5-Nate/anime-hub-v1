@@ -39,11 +39,25 @@ jobs:
           done
           case "$AGE_RECIPIENT" in age1*) ;; *) echo "::error::AGE_RECIPIENT must be an age public recipient (age1...)."; exit 1 ;; esac
 
-      - name: Install backup utilities
+      - name: Install pinned backup utilities
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y age rclone
+          sudo apt-get install -y rclone
+          AGE_VERSION="1.4.0"
+          AGE_ARCHIVE="/tmp/age-v${AGE_VERSION}-linux-amd64.tar.gz"
+          curl --fail --silent --show-error --location \
+            "https://github.com/FiloSottile/age/releases/download/v${AGE_VERSION}/age-v${AGE_VERSION}-linux-amd64.tar.gz" \
+            --output "$AGE_ARCHIVE"
+          echo "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  $AGE_ARCHIVE" | sha256sum --check
+          mkdir -p /tmp/age-release
+          tar -xzf "$AGE_ARCHIVE" -C /tmp/age-release
+          AGE_BIN="$(find /tmp/age-release -type f -name age -perm -u+x -print -quit)"
+          AGE_KEYGEN_BIN="$(find /tmp/age-release -type f -name age-keygen -perm -u+x -print -quit)"
+          test -n "$AGE_BIN"
+          test -n "$AGE_KEYGEN_BIN"
+          sudo install -m 0755 "$AGE_BIN" /usr/local/bin/age
+          sudo install -m 0755 "$AGE_KEYGEN_BIN" /usr/local/bin/age-keygen
           docker --version
           age --version
           rclone version

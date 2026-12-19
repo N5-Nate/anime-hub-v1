@@ -1665,3 +1665,51 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 .public-profile-brand{display:inline-flex;align-items:center;gap:9px;letter-spacing:normal}
 .public-profile-brand .brand-emblem{width:31px;height:29px}
 .public-profile-brand .brand-wordmark-image{width:112px;max-height:27px}
+
+
+/* MUGENATE mobile Discover repair: stack filters to prevent narrow-grid overlap. */
+@media (max-width:700px){
+  .discover-section{
+    padding-bottom:calc(150px + env(safe-area-inset-bottom));
+  }
+  .discover-controls{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    align-items:stretch;
+    gap:12px;
+    width:100%;
+  }
+  .discover-controls>*,
+  .discover-controls label,
+  .discover-controls label>*{
+    width:100%;
+    min-width:0;
+    max-width:100%;
+  }
+  .discover-controls label{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+  }
+  .discover-controls label:first-child,
+  .discover-controls>.subtle-button{
+    grid-column:1;
+  }
+  .discover-controls input,
+  .discover-controls select{
+    display:block;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    box-sizing:border-box;
+  }
+  .discover-search{
+    width:100%;
+    min-width:0;
+  }
+  .discover-search input{
+    flex:1 1 0;
+    width:0;
+    min-width:0;
+    max-width:100%;
+  }
+}

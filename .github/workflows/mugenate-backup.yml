@@ -73,34 +73,83 @@ jobs:
           chmod 600 "$HOME/.config/rclone/rclone.conf"
           rclone lsd mugenate-onedrive: >/dev/null
 
-      - name: Verify database connection identity without exposing credentials
+      - name: Diagnose direct and pooler database authentication without exposing credentials
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
+          umask 077
           python3 - <<'PY'
           import os
-          import re
-          from urllib.parse import urlsplit
-          raw_url = os.environ["SUPABASE_DB_URL"]
-          # Supabase connection strings may wrap a DNS hostname in square
-          # brackets; Python treats bracketed hosts as IPv6 literals.
-          # Remove brackets around the known Supabase pooler DNS host before URL parsing.
-          # The supplied URI brackets the pooler DNS name; brackets are only valid for IP literals.
-          # Remove square brackets from the URI before urllib validates the authority.
-          raw_url = raw_url.replace("[", "").replace("]", "")
+          from urllib.parse import quote, unquote, urlsplit, urlunsplit
+
+          raw_url = os.environ["SUPABASE_DB_URL"].replace("[", "").replace("]", "")
           u = urlsplit(raw_url)
-          print(f"Database host: {u.hostname}")
-          print(f"Database port: {u.port}")
-          print(f"Database username: {u.username}")
-          print(f"Database name: {u.path.lstrip('/')}")
+          password = unquote(u.password or "")
+          if not password or password == "[YOUR-PASSWORD]":
+              raise SystemExit("SUPABASE_DB_URL has an empty or unreplaced password placeholder.")
           if u.username != "postgres.gswuhgedweyeutuhnezv":
-              raise SystemExit("The saved SUPABASE_DB_URL username is not the expected shared-pooler username. Update that GitHub secret using the full Session Pooler URI.")
+              raise SystemExit("SUPABASE_DB_URL does not contain the expected Session Pooler username.")
           if not (u.hostname or "").endswith(".pooler.supabase.com") or u.port != 5432:
-              raise SystemExit("The saved SUPABASE_DB_URL is not using the expected Session Pooler host and port.")
+              raise SystemExit("SUPABASE_DB_URL is not using the expected Supabase Session Pooler host and port.")
+          print(f"Pooler endpoint: {u.hostname}:{u.port}")
+          print("Pooler username: expected shared-pooler role")
+          print(f"Database: {u.path.lstrip('/') or 'postgres'}")
+
+          direct_netloc = "postgres:" + quote(password, safe="") + "@db.gswuhgedweyeutuhnezv.supabase.co:5432"
+          direct_url = urlunsplit((u.scheme, direct_netloc, u.path or "/postgres", u.query, ""))
+          with open("/tmp/mugenate-direct-db-url", "w", encoding="utf-8") as handle:
+              handle.write(direct_url)
+          os.chmod("/tmp/mugenate-direct-db-url", 0o600)
           PY
+
+          docker pull postgres:17-alpine
+          set +e
+          docker run --rm --network host -v /tmp/mugenate-direct-db-url:/run/direct-db-url:ro postgres:17-alpine \
+            sh -ec 'psql "$(cat /run/direct-db-url)" -X -A -t -v ON_ERROR_STOP=1 -c "select current_user"' \
+            > /tmp/mugenate-direct-test.log 2>&1
+          DIRECT_STATUS=$?
           docker run --rm --network host -e SUPABASE_DB_URL postgres:17-alpine \
-            sh -ec 'psql "$SUPABASE_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "select current_user"'
+            sh -ec 'psql "$SUPABASE_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "select current_user"' \
+            > /tmp/mugenate-pooler-test.log 2>&1
+          POOLER_STATUS=$?
+          set -e
+
+          if [ "$DIRECT_STATUS" -eq 0 ]; then
+            echo "Direct database authentication: SUCCESS"
+          elif grep -qi "password authentication failed" /tmp/mugenate-direct-test.log; then
+            echo "Direct database authentication: PASSWORD REJECTED"
+          elif grep -Eqi "could not translate host name|no route to host|network is unreachable|connection timed out|could not connect" /tmp/mugenate-direct-test.log; then
+            echo "Direct database authentication: NOT TESTABLE (direct endpoint network/DNS unavailable from this runner)"
+          else
+            echo "Direct database authentication: FAILED (see safe error category below)"
+            grep -Eio "could not[^:]*|connection[^:]*|FATAL: [^:]*|SSL[^:]*" /tmp/mugenate-direct-test.log | head -5 || true
+          fi
+
+          if [ "$POOLER_STATUS" -eq 0 ]; then
+            echo "Session Pooler authentication: SUCCESS"
+          else
+            echo "Session Pooler authentication: FAILED"
+            if grep -qi "password authentication failed" /tmp/mugenate-pooler-test.log; then
+              echo "Failure category: Supabase rejected the supplied database password for the Session Pooler role."
+            else
+              echo "Failure category: connection, DNS, TLS, or other PostgreSQL error."
+              grep -Eio "could not[^:]*|connection[^:]*|FATAL: [^:]*|SSL[^:]*" /tmp/mugenate-pooler-test.log | head -5 || true
+            fi
+          fi
+
+          rm -f /tmp/mugenate-direct-db-url
+          if [ "$POOLER_STATUS" -ne 0 ]; then
+            if [ "$DIRECT_STATUS" -eq 0 ]; then
+              echo "::error::The database password works on the direct endpoint but is rejected by the Session Pooler. The issue is specific to the pooler credentials/role or pooler configuration."
+            elif grep -qi "password authentication failed" /tmp/mugenate-direct-test.log; then
+              echo "::error::Both direct and pooler endpoints reject the supplied password. The saved database password does not match the current Supabase database password."
+            else
+              echo "::error::The Session Pooler connection failed. Direct endpoint test was inconclusive or also failed; review the safe failure categories above."
+            fi
+            exit 1
+          fi
+          rm -f /tmp/mugenate-direct-test.log /tmp/mugenate-pooler-test.log
 
       - name: Export database roles, schema and application data
         env:

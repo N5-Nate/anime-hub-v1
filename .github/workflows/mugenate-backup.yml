@@ -169,7 +169,7 @@ jobs:
             fi
           fi
 
-          rm -f /tmp/mugenate-direct-db-url /tmp/mugenate-pooler-db-url /tmp/mugenate-db-password
+          rm -f /tmp/mugenate-direct-db-url /tmp/mugenate-db-password
           if [ "$POOLER_STATUS" -ne 0 ]; then
             if [ "$DIRECT_STATUS" -eq 0 ]; then
               echo "::error::The database password works on the direct endpoint but is rejected by the Session Pooler. The issue is specific to the pooler credentials/role or pooler configuration."

@@ -1713,3 +1713,57 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
     max-width:100%;
   }
 }
+
+
+/* Final narrow-screen Discover layout: one full-width control per row. */
+@media (max-width:700px){
+  .discover-controls{
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    align-items:stretch;
+    width:100%;
+    gap:12px;
+  }
+  .discover-controls > *,
+  .discover-controls > label,
+  .discover-controls > .subtle-button{
+    grid-column:1 / -1 !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    box-sizing:border-box;
+  }
+  .discover-controls > label{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:6px;
+  }
+  .discover-controls input,
+  .discover-controls select{
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    box-sizing:border-box !important;
+    -webkit-appearance:none;
+    appearance:none;
+    color-scheme:dark;
+  }
+  .discover-search{
+    display:flex;
+    flex-wrap:wrap;
+    width:100%;
+    min-width:0;
+    box-sizing:border-box;
+  }
+  .discover-search > span{flex:0 0 auto}
+  .discover-search input{
+    flex:1 1 0%;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    box-sizing:border-box;
+  }
+  .discover-section{
+    padding-bottom:calc(150px + env(safe-area-inset-bottom));
+  }
+}

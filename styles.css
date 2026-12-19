@@ -1772,3 +1772,8 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 /* Keep the mobile-only header brand out of the desktop layout. */
 .mobile-brand{display:none;appearance:none;-webkit-appearance:none;background:transparent;border:0;padding:0}
 @media(max-width:700px){.mobile-brand{display:flex}}
+
+
+/* Keep native select menus readable in the MUGENATE dark themes. */
+:root[data-hub-theme] select{color-scheme:dark}
+:root[data-hub-theme] select option,:root[data-hub-theme] select optgroup{background-color:var(--panel);color:var(--text)}

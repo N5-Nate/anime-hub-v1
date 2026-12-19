@@ -26,12 +26,13 @@ jobs:
       - name: Validate required secrets
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
           RCLONE_CONFIG_B64: ${{ secrets.RCLONE_CONFIG_B64 }}
         run: |
           set -euo pipefail
-          for name in SUPABASE_DB_URL SUPABASE_SERVICE_ROLE_KEY AGE_RECIPIENT RCLONE_CONFIG_B64; do
+          for name in SUPABASE_DB_URL SUPABASE_DB_PASSWORD SUPABASE_SERVICE_ROLE_KEY AGE_RECIPIENT RCLONE_CONFIG_B64; do
             if [ -z "${!name:-}" ]; then
               echo "::error::Missing GitHub Actions secret: $name"
               exit 1
@@ -76,23 +77,23 @@ jobs:
       - name: Diagnose direct and pooler database authentication without exposing credentials
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           set -euo pipefail
           umask 077
           python3 - <<'PY'
           import os
-          from urllib.parse import quote, unquote, urlsplit, urlunsplit
+          from urllib.parse import quote, urlsplit, urlunsplit
 
           raw_url = os.environ["SUPABASE_DB_URL"].strip()
-          # Split user-info at the final @ so an unescaped @ inside a password
-          # cannot silently change the parsed host. Decode once, then rebuild
-          # a canonical URL with every reserved password character escaped.
+          # Keep the password separate from the URI so reserved characters
+          # never pass through URL decoding or shell/URI parsing.
           scheme, rest = raw_url.split("://", 1)
           userinfo, authority = rest.rsplit("@", 1)
-          username, encoded_password = userinfo.split(":", 1)
-          password = unquote(encoded_password)
-          if not password or password == "[YOUR-PASSWORD]":
-              raise SystemExit("SUPABASE_DB_URL has an empty or unreplaced password placeholder.")
+          username = userinfo.split(":", 1)[0]
+          password = os.environ["SUPABASE_DB_PASSWORD"]
+          if not password:
+              raise SystemExit("SUPABASE_DB_PASSWORD is empty.")
           parsed = urlsplit(f"{scheme}://{username}:x@{authority}")
           if username != "postgres.gswuhgedweyeutuhnezv":
               raise SystemExit("SUPABASE_DB_URL does not contain the expected Session Pooler username.")

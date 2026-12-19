@@ -73,6 +73,27 @@ jobs:
           chmod 600 "$HOME/.config/rclone/rclone.conf"
           rclone lsd mugenate-onedrive: >/dev/null
 
+      - name: Verify database connection identity without exposing credentials
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit
+          u = urlsplit(os.environ["SUPABASE_DB_URL"])
+          print(f"Database host: {u.hostname}")
+          print(f"Database port: {u.port}")
+          print(f"Database username: {u.username}")
+          print(f"Database name: {u.path.lstrip('/')}")
+          if u.username != "postgres.gswuhgedweyeutuhnezv":
+              raise SystemExit("The saved SUPABASE_DB_URL username is not the expected shared-pooler username. Update that GitHub secret using the full Session Pooler URI.")
+          if not (u.hostname or "").endswith(".pooler.supabase.com") or u.port != 5432:
+              raise SystemExit("The saved SUPABASE_DB_URL is not using the expected Session Pooler host and port.")
+          PY
+          docker run --rm --network host -e SUPABASE_DB_URL postgres:17-alpine \
+            sh -ec 'psql "$SUPABASE_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -c "select current_user"'
+
       - name: Export database roles, schema and application data
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}

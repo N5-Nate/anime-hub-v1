@@ -194,14 +194,16 @@ jobs:
         run: |
           set -euo pipefail
           docker run --rm --network host \
-            -e SUPABASE_DB_URL \
+            --entrypoint /bin/sh \
+            -e "SUPABASE_DB_URL=$SUPABASE_DB_URL" \
             -v "$PWD/backup/database:/backup" \
-            postgres:17-alpine sh -es <<'CONTAINER_SCRIPT'
+            postgres:17-alpine -es <<'CONTAINER_SCRIPT'
               echo "Exporting Auth users and identities..."
               if ! pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --no-acl \
                 --table=auth.users --table=auth.identities \
-                --file=/backup/auth-users-and-identities.sql; then
-                echo "::error::Auth users/identities pg_dump failed."
+                --file=/backup/auth-users-and-identities.sql 2>/tmp/auth-export.err; then
+                echo "::error::Auth users/identities pg_dump failed:"
+                sed -E 's/(postgres(ql)?:\/\/[^:]+:)[^@]+@/\1[REDACTED]@/g' /tmp/auth-export.err
                 exit 21
               fi
               echo "Exporting Supabase migration history..."

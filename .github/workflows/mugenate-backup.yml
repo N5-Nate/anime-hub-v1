@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   backup:
-    name: Back up Supabase to encrypted Google Drive
+    name: Back up Supabase to encrypted OneDrive
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -62,7 +62,7 @@ jobs:
           age --version
           rclone version
 
-      - name: Configure private Google Drive destination
+      - name: Configure private OneDrive destination
         env:
           RCLONE_CONFIG_B64: ${{ secrets.RCLONE_CONFIG_B64 }}
         run: |
@@ -71,7 +71,7 @@ jobs:
           umask 077
           printf '%s' "$RCLONE_CONFIG_B64" | base64 --decode > "$HOME/.config/rclone/rclone.conf"
           chmod 600 "$HOME/.config/rclone/rclone.conf"
-          rclone lsd mugenate-drive: >/dev/null
+          rclone lsd mugenate-onedrive: >/dev/null
 
       - name: Export database roles, schema and application data
         env:
@@ -176,22 +176,24 @@ jobs:
           test -s mugenate-backup-*.tar.gz.age
           sha256sum mugenate-backup-*.tar.gz.age > backup-checksum.txt
 
-      - name: Upload encrypted backup to Google Drive
+      - name: Upload encrypted backup to OneDrive
         run: |
           set -euo pipefail
           FILE=$(find . -maxdepth 1 -name 'mugenate-backup-*.tar.gz.age' -print -quit)
           test -n "$FILE"
-          rclone copyto "$FILE" "mugenate-drive:mugenate-backups/$(basename "$FILE")" --immutable
-          rclone copyto backup-checksum.txt "mugenate-drive:mugenate-backups/$(basename "$FILE").sha256" --immutable
-          rclone lsjson mugenate-drive:mugenate-backups --files-only | grep -F "$(basename "$FILE")" >/dev/null
-          rclone check "$FILE" "mugenate-drive:mugenate-backups/$(basename "$FILE")"
-          rclone check backup-checksum.txt "mugenate-drive:mugenate-backups/$(basename "$FILE").sha256"
+          REMOTE_DIR='mugenate-onedrive:MUGENATE Backups'
+          rclone copyto "$FILE" "$REMOTE_DIR/$(basename "$FILE")" --immutable
+          rclone copyto backup-checksum.txt "$REMOTE_DIR/$(basename "$FILE").sha256" --immutable
+          rclone lsjson "$REMOTE_DIR" --files-only | grep -F "$(basename "$FILE")" >/dev/null
+          rclone check "$FILE" "$REMOTE_DIR/$(basename "$FILE")"
+          rclone check backup-checksum.txt "$REMOTE_DIR/$(basename "$FILE").sha256"
 
       - name: Enforce 30-day retention
         run: |
           set -euo pipefail
-          rclone delete mugenate-drive:mugenate-backups --min-age 30d --include 'mugenate-backup-*.tar.gz.age' --include 'mugenate-backup-*.tar.gz.age.sha256'
-          rclone rmdirs mugenate-drive:mugenate-backups --leave-root
+          REMOTE_DIR='mugenate-onedrive:MUGENATE Backups'
+          rclone delete "$REMOTE_DIR" --min-age 30d --include 'mugenate-backup-*.tar.gz.age' --include 'mugenate-backup-*.tar.gz.age.sha256'
+          rclone rmdirs "$REMOTE_DIR" --leave-root
 
       - name: Remove local plaintext and encrypted working files
         if: always()

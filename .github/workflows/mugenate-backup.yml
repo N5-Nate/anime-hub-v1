@@ -131,7 +131,7 @@ jobs:
           docker run --rm --network host \
             -v /tmp/mugenate-db-password:/run/db-password:ro \
             postgres:17-alpine \
-            sh -ec 'export PGPASSWORD="$(cat /run/db-password)"; psql -h aws-0-eu-west-1.pooler.supabase.com -p 5432 -U postgres.gswuhgedweyeutuhnezv -d postgres "sslmode=require" -X -A -t -v ON_ERROR_STOP=1 -c "select current_user"' \
+            sh -ec 'export PGPASSWORD="$(cat /run/db-password)"; export PGSSLMODE=require; psql -h aws-0-eu-west-1.pooler.supabase.com -p 5432 -U postgres.gswuhgedweyeutuhnezv -d postgres -X -A -t -v ON_ERROR_STOP=1 -c "select current_user"' \
             > /tmp/mugenate-pooler-test.log 2>&1
           POOLER_STATUS=$?
           set -e

@@ -1,7 +1,7 @@
 // Bump the cache key on every app release so installed PWAs install the new worker.
-const CACHE = 'mugenate-brand-integration-v1';
-const CACHE_PREFIX = 'anime-hub-';
-const FILES = ['./', './index.html', './styles.css', './styles.css?v=20261214-loading3', './app.js', './app.js?v=20261214-loading3', './feedback.js', './feedback.js?v=20261210-roles1', './manifest.webmanifest', './assets/icon.svg', './assets/apple-touch-icon.png'];
+const CACHE = 'mugenate-brand-integration-v2';
+const CACHE_PREFIX = 'mugenate-';
+const FILES = ['./', './index.html', './styles.css', './styles.css?v=20261219-mugenate-brand1', './app.js', './app.js?v=20261214-loading3', './feedback.js', './feedback.js?v=20261210-roles1', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {
   event.waitUntil(

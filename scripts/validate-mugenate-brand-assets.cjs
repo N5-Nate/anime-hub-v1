@@ -17,7 +17,7 @@ const expected = [
   ['favicon-64.png', 'png', 64, 64, true],
   ['favicon-32.png', 'png', 32, 32, true],
   ['mugenate-brand-preview.jpg', 'jpg', 1200, 430, false],
-  ['approved-design-reference.png', 'png', 1254, 1254, true],
+  ['approved-design-reference.png', 'png', 1254, 1254, false],
 ];
 
 function pngInfo(file) {

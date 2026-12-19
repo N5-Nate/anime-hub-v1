@@ -103,7 +103,7 @@ jobs:
           canonical_netloc = username + ":" + quote(password, safe="") + "@" + parsed.netloc.rsplit("@", 1)[-1]
           canonical_url = urlunsplit((scheme, canonical_netloc, database, query, ""))
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as handle:
-              handle.write("SUPABASE_DB_URL=" + canonical_url + "\\n")
+              handle.write("SUPABASE_DB_URL=" + canonical_url + "\n")
           print(f"Pooler endpoint: {parsed.hostname}:{parsed.port}")
           print("Pooler username: expected shared-pooler role")
           print(f"Database: {database.lstrip('/')}")

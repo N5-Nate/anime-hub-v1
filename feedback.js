@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $fb = id => document.getElementById(id);
-  const fbState = { items: [], selected: null, role: 'user', permissions: [], ownIds: new Set(), votes: new Set(), voteCounts: new Map(), commentCounts: new Map(), comments: [], events: [], loading: false };
+  const fbState = { items: [], selected: null, role: 'user', permissions: [], ownIds: new Set(), votes: new Set(), voteCounts: new Map(), commentCounts: new Map(), comments: [], events: [], authors: new Map(), loading: false };
   const fbStatus = {
     new:'New', under_review:'Under review', needs_information:'Needs information',
     awaiting_owner:'Awaiting Owner decision', approved:'Approved',
@@ -47,6 +47,12 @@
       fbState.ownIds=new Set(myStateResult.data?.my_post_ids||[]);
       fbState.votes=new Set(myStateResult.data?.my_vote_post_ids||[]);
       const ids=fbState.items.map(p=>p.id);
+      fbState.authors=new Map();
+      if(ids.length && (fbState.role==='owner' || fbState.permissions.includes('feedback.review_all') || fbState.permissions.includes('feedback.review_assigned'))){
+        const authorsResult=await db.rpc('anime_hub_feedback_author_details',{p_post_ids:ids});
+        if(authorsResult.error) throw authorsResult.error;
+        (authorsResult.data||[]).forEach(author=>fbState.authors.set(author.post_id,author.username||''));
+      }
       fbState.voteCounts=new Map(); fbState.commentCounts=new Map();
       if(ids.length){
         const [votes,comments]=await Promise.all([
@@ -145,7 +151,9 @@
       const title=fbText('button','feedback-card-title',post.title); title.type='button'; title.addEventListener('click',()=>openFeedbackItem(post.id));
       const summary=fbText('p','feedback-card-summary',fbPostSummary(post));
       const foot=document.createElement('div'); foot.className='feedback-card-footer';
-      const left=fbText('span','', (fbState.ownIds.has(post.id)?'You':'Member')+' · '+fbDate(post.created_at));
+      const authorName=fbState.authors.get(post.id);
+      const submitter=fbState.ownIds.has(post.id)?'You':(authorName?'@'+authorName:'Member');
+      const left=fbText('span','', submitter+' · '+fbDate(post.created_at));
       const right=fbText('span','', (fbState.voteCounts.get(post.id)||0)+' votes · '+(fbState.commentCounts.get(post.id)||0)+' comments');
       foot.append(left,right);
       const actions=document.createElement('div'); actions.className='feedback-card-actions';
@@ -199,6 +207,10 @@
     const header=document.createElement('div');header.className='feedback-detail-heading';
     const copy=document.createElement('div');copy.append(fbText('h2','',post.title),fbText('p','',fbCategory[post.category]+' · To '+fbRoleLabel(post.assigned_role)+' · '+fbPostStatus(post.status)+' · '+fbDate(post.created_at)));
     header.append(copy,fbButton('Close','subtle-button',()=>{detail.hidden=true;fbState.selected=null;}));detail.append(header);
+    if(fbState.authors.has(post.id)){
+      const authorName=fbState.authors.get(post.id);
+      detail.append(fbText('p','feedback-submitter','Submitted by '+(authorName?'@'+authorName:'Member')));
+    }
     detail.append(fbText('p','feedback-detail-body',post.body));
     if(post.owner_decision_note)detail.append(fbText('p','feedback-owner-note','Owner decision: '+post.owner_decision_note));
     const db=fbDb();

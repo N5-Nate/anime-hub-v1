@@ -295,14 +295,14 @@ jobs:
           AGE_RECIPIENT_INPUT: ${{ secrets.AGE_RECIPIENT }}
         run: |
           set -euo pipefail
-          mapfile -t RECIPIENTS < <(printf '%s' "$AGE_RECIPIENT_INPUT" | tr -d '\r' | grep -Eo 'age1[0-9a-z]{50,}' | sort -u || true)
+          mapfile -t RECIPIENTS < <(printf '%s' "$AGE_RECIPIENT_INPUT" | tr -d '\r' | grep -Eo 'age1[0-9a-z]{58}' | sort -u || true)
           if [ "${#RECIPIENTS[@]}" -ne 1 ]; then
             echo "::error::AGE_RECIPIENT must contain exactly one valid age public recipient. No key material was printed."
             exit 1
           fi
           AGE_RECIPIENT="${RECIPIENTS[0]}"
           unset AGE_RECIPIENT_INPUT
-          if ! printf '%s' "$AGE_RECIPIENT" | grep -Eq '^age1[0-9a-z]{50,}$'; then
+          if ! printf '%s' "$AGE_RECIPIENT" | grep -Eq '^age1[0-9a-z]{58}$'; then
             echo "::error::AGE_RECIPIENT validation failed."
             exit 1
           fi

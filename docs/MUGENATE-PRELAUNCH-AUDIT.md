@@ -1,14 +1,15 @@
 # MUGENATE pre-launch audit
 
-Last reviewed: 2026-12-11
+Last reviewed: 2026-12-19
 Scope: draft application branch and connected Supabase project. This is a pre-launch engineering review, not a production release approval.
 
-## Draft branch
+## Release state
 
-- Keep all work on `rebrand/mugenate-theme-system`.
-- Pull request #30 remains draft, open and unmerged.
-- Do not merge or deploy until the Owner explicitly approves.
-- The approved brand artwork is not yet present in `assets/brand/`; the image integration must wait for the upload.
+- Pull request #30 targets `main` from `rebrand/mugenate-theme-system` and remains draft, open and unmerged.
+- Current head: `269ccd2ba207d55469e188ec6b0926b63a700230`.
+- Automated validation and role-infrastructure workflows both completed successfully on this head.
+- Do not merge or deploy until the outstanding device/security/permission checks are reviewed and the Owner explicitly approves.
+- The approved MUGENATE artwork pack is integrated under `assets/brand/` and is the source of truth; no alternate logo artwork is used.
 
 ## Completed code-side checks
 
@@ -49,14 +50,14 @@ The connected project is active and healthy. Live RLS policies were inspected fo
 
 Supabase reports seven unindexed foreign-key relationships on the newer role/account-control tables and five indexes that have not yet been used. These are performance advisories, not evidence of broken access control. No live database schema or index changes were made during this audit. Review index candidates against actual query patterns before adding indexes; do not drop unused indexes solely because the project is still early in its usage.
 
-## Still requires the uploaded brand pack
+## Brand integration completed
 
-- Validate all 10 artwork exports and README against the approved filenames and dimensions using `node scripts/validate-mugenate-brand-assets.cjs` after upload. The script is deliberately excluded from pre-upload CI because the pack is not yet in the repository.
-- Replace every temporary AH mark, including welcome, desktop sidebar, compact mobile header and About card.
-- Apply the approved wordmark/emblem lockups to desktop, tablet and iPhone layouts.
-- Replace favicon, PWA and Apple touch icons.
-- Update service-worker precache entries only after the files exist.
-- Verify GitHub Pages project-path URLs and installed-app update behaviour.
+- The 10 approved artwork exports are present under `assets/brand/` with the expected filenames and dimensions; the brand validation script is included in CI.
+- The approved emblem and wordmark are applied to the public landing, desktop sidebar, compact mobile header and profile surfaces.
+- Favicon, PWA and Apple touch icon references use the supplied original exports.
+- The service worker precaches the MUGENATE assets and clears older Anime Hub/MUGENATE caches on activation.
+- The manifest declares MUGENATE, standalone display mode and the approved 192px/512px install icons.
+- Automated project-path and browser smoke coverage passes; real-device install appearance still requires owner verification.
 
 ## Responsive and theme audit notes
 
@@ -65,11 +66,13 @@ Supabase reports seven unindexed foreign-key relationships on the newer role/acc
 - The existing automated suite exercises responsive viewports and theme persistence. Automated WCAG AA checks now cover each preset's accent against the page background and panels, plus button text against both gradient stops; the custom builder also checks every available accent combination. This does not establish contrast for every text/control pairing or pixel-perfect visual correctness, which still require rendered-device review.
 - The mobile bottom navigation uses equal-flex links and a safe-area-aware fixed bar. No navigation geometry was changed in this audit.
 
-## Final human/device checks
+## Release gates still outstanding
 
-- Review actual iPhone screenshots after integration, including top safe area, compact header, bottom navigation, settings, profile and public profile.
-- Test installed PWA icon and launch appearance on a real iPhone.
-- Re-run the full regression suite after asset integration.
+- Owner review on a real iPhone, including top safe area, compact header, bottom navigation, settings, profile and public profile; confirm Add to Home Screen icon and launch appearance.
+- Review tablet and desktop rendering on the actual target devices. Automated responsive viewport tests are not a substitute for this visual sign-off.
+- Decide whether public registration will remain on the Free Supabase plan with Leaked Password Protection unavailable, or upgrade before opening registration.
+- Verify Owner, Tester and normal-member permissions with the intended real accounts on device.
+- Complete encrypted off-site backup configuration and a disposable-project recovery rehearsal separately; these are not prerequisites for PWA installation but remain operational-readiness work.
 - Obtain explicit Owner approval before merging or deploying.
 
 ## Additional account and deployment observations

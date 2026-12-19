@@ -1700,3 +1700,6 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
   .mugenate-loader-emblem{width:64px;height:58px}
   .mugenate-loader-wordmark-image{width:184px}
 }
+
+.settings-about-mark{display:grid;place-items:center}
+.settings-about-mark img{display:block;width:72%;height:72%;object-fit:contain}

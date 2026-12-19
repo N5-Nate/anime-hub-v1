@@ -719,7 +719,7 @@ test('MUGENATE loading states carry through catalogue searches and public profil
   const app = fs.readFileSync(path.join(root,'app.js'),'utf8');
   const css = fs.readFileSync(path.join(root,'styles.css'),'utf8');
   assert.match(app,/discover-inline-loader/,'catalogue loading should use the shared theme-aware loader');
-  assert.match(app,/SCANNING THE ANIME UNIVERSE/);
+  assert.match(app,/SEARCHING YOUR NEXT OBSESSION/);
   assert.match(app,/public-profile-inline-loader/,'public profile loading should use the shared theme-aware loader');
   assert.match(app,/OPENING YOUR ANIME UNIVERSE/);
   assert.match(css,/\.mugenate-inline-loader \.mugenate-loader-symbol/);

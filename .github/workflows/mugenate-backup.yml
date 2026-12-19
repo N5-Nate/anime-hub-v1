@@ -187,7 +187,7 @@ jobs:
           docker run --rm --network host \
             -e SUPABASE_DB_URL \
             -v "$PWD/backup/database:/backup" \
-            postgres:17-alpine sh -ec '
+            postgres:17-alpine sh -es <<'CONTAINER_SCRIPT'
               pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --no-acl \
                 --table=auth.users --table=auth.identities \
                 --file=/backup/auth-users-and-identities.sql
@@ -226,7 +226,7 @@ jobs:
                   ), '[]'::jsonb)
                 ));
               " > /backup/storage-database-metadata.json
-            '
+            CONTAINER_SCRIPT
           test -s backup/database/auth-users-and-identities.sql
           test -s backup/database/migration-history.sql
           test -s backup/database/managed-schema-customizations.json

@@ -83,21 +83,33 @@ jobs:
           import os
           from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
-          raw_url = os.environ["SUPABASE_DB_URL"].replace("[", "").replace("]", "")
-          u = urlsplit(raw_url)
-          password = unquote(u.password or "")
+          raw_url = os.environ["SUPABASE_DB_URL"].strip()
+          # Split user-info at the final @ so an unescaped @ inside a password
+          # cannot silently change the parsed host. Decode once, then rebuild
+          # a canonical URL with every reserved password character escaped.
+          scheme, rest = raw_url.split("://", 1)
+          userinfo, authority = rest.rsplit("@", 1)
+          username, encoded_password = userinfo.split(":", 1)
+          password = unquote(encoded_password)
           if not password or password == "[YOUR-PASSWORD]":
               raise SystemExit("SUPABASE_DB_URL has an empty or unreplaced password placeholder.")
-          if u.username != "postgres.gswuhgedweyeutuhnezv":
+          parsed = urlsplit(f"{scheme}://{username}:x@{authority}")
+          if username != "postgres.gswuhgedweyeutuhnezv":
               raise SystemExit("SUPABASE_DB_URL does not contain the expected Session Pooler username.")
-          if not (u.hostname or "").endswith(".pooler.supabase.com") or u.port != 5432:
+          if not (parsed.hostname or "").endswith(".pooler.supabase.com") or parsed.port != 5432:
               raise SystemExit("SUPABASE_DB_URL is not using the expected Supabase Session Pooler host and port.")
-          print(f"Pooler endpoint: {u.hostname}:{u.port}")
+          database = parsed.path or "/postgres"
+          query = parsed.query
+          canonical_netloc = username + ":" + quote(password, safe="") + "@" + parsed.netloc.rsplit("@", 1)[-1]
+          canonical_url = urlunsplit((scheme, canonical_netloc, database, query, ""))
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as handle:
+              handle.write("SUPABASE_DB_URL=" + canonical_url + "\\n")
+          print(f"Pooler endpoint: {parsed.hostname}:{parsed.port}")
           print("Pooler username: expected shared-pooler role")
-          print(f"Database: {u.path.lstrip('/') or 'postgres'}")
-
+          print(f"Database: {database.lstrip('/')}")
+          
           direct_netloc = "postgres:" + quote(password, safe="") + "@db.gswuhgedweyeutuhnezv.supabase.co:5432"
-          direct_url = urlunsplit((u.scheme, direct_netloc, u.path or "/postgres", u.query, ""))
+          direct_url = urlunsplit((scheme, direct_netloc, database, query, ""))
           with open("/tmp/mugenate-direct-db-url", "w", encoding="utf-8") as handle:
               handle.write(direct_url)
           os.chmod("/tmp/mugenate-direct-db-url", 0o600)
@@ -152,8 +164,6 @@ jobs:
           rm -f /tmp/mugenate-direct-test.log /tmp/mugenate-pooler-test.log
 
       - name: Export database roles, schema and application data
-        env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
           mkdir -p backup/database backup/recovery-source
@@ -162,8 +172,6 @@ jobs:
           npx --yes supabase@3.4.0 db dump --remote="$SUPABASE_DB_URL" --schema public,private --data-only --use-copy -f backup/database/data.sql
 
       - name: Export Supabase Auth users and identities
-        env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
           docker run --rm --network host \

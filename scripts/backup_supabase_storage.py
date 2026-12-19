@@ -52,7 +52,7 @@ def main() -> int:
     if not base_url.startswith("https://") or not key or not buckets:
         raise RuntimeError("SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and at least one bucket are required")
 
-    headers = {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+    headers = {"apikey": key, "Content-Type": "application/json"}
     manifest: dict[str, object] = {"project_url": base_url, "buckets": []}
     bucket_records: list[dict[str, object]] = []
 

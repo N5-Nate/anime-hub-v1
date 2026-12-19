@@ -1,7 +1,7 @@
 // Bump the cache key on every app release so installed PWAs install the new worker.
-const CACHE = 'anime-hub-v178';
-const CACHE_PREFIX = 'anime-hub-';
-const FILES = ['./', './index.html', './styles.css', './styles.css?v=20261211-visual1', './app.js', './app.js?v=20261210-roles1', './feedback.js', './feedback.js?v=20261210-roles1', './manifest.webmanifest', './assets/icon.svg', './assets/apple-touch-icon.png'];
+const CACHE = 'mugenate-release-20261219-v1';
+const CACHE_PREFIX = 'mugenate-';
+const FILES = ['./', './index.html', './styles.css', './styles.css?v=20261219-mugenate-theme2', './app.js', './app.js?v=20261219-mugenate-release1', './feedback.js', './feedback.js?v=20261210-roles1', './manifest.webmanifest', './assets/brand/mugenate-emblem-transparent.png', './assets/brand/mugenate-wordmark-transparent.png', './assets/brand/mugenate-app-icon-1024.png', './assets/brand/apple-touch-icon-180.png', './assets/brand/favicon-32.png', './assets/brand/favicon-64.png', './assets/brand/pwa-icon-192.png', './assets/brand/pwa-icon-512.png', './assets/brand/approved-design-reference.png', './assets/brand/mugenate-brand-preview.jpg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -16,7 +16,7 @@ self.addEventListener('activate', event => {
     caches.keys()
       .then(keys => Promise.all(
         keys
-          .filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE)
+          .filter(key => (key.startsWith(CACHE_PREFIX) || key.startsWith('anime-hub-')) && key !== CACHE)
           .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
@@ -43,7 +43,7 @@ self.addEventListener('fetch', event => {
         if (event.request.mode === 'navigate') {
           return (await caches.match('./index.html')) || Response.error();
         }
-        return new Response('Anime Hub is offline and this item is not cached.', {
+        return new Response('MUGENATE is offline and this item is not cached.', {
           status: 503,
           statusText: 'Offline',
           headers: { 'Content-Type': 'text/plain; charset=utf-8' }

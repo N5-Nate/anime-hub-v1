@@ -295,15 +295,27 @@ jobs:
           AGE_RECIPIENT_INPUT: ${{ secrets.AGE_RECIPIENT }}
         run: |
           set -euo pipefail
-          mapfile -t RECIPIENTS < <(printf '%s' "$AGE_RECIPIENT_INPUT" | tr -d '\r' | grep -Eo 'age1[0-9a-z]{58}' | sort -u || true)
-          if [ "${#RECIPIENTS[@]}" -ne 1 ]; then
-            echo "::error::AGE_RECIPIENT must contain exactly one valid age public recipient. No key material was printed."
-            exit 1
+          umask 077
+          IDENTITY_FILE="$(mktemp)"
+          trap 'rm -f "$IDENTITY_FILE"' EXIT
+          # If the secret contains an age identity file, derive its public
+          # recipient instead of trusting a copied/pasted recipient string.
+          mapfile -t IDENTITIES < <(printf '%s' "$AGE_RECIPIENT_INPUT" | grep -Eo 'AGE-SECRET-KEY-1[0-9A-Z]{58}' | sort -u || true)
+          if [ "${#IDENTITIES[@]}" -eq 1 ]; then
+            printf '%s\n' "${IDENTITIES[0]}" > "$IDENTITY_FILE"
+            AGE_RECIPIENT="$(age-keygen -y "$IDENTITY_FILE")"
+          else
+            mapfile -t RECIPIENTS < <(printf '%s' "$AGE_RECIPIENT_INPUT" | tr -d '\r' | grep -Eo 'age1[0-9a-z]{58}' | sort -u || true)
+            if [ "${#RECIPIENTS[@]}" -ne 1 ]; then
+              echo "::error::AGE_RECIPIENT must contain one age public recipient or one age identity. No key material was printed."
+              exit 1
+            fi
+            AGE_RECIPIENT="${RECIPIENTS[0]}"
           fi
-          AGE_RECIPIENT="${RECIPIENTS[0]}"
           unset AGE_RECIPIENT_INPUT
-          if ! printf '%s' "$AGE_RECIPIENT" | grep -Eq '^age1[0-9a-z]{58}$'; then
-            echo "::error::AGE_RECIPIENT validation failed."
+          # Cryptographically validate the recipient before creating the archive.
+          if ! printf 'MUGENATE age recipient validation' | age --recipient "$AGE_RECIPIENT" >/dev/null 2>&1; then
+            echo "::error::The configured age recipient is invalid (checksum/encoding). Supply the matching valid age public recipient or full age identity in the existing AGE_RECIPIENT secret. No key material was printed."
             exit 1
           fi
           ARCHIVE="mugenate-backup-$(date -u +'%Y%m%dT%H%M%SZ').tar.gz.age"

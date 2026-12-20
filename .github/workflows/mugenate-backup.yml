@@ -343,7 +343,7 @@ jobs:
           set -euo pipefail
           FILE=$(find . -maxdepth 1 -name 'mugenate-backup-*.tar.gz.age' -print -quit)
           test -n "$FILE"
-          REMOTE_DIR='mugenate-onedrive:MUGENATE Backups'
+          REMOTE_DIR='mugenate-onedrive:MUGENATE-Backups'
           rclone copyto "$FILE" "$REMOTE_DIR/$(basename "$FILE")" --immutable
           rclone copyto backup-checksum.txt "$REMOTE_DIR/$(basename "$FILE").sha256" --immutable
           rclone check "$FILE" "$REMOTE_DIR/$(basename "$FILE")"
@@ -352,7 +352,7 @@ jobs:
       - name: Enforce 30-day retention
         run: |
           set -euo pipefail
-          REMOTE_DIR='mugenate-onedrive:MUGENATE Backups'
+          REMOTE_DIR='mugenate-onedrive:MUGENATE-Backups'
           rclone delete "$REMOTE_DIR" --min-age 30d --include 'mugenate-backup-*.tar.gz.age' --include 'mugenate-backup-*.tar.gz.age.sha256'
           rclone rmdirs "$REMOTE_DIR" --leave-root
 

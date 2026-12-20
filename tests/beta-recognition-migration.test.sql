@@ -97,10 +97,10 @@ end $$;
 insert into public.user_roles(user_id,role)
 values ('00000000-0000-0000-0000-000000000001','developer');
 do $$ begin
- if public.get_public_anime_staff_role('beta_owner') <> 'owner' then
+ if public.get_public_anime_staff_role('beta_owner') is distinct from 'owner' then
   raise exception 'Public Owner role label missing';
  end if;
- if public.get_public_anime_staff_role('beta_tester') <> 'developer' then
+ if public.get_public_anime_staff_role('beta_tester') is distinct from 'developer' then
   raise exception 'Public Developer role label missing';
  end if;
  update public.profiles set is_public=false where username='beta_tester';

@@ -1824,3 +1824,25 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 .profile-avatar-control{display:grid;justify-items:start;gap:10px}
 .profile-avatar-stage{width:148px;height:148px}
 .profile-avatar-help{max-width:460px}
+
+
+/* Theme-aware desktop atmosphere: add depth to the canvas without changing panels or artwork. */
+@media (min-width:701px){
+  body{
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(ellipse 58% 48% at 82% 8%,color-mix(in srgb,var(--hub-accent,#9874ed) 13%,transparent),transparent 72%),
+      radial-gradient(ellipse 48% 54% at 5% 72%,color-mix(in srgb,var(--hub-accent,#9874ed) 7%,transparent),transparent 74%),
+      radial-gradient(ellipse 38% 38% at 54% 100%,color-mix(in srgb,var(--hub-accent,#9874ed) 5%,transparent),transparent 78%),
+      radial-gradient(circle at 19% 17%,color-mix(in srgb,var(--hub-accent,#9874ed) 35%,transparent) 0 1px,transparent 1.8px),
+      radial-gradient(circle at 68% 31%,color-mix(in srgb,var(--hub-accent,#9874ed) 25%,transparent) 0 1px,transparent 1.8px),
+      radial-gradient(circle at 91% 62%,color-mix(in srgb,var(--hub-accent,#9874ed) 22%,transparent) 0 1px,transparent 1.8px),
+      linear-gradient(145deg,color-mix(in srgb,var(--bg) 94%,#fff 6%),var(--bg) 58%);
+    background-attachment:fixed;
+    background-repeat:no-repeat;
+    background-size:cover;
+  }
+}
+@media (max-width:700px){
+  body{background-image:none;background-color:var(--bg)}
+}

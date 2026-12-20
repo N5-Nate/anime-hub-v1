@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/brand/favicon-32.png">
   <link rel="icon" type="image/png" sizes="64x64" href="./assets/brand/favicon-64.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/brand/apple-touch-icon-180.png">
-  <link rel="stylesheet" href="./styles.css?v=20261220-desktop-backdrop-final1">
+  <link rel="stylesheet" href="./styles.css?v=20261220-founders-beta1">
 </head>
 <body>
 <div class="mugenate-boot-loader" id="mugenateBootLoader" role="status" aria-live="polite" aria-label="Loading MUGENATE"><img class="mugenate-loader-emblem" src="./assets/brand/mugenate-emblem-transparent.png" alt=""><img class="mugenate-loader-wordmark-image" src="./assets/brand/mugenate-wordmark-transparent.png" alt=""><span class="mugenate-loader-caption">PREPARING YOUR UNIVERSE</span></div>
@@ -204,6 +204,7 @@
                 <label class="theme-choice"><input type="radio" name="profileTheme" value="amethyst"><span class="theme-swatch theme-amethyst"></span><b>Amethyst Gold</b></label>
                 <label class="theme-choice"><input type="radio" name="profileTheme" value="arctic"><span class="theme-swatch theme-arctic"></span><b>Arctic</b></label>
                 <label class="theme-choice"><input type="radio" name="profileTheme" value="volt"><span class="theme-swatch theme-volt"></span><b>Volt</b></label>
+                <label class="theme-choice" id="founderThemeChoice" data-founder-theme hidden><input type="radio" name="profileTheme" value="founders"><span class="theme-swatch theme-founders"></span><b>Founders</b><small>Exclusive Founding Member theme</small></label>
                 <label class="theme-choice theme-choice-custom"><input type="radio" name="profileTheme" value="custom"><span class="theme-swatch theme-custom"></span><b>Custom</b></label>
               </div>
               <div class="profile-theme-custom-controls" id="profileThemeCustomControls" hidden>
@@ -324,6 +325,10 @@
           <div class="developer-list-title"><div><h3>Member account operations</h3><p class="owner-hint">View basic account details and manage member access. Staff accounts and the Owner are protected from this panel.</p></div><button type="button" class="subtle-button" id="refreshStaffAccountsBtn">Refresh</button></div>
           <input class="staff-account-search" id="staffAccountSearch" type="search" placeholder="Search member email or status…" aria-label="Search member accounts">
           <div class="staff-account-list" id="staffAccountList"><p class="owner-muted">Loading member accounts…</p></div>
+        </section>
+        <section class="staff-dashboard-card" id="foundingMemberAwardPanel" hidden>
+          <div class="developer-list-title"><div><h3>Founding Member awards</h3><p class="owner-hint">Award permanent Founding Member status to qualifying beta participants. Twelve places are available; the database reserves each place safely and prevents duplicates.</p></div><span class="account-role">12 PLACES</span></div>
+          <div class="founding-member-award-form"><label for="foundingMemberUsername">Tester username</label><div class="founding-member-award-controls"><input class="staff-account-search" id="foundingMemberUsername" type="text" maxlength="20" placeholder="Enter their MUGENATE username"><button type="button" class="primary-button" id="awardFoundingMemberBtn">Award place</button></div><p class="owner-muted" id="foundingMemberAwardStatus" role="status" aria-live="polite">Only award after the tester has actively participated and provided feedback.</p></div>
         </section>
         <p class="staff-owner-note">The Owner retains final platform authority. Staff permissions do not grant access to private member collections or unrelated staff responsibilities.</p>
       </section>
@@ -585,7 +590,7 @@
     })
     .finally(function() {
       var app = document.createElement('script');
-      app.src = './app.js?v=20261220-desktop-backdrop-final1';
+      app.src = './app.js?v=20261220-founders-beta1';
       app.onload = function() {
         window.__animeHubAppLoaded = true;
         var feedback = document.createElement('script');

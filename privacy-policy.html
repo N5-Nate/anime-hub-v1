@@ -1,0 +1,52 @@
+# MUGENATE Backups Privacy Policy
+
+_Last updated: 19 December 2026_
+
+## About this service
+
+MUGENATE Backups is a private backup utility operated by the MUGENATE project owner for the purpose of creating encrypted off-site backups of the owner's MUGENATE application and its associated Supabase project. It is not a public backup service and is not offered to third parties.
+
+## Information accessed
+
+When a backup is run, the automated backup process may access and copy information held in the project owner's Supabase project, including:
+
+- database records and configuration metadata included in the backup;
+- account and authentication records needed for recovery;
+- file objects from the configured Supabase Storage bucket;
+- project source files and database migration files.
+
+The backup process also uses Google Drive authorisation to upload backup files to a private folder in the project owner's Google Drive.
+
+## How information is used
+
+Information is accessed only to create, verify, retain and, if necessary, restore backups of the MUGENATE project. It is not used for advertising, profiling or unrelated purposes.
+
+## Encryption and storage
+
+Backup archives are encrypted locally with age before they are uploaded to Google Drive. The corresponding private recovery key is held separately by the project owner and is not included in the uploaded archive. The encrypted archives and their checksum files are stored in a private Google Drive folder controlled by the project owner.
+
+The automation uses GitHub Actions to run the backup process. Its Google Drive authorisation and other operational credentials are stored as repository secrets and are not intended to be exposed in source code or workflow output. The backup workflow is configured to retain backups for up to 30 days and remove older backup files.
+
+## Sharing
+
+The project owner does not sell or rent backup data, and does not share it with other people for their own purposes. Limited processing occurs through the infrastructure providers required to operate the backup process, namely GitHub Actions, Google Drive and Supabase. Those providers process information under their own terms and privacy policies.
+
+## Security and access
+
+Access to the backup destination and automation is restricted through the project owner's accounts and credentials. Encryption is applied before backup archives leave the backup runner. No internet-connected system can be guaranteed completely secure; the project owner is responsible for protecting account access and the separate recovery key.
+
+## Data retention and deletion
+
+The automated process is configured to keep backup archives for up to 30 days. The project owner can also delete backup files from the private Google Drive folder. Operational records may remain in provider logs according to the providers' own retention practices.
+
+## Your choices and Google access
+
+This utility is operated for the project owner's own use. Google Drive access is granted through Google's authorisation process and can be reviewed or revoked in the Google Account's third-party connections/security settings. Revoking access prevents future uploads until authorisation is restored.
+
+## Contact
+
+For questions about this privacy policy or the MUGENATE Backups utility, use the developer contact email displayed on the MUGENATE Backups Google authorisation/consent screen.
+
+## Changes
+
+This policy may be updated if the backup process or the information it handles changes. The latest version will be published at this URL.

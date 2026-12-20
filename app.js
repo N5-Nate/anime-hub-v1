@@ -2863,6 +2863,8 @@ function renderStaffDashboard(){
   $('staffAccountPanel').hidden=!canViewAccounts;
   const founderAwardPanel=$('foundingMemberAwardPanel');
   if(founderAwardPanel)founderAwardPanel.hidden=role!=='owner';
+  const founderTestPanel=$('foundingMemberTestPanel');
+  if(founderTestPanel)founderTestPanel.hidden=role!=='owner';
   if(canViewAccounts)loadStaffAccounts();
 }
 $('awardFoundingMemberBtn')?.addEventListener('click',async()=>{

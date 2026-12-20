@@ -1229,12 +1229,6 @@ document.addEventListener('click',event=>{
     document.querySelectorAll('[data-settings-section]').forEach(panel=>{const active=panel.dataset.settingsSection===key;panel.hidden=!active;panel.classList.toggle('active',active);});
     return;
   }
-  const profileShortcut=target.closest('[data-open-profile-editor]');
-  if(profileShortcut){
-    event.preventDefault();
-    openProfileEditor(false);
-    return;
-  }
   if(target.closest('#settingsSignOutBtn')){$('signOutBtn')?.click();return;}
   if(target.closest('#settingsPasswordBtn')){toast('Use “Forgot password?” on the sign-in screen to reset your password.');return;}
 });
@@ -2194,9 +2188,18 @@ async function maybeShowDiscoveryOnboarding(){
     }catch(error){$('onboardingStatus').textContent='Could not save your preferences. Please try again.';button.disabled=false;button.textContent='Show my recommendations →';console.error('MUGENATE onboarding:',error);}
   });
 }
-async function openProfileEditor(focusAppearance=false){
+async function openProfileEditor(focusAppearance=false,location='account'){
   const editor=$('profileEditor');
   if(!editor)return;
+  // The editor must live inside the currently visible surface. Keeping it
+  // inside the account/auth panel makes it invisible when opened from Settings.
+  if(location==='settings'){
+    const profileSection=document.querySelector('[data-settings-section="profile"]');
+    if(profileSection&&editor.parentElement!==profileSection)profileSection.append(editor);
+  }else{
+    const signedIn=$('authSignedIn');
+    if(signedIn&&editor.parentElement!==signedIn.parentElement)signedIn.insertAdjacentElement('afterend',editor);
+  }
   editor.hidden=false;
   try{
     await loadMyProfile();
@@ -2204,7 +2207,14 @@ async function openProfileEditor(focusAppearance=false){
     requestAnimationFrame(()=>destination?.scrollIntoView({behavior:'smooth',block:focusAppearance?'center':'start'}));
   }catch(e){profileStatus('Could not load profile: '+e.message);}
 }
-$('openProfileBtn').addEventListener('click',()=>openProfileEditor(false));
+$('openProfileBtn').addEventListener('click',()=>openProfileEditor(false,'account'));
+document.querySelectorAll('[data-open-profile-editor]').forEach(button=>{
+  button.addEventListener('click',event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    openProfileEditor(false,'settings');
+  });
+});
 $('closeProfileBtn').addEventListener('click',()=>{$('profileEditor').hidden=true;if(currentProfile)applyHubTheme(currentProfile.theme_key,currentProfile.theme_settings);});
 $('profilePublic').addEventListener('change',()=>{$('collectionPublic').disabled=!$('profilePublic').checked;if(!$('profilePublic').checked)$('collectionPublic').checked=false;});
 $('profileAvatarFile').addEventListener('change',e=>{
@@ -2219,6 +2229,7 @@ $('profileAvatarFile').addEventListener('change',e=>{
   profileAvatarPreviewUrl=URL.createObjectURL(file);
   showProfileAvatar(profileAvatarPreviewUrl,true);
   profileStatus('Move the image to position it, adjust the zoom, then save your profile.');
+  requestAnimationFrame(()=> $('profileAvatarEditor')?.scrollIntoView({behavior:'smooth',block:'center'}));
 });
 $('profileUsername').addEventListener('input',()=>{
   const value=$('profileUsername').value.trim().toLowerCase();

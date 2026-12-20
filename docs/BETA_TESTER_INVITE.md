@@ -32,3 +32,6 @@ You can also send general feedback about design, navigation, wording, performanc
 **Never send passwords, verification links, recovery codes, session tokens, API keys or private account information.** Please do not test other people's accounts or try to access data that is not yours.
 
 Thank you — your feedback will help decide what gets polished before MUGENATE is opened up more widely.
+
+## Founding Member recognition
+The first 12 testers who actively participate and provide useful feedback may be awarded permanent **Founding Member** status. This includes an exclusive profile badge, Founders theme, profile frame and priority early access to selected features. Places are limited and awarded by the MUGENATE Owner after participation is reviewed. Creating an account alone does not guarantee a place. Rewards are cosmetic and do not provide staff permissions or access to anyone else's private data.

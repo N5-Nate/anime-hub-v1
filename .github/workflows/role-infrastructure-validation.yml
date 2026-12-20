@@ -43,6 +43,7 @@ jobs:
           const html = fs.readFileSync('index.html', 'utf8');
           const app = fs.readFileSync('app.js', 'utf8');
           const feedback = fs.readFileSync('feedback.js', 'utf8');
+          const css = fs.readFileSync('styles.css', 'utf8');
           const sw = fs.readFileSync('sw.js', 'utf8');
           const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
           assert.equal(new Set(ids).size, ids.length, 'HTML must not contain duplicate IDs');

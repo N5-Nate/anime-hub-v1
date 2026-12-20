@@ -2009,3 +2009,39 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 @media(max-width:700px){
   .main{background-image:none!important;background-color:transparent}
 }
+
+
+/* Beta polish: the fixed left navigation is part of the backdrop canvas too.
+   Keep its controls legible while making the left edge visibly respond to theme. */
+@media (min-width:701px){
+  .sidebar{
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(ellipse 115% 46% at 0% 12%,color-mix(in srgb,var(--hub-backdrop-accent,var(--hub-accent,#b18aff)) 25%,transparent),transparent 76%),
+      radial-gradient(ellipse 90% 42% at 0% 88%,color-mix(in srgb,var(--hub-backdrop-accent,var(--hub-accent,#b18aff)) 13%,transparent),transparent 78%),
+      linear-gradient(180deg,color-mix(in srgb,var(--bg) 88%,var(--hub-backdrop-accent,var(--hub-accent,#b18aff)) 12%),var(--bg));
+    border-right-color:color-mix(in srgb,var(--hub-backdrop-accent,var(--hub-accent,#b18aff)) 32%,var(--line));
+    box-shadow:inset -1px 0 0 color-mix(in srgb,var(--hub-backdrop-accent,var(--hub-accent,#b18aff)) 12%,transparent);
+  }
+  :root[data-hub-backdrop-intensity="subtle"] .sidebar{background-image:
+    radial-gradient(ellipse 115% 46% at 0% 12%,color-mix(in srgb,var(--hub-backdrop-accent) 16%,transparent),transparent 76%),
+    radial-gradient(ellipse 90% 42% at 0% 88%,color-mix(in srgb,var(--hub-backdrop-accent) 9%,transparent),transparent 78%),
+    linear-gradient(180deg,var(--bg),var(--bg))}
+  :root[data-hub-backdrop-intensity="vibrant"] .sidebar{background-image:
+    radial-gradient(ellipse 115% 46% at 0% 12%,color-mix(in srgb,var(--hub-backdrop-accent) 42%,transparent),transparent 76%),
+    radial-gradient(ellipse 90% 42% at 0% 88%,color-mix(in srgb,var(--hub-backdrop-accent) 25%,transparent),transparent 78%),
+    linear-gradient(180deg,color-mix(in srgb,var(--bg) 82%,var(--hub-backdrop-accent) 18%),var(--bg))}
+}
+@media (max-width:700px){.sidebar{background-image:none}}
+/* Archive preview: poster and saved season progress are visible before restore. */
+.archive-card{display:grid;grid-template-columns:74px minmax(0,1fr);gap:15px;align-items:start}
+.archive-poster{width:74px;aspect-ratio:2/3;overflow:hidden;border-radius:8px;display:grid;place-items:center;background:linear-gradient(145deg,var(--panel2),var(--bg));color:var(--hub-accent);font:800 24px Manrope}
+.archive-poster img{width:100%;height:100%;object-fit:cover;display:block}
+.archive-copy{min-width:0}
+.archive-progress-details{margin-top:9px;color:var(--muted);font-size:10px}
+.archive-progress-details summary{cursor:pointer;color:var(--hub-accent);font-weight:700;list-style-position:inside}
+.archive-season-list{list-style:none;margin:9px 0 0;padding:0;display:grid;gap:6px}
+.archive-season-list li{display:flex;justify-content:space-between;gap:12px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:color-mix(in srgb,var(--panel2) 72%,transparent)}
+.archive-season-list strong{color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.archive-extra-progress{margin:8px 0 0}
+@media(max-width:700px){.archive-card{grid-template-columns:58px minmax(0,1fr);gap:11px}.archive-poster{width:58px}.archive-actions .danger-button{margin-left:0}}

@@ -58,7 +58,7 @@ jobs:
           assert(feedback.includes("feedback.review_all"), 'Feedback Hub must respect all-review permission');
           assert(feedback.includes("feedback.route"), 'Feedback Hub must respect routing permission');
           for (const asset of ['styles.css', 'app.js', 'feedback.js']) {
-            const htmlAsset = html.split(/["']/).find(value => value.startsWith(asset + '?v='));
+            const htmlAsset = html.split(/["']/).find(value => value.includes(asset + '?v='));
             assert(htmlAsset, 'HTML must declare a versioned ' + asset + ' asset');
             assert(sw.includes(htmlAsset), 'Service worker must cache the exact HTML asset URL for ' + asset);
           }

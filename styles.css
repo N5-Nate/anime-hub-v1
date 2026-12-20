@@ -180,6 +180,7 @@ body.landing-auth-mode .auth-form input{font-size:13px;padding:12px}
 .public-profile-names{min-width:0}
 .public-profile-names h1{font:800 clamp(28px,5vw,42px) Manrope,sans-serif;margin:8px 0 4px;overflow-wrap:anywhere}
 .public-profile-names p{color:var(--purple);margin:0;font-size:14px}
+.public-profile-names .public-profile-username{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0;font-size:14px}.public-profile-username .public-staff-role{margin-top:0;padding:4px 9px;font-size:9px;line-height:1.1}
 .public-staff-role{display:inline-flex;align-items:center;width:max-content;margin-top:8px;padding:5px 10px;border:1px solid currentColor;border-radius:999px;font-size:9px;font-weight:900;letter-spacing:1.2px;background:rgba(0,0,0,.18)}
 .public-profile-hero.is-staff-owner .public-profile-names h1,.public-profile-hero.is-staff-owner .public-profile-names p{color:#e7c56c;text-shadow:0 0 22px rgba(180,133,255,.22)}
 .public-staff-owner{color:#e7c56c;border-color:#a8864a;background:linear-gradient(110deg,rgba(103,70,145,.38),rgba(167,128,58,.16))}

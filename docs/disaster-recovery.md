@@ -1,6 +1,6 @@
 # MUGENATE backup and disaster recovery
 
-This workflow creates an encrypted daily logical backup of the MUGENATE Supabase project and stores it in the private OneDrive destination `MUGENATE-Encrypted-Backups-v1` using the existing `mugenate-onedrive` rclone remote. This backup route does not depend on Google OAuth or a custom domain.. It is deliberately separate from the public GitHub Pages application.
+This workflow creates an encrypted daily logical backup of the MUGENATE Supabase project and stores it in the private OneDrive destination `MUGENATE-Encrypted-Backups-v1` using the existing `mugenate-onedrive` rclone remote. This backup route does not depend on Google OAuth or a custom domain. It is deliberately separate from the public GitHub Pages application.
 
 ## What is backed up
 
@@ -35,7 +35,7 @@ On a trusted PC with age installed:
 age-keygen -o mugenate-backup-age-key.txt
 ```
 
-Keep `mugenate-backup-age-key.txt` offline in a secure location and make a second secure copy. The generated public recipient (the `age1...` value) goes in GitHub secret `AGE_RECIPIENT`. The private key is needed to decrypt backups and must never be uploaded to Drive or GitHub.
+Keep `mugenate-backup-age-key.txt` offline in a secure location and make a second secure copy. The generated public recipient (the `age1...` value) goes in GitHub secret `AGE_RECIPIENT`. The private key is needed to decrypt backups and must never be uploaded to OneDrive or GitHub.
 
 ### OneDrive destination
 

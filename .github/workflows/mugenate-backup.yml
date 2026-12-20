@@ -354,13 +354,13 @@ jobs:
           set -euo pipefail
           FILE=$(find . -maxdepth 1 -name 'mugenate-backup-*.tar.gz.age' -print -quit)
           test -n "$FILE"
-          REMOTE_DIR='mugenate-onedrive:'
+          REMOTE_DIR='mugenate-onedrive:/MUGENATE-Encrypted-Backups-v1'
           ARCHIVE_NAME="$(basename "$FILE")"
 
           echo "Checking OneDrive quota..."
           rclone about "$REMOTE_DIR"
-          echo "Listing OneDrive root directories..."
-          rclone lsf "$REMOTE_DIR" --dirs-only
+          echo "Listing dedicated MUGENATE backup folder..."
+          rclone lsf "$REMOTE_DIR"
 
           # Rclone requires a directory destination for file uploads. Stage the
           # probe locally, copy the directory, and verify its contents.
@@ -371,24 +371,24 @@ jobs:
           echo "Testing OneDrive folder creation and file upload..."
           rclone mkdir "$REMOTE_DIR/$PROBE_DIR"
           rclone copy "$PROBE_LOCAL" "$REMOTE_DIR/$PROBE_DIR" --retries 2 --low-level-retries 5
-          rclone check "$PROBE_LOCAL" "$REMOTE_DIR/$PROBE_DIR"
+          rclone check --one-way "$PROBE_LOCAL" "$REMOTE_DIR/$PROBE_DIR"
           rclone purge "$REMOTE_DIR/$PROBE_DIR"
 
-          # Upload both encrypted archive and checksum as files into the root
-          # directory, then verify the complete staged directory against OneDrive.
+          # Upload the encrypted archive and checksum into the dedicated MUGENATE
+          # folder. One-way verification ignores unrelated older files already there.
           UPLOAD_LOCAL="$(mktemp -d)"
           cp "$FILE" "$UPLOAD_LOCAL/$ARCHIVE_NAME"
           cp backup-checksum.txt "$UPLOAD_LOCAL/$ARCHIVE_NAME.sha256"
           echo "Uploading encrypted archive and checksum..."
           rclone copy "$UPLOAD_LOCAL" "$REMOTE_DIR" --immutable --retries 3 --low-level-retries 10
-          rclone check "$UPLOAD_LOCAL" "$REMOTE_DIR"
+          rclone check --one-way "$UPLOAD_LOCAL" "$REMOTE_DIR"
           rm -rf "$UPLOAD_LOCAL"
 
       - name: Enforce 30-day retention
         run: |
           set -euo pipefail
-          # Retention applies only to timestamped MUGENATE backup files in the remote root.
-          REMOTE_DIR='mugenate-onedrive:'
+          # Retention applies only to timestamped MUGENATE backup files in the dedicated folder.
+          REMOTE_DIR='mugenate-onedrive:/MUGENATE-Encrypted-Backups-v1'
           rclone delete "$REMOTE_DIR" --min-age 30d --include 'mugenate-backup-*.tar.gz.age' --include 'mugenate-backup-*.tar.gz.age.sha256'
 
       - name: Remove local plaintext and encrypted working files

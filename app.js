@@ -1740,11 +1740,29 @@ let profileAnimeChoices = [];
 const profileStatus = message => { const el=$('profileStatus'); if(el) el.textContent=message; };
 function applyProfileAvatarCrop(){
   const preview=$('profileAvatarPreview');
-  if(!preview)return;
-  preview.style.objectPosition=profileAvatarPositionX+'% '+profileAvatarPositionY+'%';
-  preview.style.transform='scale('+profileAvatarZoom+')';
+  const stage=$('profileAvatarStage');
+  if(!preview||!stage)return;
   $('profileAvatarZoom').value=String(profileAvatarZoom);
   $('profileAvatarZoomValue').textContent=Math.round(profileAvatarZoom*100)+'%';
+  if(!preview.complete||!preview.naturalWidth){
+    preview.addEventListener('load',applyProfileAvatarCrop,{once:true});
+    return;
+  }
+  const size=Math.max(1,stage.clientWidth);
+  const scale=Math.max(size/preview.naturalWidth,size/preview.naturalHeight)*profileAvatarZoom;
+  const sourceWidth=size/scale,sourceHeight=size/scale;
+  const maxX=Math.max(0,preview.naturalWidth-sourceWidth),maxY=Math.max(0,preview.naturalHeight-sourceHeight);
+  const sx=maxX*(profileAvatarPositionX/100),sy=maxY*(profileAvatarPositionY/100);
+  preview.style.position='absolute';
+  preview.style.left='0';
+  preview.style.top='0';
+  preview.style.width=(preview.naturalWidth*scale)+'px';
+  preview.style.height=(preview.naturalHeight*scale)+'px';
+  preview.style.maxWidth='none';
+  preview.style.objectFit='fill';
+  preview.style.objectPosition='0 0';
+  preview.style.transformOrigin='top left';
+  preview.style.transform='translate('+(-sx*scale)+'px,'+(-sy*scale)+'px)';
 }
 function showProfileAvatar(url, editable=false) {
   const preview=$('profileAvatarPreview');

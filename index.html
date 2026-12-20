@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/brand/favicon-32.png">
   <link rel="icon" type="image/png" sizes="64x64" href="./assets/brand/favicon-64.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/brand/apple-touch-icon-180.png">
-  <link rel="stylesheet" href="./styles.css?v=20261220-desktop-backdrop1">
+  <link rel="stylesheet" href="./styles.css?v=20261220-desktop-backdrop-final1">
 </head>
 <body>
 <div class="mugenate-boot-loader" id="mugenateBootLoader" role="status" aria-live="polite" aria-label="Loading MUGENATE"><img class="mugenate-loader-emblem" src="./assets/brand/mugenate-emblem-transparent.png" alt=""><img class="mugenate-loader-wordmark-image" src="./assets/brand/mugenate-wordmark-transparent.png" alt=""><span class="mugenate-loader-caption">PREPARING YOUR UNIVERSE</span></div>
@@ -430,7 +430,7 @@
                   <label>Movement<select id="desktopBackdropMotion"><option value="off">Off</option><option value="gentle">Gentle movement</option></select></label>
                 </div>
                 <label class="desktop-backdrop-toggle"><input id="desktopBackdropFollowTheme" type="checkbox" checked><span><b>Follow my theme colours</b><small>Use your current MUGENATE accent colour. Turn this off for a consistent violet atmosphere.</small></span></label>
-                <div class="desktop-backdrop-preview" aria-hidden="true"><span>PREVIEW</span><strong>Your space. Your universe.</strong><small>The background sits behind your content, not over it.</small></div>
+                <div class="desktop-backdrop-preview" id="desktopBackdropPreview" data-style="infinity-glow" data-intensity="balanced" aria-hidden="true"><span>PREVIEW</span><strong>Your space. Your universe.</strong><small>The background sits behind your content, not over it.</small></div>
                 <div class="settings-theme-actions"><button type="button" class="primary-button" id="saveDesktopBackdropBtn">Save background style</button><button type="button" class="subtle-button" id="resetDesktopBackdropBtn">Reset to MUGENATE default</button></div>
                 <p class="settings-theme-status" id="desktopBackdropStatus" role="status" aria-live="polite"></p>
               </section></section>
@@ -585,7 +585,7 @@
     })
     .finally(function() {
       var app = document.createElement('script');
-      app.src = './app.js?v=20261220-desktop-backdrop2';
+      app.src = './app.js?v=20261220-desktop-backdrop-final1';
       app.onload = function() {
         window.__animeHubAppLoaded = true;
         var feedback = document.createElement('script');

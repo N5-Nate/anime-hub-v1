@@ -1923,3 +1923,89 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 @media(max-width:700px){.desktop-backdrop-controls{grid-template-columns:1fr}.desktop-backdrop-settings{display:none}}
 
 /* Beta release guard: the backdrop controls and effects remain desktop-only. */
+
+
+/* Desktop backdrop refinement: concentrate atmosphere in the exposed side gutters.
+   Keep the central content lane deliberately quiet so detail panels remain legible. */
+@media (min-width:701px){
+  :root{
+    --hub-backdrop-strength:34%;
+    --hub-backdrop-secondary:23%;
+    --hub-backdrop-tertiary:16%;
+    --hub-backdrop-edge-width:34%;
+  }
+  :root[data-hub-backdrop-intensity="subtle"]{
+    --hub-backdrop-strength:18%;
+    --hub-backdrop-secondary:12%;
+    --hub-backdrop-tertiary:8%;
+  }
+  :root[data-hub-backdrop-intensity="balanced"]{
+    --hub-backdrop-strength:34%;
+    --hub-backdrop-secondary:23%;
+    --hub-backdrop-tertiary:16%;
+  }
+  :root[data-hub-backdrop-intensity="vibrant"]{
+    --hub-backdrop-strength:48%;
+    --hub-backdrop-secondary:34%;
+    --hub-backdrop-tertiary:24%;
+  }
+  .main{
+    background-color:var(--bg);
+    background-repeat:no-repeat;
+    background-size:100% 100%;
+    background-attachment:local;
+    background-image:
+      radial-gradient(ellipse 34% 62% at 0% 38%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-strength),transparent) 0%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-tertiary),transparent) 48%,transparent 78%),
+      radial-gradient(ellipse 34% 62% at 100% 48%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-strength),transparent) 0%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-tertiary),transparent) 48%,transparent 78%);
+  }
+  :root[data-hub-backdrop="midnight-texture"] .main{
+    background-image:
+      radial-gradient(ellipse 36% 65% at 0% 42%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-secondary),transparent),transparent 78%),
+      radial-gradient(ellipse 36% 65% at 100% 58%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-secondary),transparent),transparent 78%),
+      repeating-linear-gradient(0deg,transparent 0 9px,color-mix(in srgb,var(--hub-backdrop-accent) 3%,transparent) 9px 10px);
+    background-size:100% 100%,100% 100%,26% 100%;
+    background-position:left top,right top,left top;
+    background-repeat:no-repeat;
+  }
+  :root[data-hub-backdrop="infinite-flow"] .main{
+    background-image:
+      radial-gradient(ellipse 42% 30% at 0% 18%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-strength),transparent),transparent 78%),
+      radial-gradient(ellipse 42% 34% at 100% 48%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-secondary),transparent),transparent 78%),
+      radial-gradient(ellipse 38% 28% at 0% 88%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-tertiary),transparent),transparent 78%);
+  }
+  :root[data-hub-backdrop="starlight"] .main{
+    background-image:
+      radial-gradient(circle at 5% 13%,color-mix(in srgb,var(--hub-backdrop-accent) 82%,transparent) 0 1px,transparent 2px),
+      radial-gradient(circle at 17% 31%,color-mix(in srgb,var(--hub-backdrop-accent) 62%,transparent) 0 1px,transparent 2px),
+      radial-gradient(circle at 8% 76%,color-mix(in srgb,var(--hub-backdrop-accent) 72%,transparent) 0 1px,transparent 2px),
+      radial-gradient(circle at 95% 19%,color-mix(in srgb,var(--hub-backdrop-accent) 82%,transparent) 0 1px,transparent 2px),
+      radial-gradient(circle at 86% 58%,color-mix(in srgb,var(--hub-backdrop-accent) 62%,transparent) 0 1px,transparent 2px),
+      radial-gradient(circle at 94% 88%,color-mix(in srgb,var(--hub-backdrop-accent) 72%,transparent) 0 1px,transparent 2px),
+      radial-gradient(ellipse 34% 60% at 0% 42%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-secondary),transparent),transparent 78%),
+      radial-gradient(ellipse 34% 60% at 100% 52%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-secondary),transparent),transparent 78%);
+  }
+  :root[data-hub-backdrop="geometric"] .main{
+    background-image:
+      repeating-linear-gradient(45deg,transparent 0 34px,color-mix(in srgb,var(--hub-backdrop-accent) 7%,transparent) 35px 36px),
+      repeating-linear-gradient(-45deg,transparent 0 34px,color-mix(in srgb,var(--hub-backdrop-accent) 5%,transparent) 35px 36px),
+      radial-gradient(ellipse 38% 62% at 0% 46%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-secondary),transparent),transparent 78%),
+      radial-gradient(ellipse 38% 62% at 100% 46%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-secondary),transparent),transparent 78%);
+    background-size:25% 100%,25% 100%,100% 100%,100% 100%;
+    background-position:left top,right top,left top,right top;
+    background-repeat:no-repeat;
+  }
+  :root[data-hub-backdrop="aurora"] .main{
+    background-image:
+      radial-gradient(ellipse 48% 26% at 0% 14%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-strength),transparent),transparent 78%),
+      radial-gradient(ellipse 48% 32% at 100% 40%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-secondary),transparent),transparent 78%),
+      radial-gradient(ellipse 44% 26% at 0% 86%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-tertiary),transparent),transparent 78%),
+      radial-gradient(ellipse 44% 26% at 100% 90%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-tertiary),transparent),transparent 78%);
+  }
+  :root[data-hub-backdrop-motion="gentle"] .main{
+    animation:mugenateBackdropDrift 38s ease-in-out infinite alternate;
+  }
+  @media(prefers-reduced-motion:reduce){.main{animation:none!important}}
+}
+@media(max-width:700px){
+  .main{background-image:none!important;background-color:transparent}
+}

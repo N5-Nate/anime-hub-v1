@@ -354,23 +354,21 @@ jobs:
           set -euo pipefail
           FILE=$(find . -maxdepth 1 -name 'mugenate-backup-*.tar.gz.age' -print -quit)
           test -n "$FILE"
-          REMOTE_DIR='mugenate-onedrive:MUGENATE-Encrypted-Backups-v1'
-          # Create/confirm the destination as a directory before attempting uploads.
-          rclone mkdir "$REMOTE_DIR"
-          rclone lsf mugenate-onedrive: --dirs-only | grep -Fx 'MUGENATE-Encrypted-Backups-v1/'
-          # Copy into the confirmed directory (rather than treating the full
-          # destination filename as a remote filesystem root).
-          rclone copy "$FILE" "$REMOTE_DIR" --immutable --retries 3 --low-level-retries 10
-          rclone copy backup-checksum.txt "$REMOTE_DIR" --immutable --retries 3 --low-level-retries 10
-          rclone check "$FILE" "$REMOTE_DIR/$(basename "$FILE")"
-          rclone check backup-checksum.txt "$REMOTE_DIR/$(basename "$FILE").sha256"
+          # Upload to the OneDrive root using unique timestamped filenames.
+          # This avoids the existing file/folder name collisions in the remote root.
+          REMOTE_DIR='mugenate-onedrive:'
+          ARCHIVE_NAME="$(basename "$FILE")"
+          rclone copyto "$FILE" "$REMOTE_DIR/$ARCHIVE_NAME" --immutable --retries 3 --low-level-retries 10
+          rclone copyto backup-checksum.txt "$REMOTE_DIR/$ARCHIVE_NAME.sha256" --immutable --retries 3 --low-level-retries 10
+          rclone check "$FILE" "$REMOTE_DIR/$ARCHIVE_NAME"
+          rclone check backup-checksum.txt "$REMOTE_DIR/$ARCHIVE_NAME.sha256"
 
       - name: Enforce 30-day retention
         run: |
           set -euo pipefail
-          REMOTE_DIR='mugenate-onedrive:MUGENATE-Encrypted-Backups-v1'
+          # Retention applies only to timestamped MUGENATE backup files in the remote root.
+          REMOTE_DIR='mugenate-onedrive:'
           rclone delete "$REMOTE_DIR" --min-age 30d --include 'mugenate-backup-*.tar.gz.age' --include 'mugenate-backup-*.tar.gz.age.sha256'
-          rclone rmdirs "$REMOTE_DIR" --leave-root
 
       - name: Remove local plaintext and encrypted working files
         if: always()

@@ -312,14 +312,13 @@ jobs:
             printf '%s\n' "${LEGACY_IDENTITIES[0]}" > "$IDENTITY_FILE"
             AGE_RECIPIENT="$(age-keygen -y "$IDENTITY_FILE")"
           elif [ "${#PQ_IDENTITIES[@]}" -eq 0 ] && [ "${#LEGACY_IDENTITIES[@]}" -eq 0 ]; then
-            mapfile -t PQ_RECIPIENTS < <(printf '%s' "$AGE_RECIPIENT_INPUT" | tr -d '\r' | grep -Eo 'age1pq1[0-9a-z]+' | sort -u || true)
-            mapfile -t LEGACY_RECIPIENTS < <(printf '%s' "$AGE_RECIPIENT_INPUT" | tr -d '\r' | grep -Eo 'age1[0-9a-z]{58}' | sort -u || true)
-            if [ "${#PQ_RECIPIENTS[@]}" -eq 1 ] && [ "${#LEGACY_RECIPIENTS[@]}" -eq 0 ]; then
-              AGE_RECIPIENT="${PQ_RECIPIENTS[0]}"
-            elif [ "${#LEGACY_RECIPIENTS[@]}" -eq 1 ] && [ "${#PQ_RECIPIENTS[@]}" -eq 0 ]; then
-              AGE_RECIPIENT="${LEGACY_RECIPIENTS[0]}"
+            # Recipient encodings vary by age key type/version. Extract the complete
+            # age1 token generically, then let age itself validate its format.
+            mapfile -t AGE_RECIPIENTS < <(printf '%s' "$AGE_RECIPIENT_INPUT" | tr -d '\r' | grep -Eo 'age1[0-9a-z]+' | sort -u || true)
+            if [ "${#AGE_RECIPIENTS[@]}" -eq 1 ]; then
+              AGE_RECIPIENT="${AGE_RECIPIENTS[0]}"
             else
-              echo "::error::AGE_RECIPIENT must contain exactly one complete age post-quantum recipient, legacy recipient, or matching private identity. No key material was printed."
+              echo "::error::AGE_RECIPIENT must contain exactly one complete age recipient or matching private identity. No key material was printed."
               exit 1
             fi
           else

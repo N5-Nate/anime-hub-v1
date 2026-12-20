@@ -1846,3 +1846,26 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 @media (max-width:700px){
   body{background-image:none;background-color:var(--bg)}
 }
+
+
+/* MUGENATE desktop content backdrop: make the workspace canvas visibly theme-aware.
+   This sits behind the page content; individual cards and mobile styling stay intact. */
+@media (min-width:701px){
+  .main{
+    position:relative;
+    isolation:isolate;
+    min-height:100vh;
+    background-color:transparent;
+    background-image:
+      radial-gradient(ellipse 78% 42% at 78% 4%,color-mix(in srgb,var(--hub-accent,#9874ed) 22%,transparent),transparent 72%),
+      radial-gradient(ellipse 62% 58% at 4% 46%,color-mix(in srgb,var(--hub-accent,#9874ed) 14%,transparent),transparent 74%),
+      radial-gradient(ellipse 58% 48% at 72% 92%,color-mix(in srgb,var(--hub-accent,#9874ed) 11%,transparent),transparent 76%),
+      linear-gradient(145deg,color-mix(in srgb,var(--bg) 88%,var(--hub-accent,#9874ed) 12%),var(--bg) 64%);
+    background-attachment:local;
+    background-repeat:no-repeat;
+    background-size:cover;
+  }
+}
+@media (max-width:700px){
+  .main{background-image:none;background-color:transparent}
+}

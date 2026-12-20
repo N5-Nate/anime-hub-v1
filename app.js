@@ -3401,7 +3401,7 @@ async function handleAuthSession(session) {
     if (workspace === 'live') { anime = load(GUEST_KEY,false).map(normalize); archivedAnime=loadArchiveStorage(GUEST_ARCHIVE_KEY); render(); }
     setSyncStatus(workspace === 'test' ? 'TEST MODE · local-only · cloud sync disabled' : 'Guest collection · saved on this device only');
     setAuthMessage('You can explore and build a guest collection on this device. Sign in when you want cloud sync.');
-    $('profileEditor').hidden=true; currentProfile=null; applySavedGuestTheme(); updateSignedInProfile(null);
+    $('profileEditor').hidden=true; currentProfile=null; applySavedGuestTheme(); applyDesktopBackdrop(readDesktopBackdropLocal()); updateSignedInProfile(null);
     ownerRoleActive=false; window.animeHubOwnerRoleActive=false; ownerUsersCache=[]; $('ownerPanel').hidden=true; updateWorkspaceAccess();
     return;
   }

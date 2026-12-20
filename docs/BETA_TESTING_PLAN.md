@@ -4,6 +4,7 @@
 Run a small, invite-only beta to validate the real user experience before wider release. Beta access is for testing and feedback; it is not a public launch.
 
 ## Current release posture
+- Desktop backdrop settings are a desktop-only beta feature; mobile backdrop redesign remains deliberately deferred.
 - The app is hosted on GitHub Pages and uses Supabase for accounts and data.
 - Account isolation, public/private profile visibility, owner role checks, archive isolation and core catalogue flows have had automated or database-level checks.
 - The encrypted OneDrive backup workflow has completed successfully, including upload and checksum verification.

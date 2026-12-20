@@ -1805,7 +1805,7 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
   box-shadow:0 0 0 100vmax rgba(5,3,10,.76),0 18px 70px rgba(0,0,0,.55);
 }
 .profile-avatar-stage{position:relative;width:148px;height:148px;overflow:hidden;border:2px solid var(--hub-accent,#a77aef);border-radius:50%;background:#100e18;cursor:grab;touch-action:none;user-select:none;box-shadow:0 0 0 5px color-mix(in srgb,var(--hub-accent,#a77aef),transparent 86%)}
-.profile-avatar-stage:active{cursor:grabbing}
+.profile-avatar-stage:active,.profile-avatar-stage.is-dragging{cursor:grabbing}
 .profile-avatar-stage img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%;transform-origin:center;pointer-events:none;will-change:transform;user-select:none}
 #profileAvatarStage #profileAvatarPreview{width:100%;height:100%;border:0;border-radius:0}
 .profile-avatar-stage img[hidden]{display:none}

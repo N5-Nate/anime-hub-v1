@@ -796,6 +796,8 @@ test('archived anime can be previewed read-only before restore', async () => {
     assert.match(await page.locator('#animeDetailsTitle').textContent(), new RegExp(fixture.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     assert.equal(await page.getByRole('button', { name: 'Archived preview · read only' }).count(), 1);
     assert.equal(await page.getByRole('button', { name: /Add to my library/ }).count(), 0);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('anime-hub-guest-archive-v1') || '[]').length), 1);
+    await page.locator('#closeAnimeDetails').click();
     assert.equal(await page.getByRole('button', { name: /Restore to library/ }).count(), 1);
     assert.deepEqual(pageErrors, [], 'archive preview should not throw browser errors');
   } finally {

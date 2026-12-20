@@ -9,8 +9,8 @@ Run a small, invite-only beta to validate the real user experience before wider 
 - Account isolation, public/private profile visibility, owner role checks, archive isolation and core catalogue flows have had automated or database-level checks.
 - The encrypted OneDrive backup workflow has completed successfully, including upload and checksum verification.
 - A full restore into a disposable Supabase project has **not** yet been rehearsed.
-- The Settings profile-avatar crop editor still needs a real signed-in user acceptance check.
-- Desktop backdrop options are in progress and must pass CI and manual acceptance before beta sign-off.
+- The profile-avatar crop editor has passed the latest real iPhone interaction and save/refresh acceptance check.
+- Desktop backdrop styling now covers the fixed left navigation as well as the main content canvas; CI and manual desktop acceptance remain required before beta sign-off.
 - Google OAuth is not required for beta. Use the existing email/password account flow.
 
 ## Cohort and access
@@ -29,7 +29,7 @@ Run a small, invite-only beta to validate the real user experience before wider 
 - Edit the profile: username, display name, bio and avatar. Test the crop editor from both Overview and Settings.
 - Change profile visibility and collection visibility; check the public profile in a signed-out/private browser.
 - Change theme colours and, on desktop, background style, intensity, movement and theme-colour integration.
-- Archive an anime, restore it and confirm progress remains intact.
+- Archive an anime, inspect its poster and season-by-season progress before restoring, then confirm all progress remains intact.
 - Try password recovery and report whether the email arrives.
 - Submit feedback through the in-app feedback route if enabled for the account.
 
@@ -49,9 +49,9 @@ Never ask testers to share passwords, verification links, recovery codes, API ke
 - [ ] Owner and normal-member sign-in journeys pass with real accounts.
 - [ ] Profile avatar crop editor works from Overview and Settings; save and refresh preserve the crop.
 - [ ] Public and private profile visibility behave correctly when signed out.
-- [ ] Collection, episode, film/special progress and archive/restore persist after refresh.
+- [ ] Collection, episode, film/special progress and archive/restore persist after refresh; archived details can be inspected without restoring.
 - [ ] A member cannot view another member's private collection or change roles.
-- [ ] Desktop backdrop controls save, reload and sync across devices; mobile appearance remains unchanged.
+- [ ] Desktop backdrop controls save and reload; the left navigation and content gutters visibly respond at each intensity; mobile appearance remains unchanged.
 - [ ] Feedback can be submitted and reviewed by the intended staff roles.
 - [ ] Latest encrypted backup completes and its checksum is verified.
 - [ ] Owner knows the recovery procedure and has a separate copy of the recovery material.

@@ -1770,7 +1770,7 @@ async function loadExistingProfileAvatarForCrop(url){
     const extension=supportedType==='image/png'?'png':supportedType==='image/webp'?'webp':supportedType==='image/gif'?'gif':'jpg';
     selectedProfileAvatar=new File([blob],'profile-avatar.'+extension,{type:supportedType});
     profileAvatarCropChanged=false;
-    profileAvatarPositionX=50;profileAvatarPositionY=50;profileAvatarZoom=1;
+    profileAvatarPositionX=50;profileAvatarPositionY=50;profileAvatarZoom=1.15;
     profileAvatarPreviewUrl=URL.createObjectURL(selectedProfileAvatar);
     showProfileAvatar(profileAvatarPreviewUrl,true);
     return true;
@@ -1808,26 +1808,34 @@ $('profileAvatarZoom').addEventListener('input',e=>{
   profileStatus('Profile picture crop adjusted. Save your profile to keep it.');
 });
 $('resetProfileAvatarCropBtn').addEventListener('click',()=>{
-  profileAvatarPositionX=50;profileAvatarPositionY=50;profileAvatarZoom=1;
+  profileAvatarPositionX=50;profileAvatarPositionY=50;profileAvatarZoom=1.15;
   profileAvatarCropChanged=true;applyProfileAvatarCrop();
   profileStatus('Profile picture crop reset. Save your profile to keep it.');
 });
 $('profileAvatarStage').addEventListener('pointerdown',e=>{
-  if(!selectedProfileAvatar)return;
-  const stage=e.currentTarget;stage.setPointerCapture(e.pointerId);
-  profileAvatarDragState={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,originX:profileAvatarPositionX,originY:profileAvatarPositionY,width:stage.clientWidth,height:stage.clientHeight};
+  if(!selectedProfileAvatar||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;
+  e.preventDefault();
+  const stage=e.currentTarget;
+  try{stage.setPointerCapture(e.pointerId);}catch{}
+  profileAvatarDragState={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,originX:profileAvatarPositionX,originY:profileAvatarPositionY,width:stage.clientWidth,height:stage.clientHeight,stage};
+  stage.classList.add('is-dragging');
 });
-$('profileAvatarStage').addEventListener('pointermove',e=>{
+window.addEventListener('pointermove',e=>{
   if(!profileAvatarDragState||profileAvatarDragState.pointerId!==e.pointerId)return;
+  e.preventDefault();
   const dx=(e.clientX-profileAvatarDragState.startX)/Math.max(1,profileAvatarDragState.width)*100;
   const dy=(e.clientY-profileAvatarDragState.startY)/Math.max(1,profileAvatarDragState.height)*100;
   profileAvatarPositionX=Math.max(0,Math.min(100,profileAvatarDragState.originX-dx));
   profileAvatarPositionY=Math.max(0,Math.min(100,profileAvatarDragState.originY-dy));
   profileAvatarCropChanged=true;applyProfileAvatarCrop();
-});
-const endProfileAvatarDrag=e=>{if(profileAvatarDragState&&profileAvatarDragState.pointerId===e.pointerId)profileAvatarDragState=null;};
-$('profileAvatarStage').addEventListener('pointerup',endProfileAvatarDrag);
-$('profileAvatarStage').addEventListener('pointercancel',endProfileAvatarDrag);
+},{passive:false});
+const endProfileAvatarDrag=e=>{
+  if(!profileAvatarDragState||profileAvatarDragState.pointerId!==e.pointerId)return;
+  profileAvatarDragState.stage?.classList.remove('is-dragging');
+  profileAvatarDragState=null;
+};
+window.addEventListener('pointerup',endProfileAvatarDrag);
+window.addEventListener('pointercancel',endProfileAvatarDrag);
 function applyProfileBannerCrop(){
   const preview=$('profileBannerPreview');
   if(!preview)return;
@@ -2182,7 +2190,7 @@ async function loadMyProfile() {
   applyHubTheme(data.theme_key,data.theme_settings);
   updateSignedInProfile(data);
   selectedProfileAvatar=null;
-  profileAvatarPositionX=50;profileAvatarPositionY=50;profileAvatarZoom=1;profileAvatarCropChanged=false;
+  profileAvatarPositionX=50;profileAvatarPositionY=50;profileAvatarZoom=1.15;profileAvatarCropChanged=false;
   $('profileUsername').value=data.username||'';
   $('profileDisplayName').value=data.display_name||'';
   $('profileBio').value=data.bio||'';
@@ -2317,7 +2325,7 @@ $('profileAvatarFile').addEventListener('change',e=>{
   if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)){e.target.value='';profileStatus('Choose a JPG, PNG, WEBP or GIF image.');return;}
   if(file.size>5*1024*1024){e.target.value='';profileStatus('That image is too large. The maximum size is 5 MB.');return;}
   selectedProfileAvatar=file;
-  profileAvatarPositionX=50;profileAvatarPositionY=50;profileAvatarZoom=1;profileAvatarCropChanged=true;
+  profileAvatarPositionX=50;profileAvatarPositionY=50;profileAvatarZoom=1.15;profileAvatarCropChanged=true;
   profileAvatarPreviewUrl=URL.createObjectURL(file);
   showProfileAvatar(profileAvatarPreviewUrl,true);
   profileStatus('Adjust your picture in the preview, then save your profile.');

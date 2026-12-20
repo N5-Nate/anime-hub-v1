@@ -34,7 +34,6 @@ alter table public.anime_hub_beta_awards enable row level security;
 alter table public.anime_hub_beta_review_requests enable row level security;
 alter table public.anime_hub_beta_award_audit enable row level security;
 revoke all on public.anime_hub_beta_awards,public.anime_hub_beta_review_requests,public.anime_hub_beta_award_audit from anon,authenticated;
-grant select,insert on public.anime_hub_beta_review_requests to authenticated;
 
 create or replace function public.anime_hub_beta_progress()
 returns jsonb language plpgsql stable security definer set search_path=''

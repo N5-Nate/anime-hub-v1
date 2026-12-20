@@ -852,3 +852,33 @@ test('Founding Member programme has a capped award path and exclusive profile re
   assert.match(migration, /actor_role not in \('owner','admin'\)/);
   assert.match(hardening, /actor_role is null or actor_role not in/);
 });
+
+
+test('beta recognition feature is isolated, guarded and wired to the real migration', () => {
+  const beta = fs.readFileSync(path.join(root, 'beta-recognition.js'), 'utf8');
+  const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220202000_beta_recognition_system.sql'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const worker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  assert.match(html, /beta-recognition\.js\?v=20261220-beta1/,
+    'the beta module must be loaded by the app shell');
+  assert.match(worker, /beta-recognition\.js\?v=20261220-beta1/,
+    'the PWA cache must include the beta module');
+  for (const rpc of ['anime_hub_beta_progress','anime_hub_beta_submit_review','anime_hub_owner_beta_overview','anime_hub_owner_beta_review']) {
+    assert.ok(beta.includes(rpc), 'missing beta RPC integration: ' + rpc);
+    assert.ok(migration.includes('function public.' + rpc), 'missing migration RPC: ' + rpc);
+  }
+  assert.match(beta, /window\.animeHubOwnerRoleActive/,
+    'Owner tools must be gated by the existing Owner role flag');
+  assert.match(beta, /betaPriorHidden/,
+    'opening and closing the beta panel must preserve the Owner dashboard visibility state');
+  assert.match(migration, /private\.anime_hub_feedback_is_owner\(\)/,
+    'database Owner endpoints must enforce the existing server-side Owner check');
+  assert.match(migration, /revoke all on public\.anime_hub_beta_settings[\s\S]*?from anon,authenticated/,
+    'beta tables must not expose direct client table access');
+  assert.match(migration, /created_at >= v_start/,
+    'pre-beta activity must not count towards recognition');
+  assert.match(migration, /event_type in \('anime_added','anime_updated','anime_removed'\)/,
+    'only meaningful collection activity must count');
+  assert.match(migration, /get_public_anime_beta_awards/,
+    'public profiles must use the restricted tier-label RPC');
+});

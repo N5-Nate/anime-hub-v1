@@ -2066,7 +2066,7 @@ function resetDesktopBackdrop(){
 document.querySelectorAll('#desktopBackdropStyle,#desktopBackdropIntensity,#desktopBackdropMotion,#desktopBackdropFollowTheme').forEach(control=>control?.addEventListener('change',previewDesktopBackdrop));
 $('saveDesktopBackdropBtn')?.addEventListener('click',saveDesktopBackdrop);
 $('resetDesktopBackdropBtn')?.addEventListener('click',resetDesktopBackdrop);
-applyDesktopBackdrop(DESKTOP_BACKDROP_DEFAULTS);
+applyDesktopBackdrop(readDesktopBackdropLocal());
 function readProfileThemeSettings(){
   const read=name=>document.querySelector('input[name="'+name+'"]:checked')?.value||'';
   return sanitizeHubThemeSettings({background:read('profileBackground'),panel:read('profilePanel'),accent:read('profileAccent')});
@@ -2172,10 +2172,11 @@ $('resetProfileThemeBtn')?.addEventListener('click',()=>{
 async function loadMyProfile() {
   if(!cloudUser) return;
   profileStatus('Loading profile…');
-  const {data,error}=await cloud.from('profiles').select('username,display_name,bio,avatar_url,banner_url,banner_position_x,banner_position_y,banner_zoom,featured_anime,collection_sections,is_public,collection_public,theme_key,theme_settings,onboarding_completed,discovery_genres').eq('id',cloudUser.id).maybeSingle();
+  const {data,error}=await cloud.from('profiles').select('username,display_name,bio,avatar_url,banner_url,banner_position_x,banner_position_y,banner_zoom,featured_anime,collection_sections,is_public,collection_public,theme_key,theme_settings,desktop_backdrop_preferences,onboarding_completed,discovery_genres').eq('id',cloudUser.id).maybeSingle();
   if(error) throw error;
   if(!data) throw new Error('Profile record not found. Please contact support.');
   currentProfile=data;
+  applyDesktopBackdrop(data.desktop_backdrop_preferences);
   // Saved onboarding genres are preferences, not an active Discover filter.
   // Keep the genre selector on All until the user deliberately chooses one.
   applyHubTheme(data.theme_key,data.theme_settings);

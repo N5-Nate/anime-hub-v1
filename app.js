@@ -1758,6 +1758,28 @@ function showProfileAvatar(url, editable=false) {
     preview.removeAttribute('src');preview.hidden=true;editor.hidden=true;
   }
 }
+async function loadExistingProfileAvatarForCrop(url){
+  if(profileAvatarPreviewUrl){URL.revokeObjectURL(profileAvatarPreviewUrl);profileAvatarPreviewUrl=null;}
+  selectedProfileAvatar=null;
+  if(!url){showProfileAvatar('',false);return true;}
+  try{
+    const response=await fetch(url,{mode:'cors',cache:'no-store'});
+    if(!response.ok)throw new Error('Could not load the saved profile picture.');
+    const blob=await response.blob();
+    const supportedType=['image/jpeg','image/png','image/webp','image/gif'].includes(blob.type)?blob.type:'image/jpeg';
+    const extension=supportedType==='image/png'?'png':supportedType==='image/webp'?'webp':supportedType==='image/gif'?'gif':'jpg';
+    selectedProfileAvatar=new File([blob],'profile-avatar.'+extension,{type:supportedType});
+    profileAvatarCropChanged=false;
+    profileAvatarPositionX=50;profileAvatarPositionY=50;profileAvatarZoom=1;
+    profileAvatarPreviewUrl=URL.createObjectURL(selectedProfileAvatar);
+    showProfileAvatar(profileAvatarPreviewUrl,true);
+    return true;
+  }catch(error){
+    selectedProfileAvatar=null;
+    showProfileAvatar(url,false);
+    return false;
+  }
+}
 async function createCroppedProfileAvatar(file){
   const image=await new Promise((resolve,reject)=>{
     const url=URL.createObjectURL(file);
@@ -2104,7 +2126,7 @@ async function loadMyProfile() {
   $('profileThemeCustomControls').hidden=data.theme_key!=='custom';
   renderProfileThemePreview(data.theme_key||'midnight',savedThemeSettings);
   $('profileAvatarFile').value='';
-  showProfileAvatar(data.avatar_url||'',false);
+  const avatarEditorReady=await loadExistingProfileAvatarForCrop(data.avatar_url||'');
   selectedProfileBanner=null;clearProfileBanner=false;$('profileBannerFile').value='';
   profileBannerPositionX=Number(data.banner_position_x??50);profileBannerPositionY=Number(data.banner_position_y??50);profileBannerZoom=Number(data.banner_zoom??1);showProfileBanner(data.banner_url||'');
   $('profilePublic').checked=!!data.is_public;
@@ -2115,7 +2137,7 @@ async function loadMyProfile() {
   const share=$('profileShare');
   share.hidden=!data.is_public;
   $('profileShareUrl').textContent=location.origin+location.pathname+'?profile='+encodeURIComponent(data.username);
-  profileStatus('Profile loaded.');
+  profileStatus(avatarEditorReady?'Profile loaded.':'Profile loaded. Choose a new picture to use the crop editor.');
 }
 async function saveDiscoveryOnboarding(genres){
   if(!cloudUser)throw new Error('Sign in to save your discovery preferences.');
@@ -2221,7 +2243,7 @@ $('profileAvatarFile').addEventListener('change',e=>{
   const file=e.target.files?.[0]||null;
   selectedProfileAvatar=null;
   if(profileAvatarPreviewUrl){URL.revokeObjectURL(profileAvatarPreviewUrl);profileAvatarPreviewUrl=null;}
-  if(!file){showProfileAvatar(currentProfile?.avatar_url||'');return;}
+  if(!file){loadExistingProfileAvatarForCrop(currentProfile?.avatar_url||'');return;}
   if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)){e.target.value='';profileStatus('Choose a JPG, PNG, WEBP or GIF image.');return;}
   if(file.size>5*1024*1024){e.target.value='';profileStatus('That image is too large. The maximum size is 5 MB.');return;}
   selectedProfileAvatar=file;
@@ -2255,7 +2277,7 @@ $('profileForm').addEventListener('submit',async e=>{
     if(availabilityError)throw availabilityError;
     if(!available){profileStatus('That username is already taken. Please choose another.');$('profileUsername').focus();return;}
     let avatar_url=currentProfile?.avatar_url||'';
-    if(selectedProfileAvatar){
+    if(selectedProfileAvatar&&profileAvatarCropChanged){
       profileStatus('Preparing your profile picture…');
       const croppedAvatar=await createCroppedProfileAvatar(selectedProfileAvatar);
       const extension=croppedAvatar.type==='image/png'?'png':croppedAvatar.type==='image/webp'?'webp':'jpg';
@@ -2277,7 +2299,7 @@ $('profileForm').addEventListener('submit',async e=>{
     profileStatus('Saving profile…');
     const {data,error}=await cloud.from('profiles').update({username,display_name,bio,avatar_url,banner_url,banner_position_x:Math.round(profileBannerPositionX),banner_position_y:Math.round(profileBannerPositionY),banner_zoom:profileBannerZoom,featured_anime,collection_sections,is_public,collection_public,theme_key,theme_settings}).eq('id',cloudUser.id).select('username,display_name,bio,avatar_url,banner_url,banner_position_x,banner_position_y,banner_zoom,featured_anime,collection_sections,is_public,collection_public,theme_key,theme_settings').single();
     if(error)throw error;
-    currentProfile=data;applyHubTheme(data.theme_key,data.theme_settings);updateSignedInProfile(data);selectedProfileAvatar=null;selectedProfileBanner=null;clearProfileBanner=false;profileAvatarCropChanged=false;profileAvatarPositionX=50;profileAvatarPositionY=50;profileAvatarZoom=1;$('profileAvatarFile').value='';$('profileBannerFile').value='';showProfileAvatar(data.avatar_url||'',false);showProfileBanner(data.banner_url||'');
+    currentProfile=data;applyHubTheme(data.theme_key,data.theme_settings);updateSignedInProfile(data);selectedProfileBanner=null;clearProfileBanner=false;profileAvatarCropChanged=false;$('profileAvatarFile').value='';$('profileBannerFile').value='';await loadExistingProfileAvatarForCrop(data.avatar_url||'');showProfileBanner(data.banner_url||'');
     const share=$('profileShare');share.hidden=!data.is_public;
     $('profileShareUrl').textContent=location.origin+location.pathname+'?profile='+encodeURIComponent(data.username);
     profileStatus('Profile saved successfully.');

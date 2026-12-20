@@ -358,29 +358,31 @@ jobs:
           ARCHIVE_NAME="$(basename "$FILE")"
 
           echo "Checking OneDrive quota..."
-          rclone about "$REMOTE_DIR" || true
+          rclone about "$REMOTE_DIR"
           echo "Listing OneDrive root directories..."
-          rclone lsf "$REMOTE_DIR" --dirs-only || true
+          rclone lsf "$REMOTE_DIR" --dirs-only
 
-          # Prove that the configured root accepts directory creation and file writes
-          # before attempting the large encrypted archive.
+          # Rclone requires a directory destination for file uploads. Stage the
+          # probe locally, copy the directory, and verify its contents.
           PROBE_DIR="MUGENATE-upload-probe-$(date -u +'%Y%m%dT%H%M%SZ')"
-          PROBE_FILE="$(mktemp)"
-          printf 'MUGENATE OneDrive upload test\n' > "$PROBE_FILE"
-          trap 'rm -f "$PROBE_FILE"' EXIT
-          echo "Testing OneDrive folder creation..."
+          PROBE_LOCAL="$(mktemp -d)"
+          trap 'rm -rf "$PROBE_LOCAL"' EXIT
+          printf 'MUGENATE OneDrive upload test\n' > "$PROBE_LOCAL/probe.txt"
+          echo "Testing OneDrive folder creation and file upload..."
           rclone mkdir "$REMOTE_DIR/$PROBE_DIR"
-          echo "Testing OneDrive file upload..."
-          rclone copyto "$PROBE_FILE" "$REMOTE_DIR/$PROBE_DIR/probe.txt" --retries 2 --low-level-retries 5
-          rclone check "$PROBE_FILE" "$REMOTE_DIR/$PROBE_DIR/probe.txt"
-          rclone deletefile "$REMOTE_DIR/$PROBE_DIR/probe.txt"
-          rclone rmdir "$REMOTE_DIR/$PROBE_DIR"
+          rclone copy "$PROBE_LOCAL" "$REMOTE_DIR/$PROBE_DIR" --retries 2 --low-level-retries 5
+          rclone check "$PROBE_LOCAL" "$REMOTE_DIR/$PROBE_DIR"
+          rclone purge "$REMOTE_DIR/$PROBE_DIR"
 
-          echo "Uploading encrypted archive..."
-          rclone copyto "$FILE" "$REMOTE_DIR/$ARCHIVE_NAME" --immutable --retries 3 --low-level-retries 10
-          rclone copyto backup-checksum.txt "$REMOTE_DIR/$ARCHIVE_NAME.sha256" --immutable --retries 3 --low-level-retries 10
-          rclone check "$FILE" "$REMOTE_DIR/$ARCHIVE_NAME"
-          rclone check backup-checksum.txt "$REMOTE_DIR/$ARCHIVE_NAME.sha256"
+          # Upload both encrypted archive and checksum as files into the root
+          # directory, then verify the complete staged directory against OneDrive.
+          UPLOAD_LOCAL="$(mktemp -d)"
+          cp "$FILE" "$UPLOAD_LOCAL/$ARCHIVE_NAME"
+          cp backup-checksum.txt "$UPLOAD_LOCAL/$ARCHIVE_NAME.sha256"
+          echo "Uploading encrypted archive and checksum..."
+          rclone copy "$UPLOAD_LOCAL" "$REMOTE_DIR" --immutable --retries 3 --low-level-retries 10
+          rclone check "$UPLOAD_LOCAL" "$REMOTE_DIR"
+          rm -rf "$UPLOAD_LOCAL"
 
       - name: Enforce 30-day retention
         run: |

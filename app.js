@@ -1750,12 +1750,15 @@ function showProfileAvatar(url, editable=false) {
   const preview=$('profileAvatarPreview');
   const editor=$('profileAvatarEditor');
   if(!preview||!editor)return;
+  if(editable&&editor.parentElement!==document.body)document.body.append(editor);
   if(url){
     preview.src=url;preview.hidden=false;editor.hidden=!editable;
+    editor.classList.toggle('avatar-crop-overlay',editable);
     if(editable)applyProfileAvatarCrop();
     else preview.style.transform='none';
   }else{
     preview.removeAttribute('src');preview.hidden=true;editor.hidden=true;
+    editor.classList.remove('avatar-crop-overlay');
   }
 }
 async function createCroppedProfileAvatar(file){
@@ -1784,6 +1787,11 @@ $('profileAvatarZoom').addEventListener('input',e=>{
   profileAvatarZoom=Math.max(1,Math.min(3,Number(e.target.value)||1));
   profileAvatarCropChanged=true;applyProfileAvatarCrop();
   profileStatus('Profile picture crop adjusted. Save your profile to keep it.');
+});
+$('confirmProfileAvatarCropBtn').addEventListener('click',()=>{
+  $('profileAvatarEditor').hidden=true;
+  $('profileAvatarEditor').classList.remove('avatar-crop-overlay');
+  profileStatus('Crop selected. Save your profile to apply the new picture.');
 });
 $('resetProfileAvatarCropBtn').addEventListener('click',()=>{
   profileAvatarPositionX=50;profileAvatarPositionY=50;profileAvatarZoom=1;
@@ -2228,8 +2236,7 @@ $('profileAvatarFile').addEventListener('change',e=>{
   profileAvatarPositionX=50;profileAvatarPositionY=50;profileAvatarZoom=1;profileAvatarCropChanged=true;
   profileAvatarPreviewUrl=URL.createObjectURL(file);
   showProfileAvatar(profileAvatarPreviewUrl,true);
-  profileStatus('Move the image to position it, adjust the zoom, then save your profile.');
-  requestAnimationFrame(()=> $('profileAvatarEditor')?.scrollIntoView({behavior:'smooth',block:'center'}));
+  profileStatus('Adjust your picture in the crop editor, choose Use this crop, then save your profile.');
 });
 $('profileUsername').addEventListener('input',()=>{
   const value=$('profileUsername').value.trim().toLowerCase();

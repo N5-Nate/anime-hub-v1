@@ -579,8 +579,9 @@ test('MUGENATE theme presets remain distinct, accessible and persistent', async 
     await page.locator('[data-settings-panel="appearance"]').click();
     await page.locator('[data-settings-section="appearance"]').waitFor({ state: 'visible' });
     const expected = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','custom'];
-    assert.deepEqual(await page.locator('input[name="settingsTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected);
-    assert.deepEqual(await page.locator('input[name="profileTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected, 'profile editor should expose the same theme collection');
+    const profileExpected = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','founders','custom'];
+    assert.deepEqual(await page.locator('input[name="settingsTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected, 'general appearance settings should not expose the exclusive Founders theme');
+    assert.deepEqual(await page.locator('input[name="profileTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), profileExpected, 'profile editor should include the exclusive Founders theme');
     const loaderCss = fs.readFileSync('styles.css', 'utf8');
     assert.doesNotMatch(loaderCss, /nakano-(ichika|nino|miku|yotsuba|itsuki)|Nakano Collection/i, 'legacy character-themed styling should not remain');
     const loaderJs = fs.readFileSync('app.js', 'utf8');

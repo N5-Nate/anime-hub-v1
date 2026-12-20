@@ -594,13 +594,17 @@
     })
     .finally(function() {
       var app = document.createElement('script');
-      app.src = './app.js?v=20261220-founders-test2';
+      app.src = './app.js?v=20261220-beta1';
       app.onload = function() {
         window.__animeHubAppLoaded = true;
         var feedback = document.createElement('script');
         feedback.src = './feedback.js?v=20261219-author1';
         feedback.onerror = function() { window.__animeHubFeedbackFailed = true; };
         document.body.appendChild(feedback);
+        var betaRecognition = document.createElement('script');
+        betaRecognition.src = './beta-recognition.js?v=20261220-beta1';
+        betaRecognition.onerror = function() { window.__animeHubBetaRecognitionFailed = true; };
+        document.body.appendChild(betaRecognition);
       };
       app.onerror = function() {
         window.__animeHubAppFailed = true;

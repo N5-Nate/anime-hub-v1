@@ -1785,9 +1785,6 @@ $('profileAvatarZoom').addEventListener('input',e=>{
   profileAvatarCropChanged=true;applyProfileAvatarCrop();
   profileStatus('Profile picture crop adjusted. Save your profile to keep it.');
 });
-$('confirmProfileAvatarCropBtn').addEventListener('click',()=>{
-  profileStatus('Profile picture preview updated. Save your profile to apply it.');
-});
 $('resetProfileAvatarCropBtn').addEventListener('click',()=>{
   profileAvatarPositionX=50;profileAvatarPositionY=50;profileAvatarZoom=1;
   profileAvatarCropChanged=true;applyProfileAvatarCrop();

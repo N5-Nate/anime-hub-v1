@@ -119,3 +119,34 @@ grant execute on function public.anime_hub_beta_progress() to authenticated;
 grant execute on function public.anime_hub_beta_submit_review(text,text) to authenticated;
 grant execute on function public.anime_hub_owner_beta_overview() to authenticated;
 grant execute on function public.anime_hub_owner_beta_review(uuid,boolean,text) to authenticated;
+
+
+-- Bronze and Silver are automatic once their active-day thresholds are met.
+create or replace function public.anime_hub_beta_progress()
+returns jsonb language plpgsql volatile security definer set search_path=''
+as $$
+declare v_uid uuid:=auth.uid(); v_days integer; v_awards jsonb;
+begin
+ if v_uid is null then raise exception 'Sign in required'; end if;
+ select count(*)::integer into v_days from (
+  select distinct (created_at at time zone 'UTC')::date
+  from public.anime_hub_activity
+  where user_id=v_uid and event_type in ('anime_added','anime_updated','anime_removed')
+ ) d;
+ if v_days>=7 then
+  insert into public.anime_hub_beta_awards(user_id,tier,awarded_by,award_note)
+  values(v_uid,'bronze',null,'Automatically awarded after 7 meaningful active days')
+  on conflict(user_id,tier) do nothing;
+ end if;
+ if v_days>=21 then
+  insert into public.anime_hub_beta_awards(user_id,tier,awarded_by,award_note)
+  values(v_uid,'silver',null,'Automatically awarded after 21 meaningful active days')
+  on conflict(user_id,tier) do nothing;
+ end if;
+ select coalesce(jsonb_agg(jsonb_build_object('tier',tier,'awarded_at',awarded_at,'award_note',award_note) order by case tier when 'bronze' then 1 when 'silver' then 2 when 'gold' then 3 else 4 end),'[]'::jsonb)
+ into v_awards from public.anime_hub_beta_awards where user_id=v_uid;
+ return jsonb_build_object('active_days',v_days,'next_tier',
+  case when v_days<7 then 'bronze' when v_days<21 then 'silver' when v_days<35 then 'gold' when v_days<50 then 'platinum' else null end,
+  'awards',v_awards,
+  'requests',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'tier',tier,'status',status,'submitted_at',submitted_at,'review_note',review_note) order by submitted_at desc),'[]'::jsonb) from public.anime_hub_beta_review_requests where user_id=v_uid));
+end; $$;

@@ -1777,3 +1777,17 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 /* Keep native select menus readable in the MUGENATE dark themes. */
 :root[data-hub-theme] select{color-scheme:dark}
 :root[data-hub-theme] select option,:root[data-hub-theme] select optgroup{background-color:var(--panel);color:var(--text)}
+
+/* Overview artwork: use the approved MUGENATE brand assets in place of the temporary orbs and kana. */
+.welcome-art{display:grid;place-items:center;right:7%;width:42%;overflow:visible}
+.welcome-brand-lockup{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:min(100%,290px);transform:translateY(-5px)}
+.welcome-brand-emblem{display:block;width:clamp(112px,15vw,172px);height:auto;max-height:180px;object-fit:contain;filter:drop-shadow(0 0 28px var(--hub-glow, #a77aef55))}
+.welcome-brand-wordmark{display:block;width:min(100%,230px);height:auto;max-height:76px;object-fit:contain}
+.welcome-art .art-caption{z-index:2}
+.welcome-art .art-star{z-index:2}
+@media(max-width:700px){
+ .welcome-art{right:-7%;width:56%;opacity:1}
+ .welcome-brand-lockup{width:min(100%,220px);gap:9px}
+ .welcome-brand-emblem{width:clamp(86px,22vw,124px)}
+ .welcome-brand-wordmark{width:min(100%,170px)}
+}

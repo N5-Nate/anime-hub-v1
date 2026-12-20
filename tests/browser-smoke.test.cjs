@@ -828,7 +828,7 @@ test('desktop backdrop presets have a full-window canvas, visible left navigatio
     assert.match(css, new RegExp('data-hub-backdrop="' + preset + '"] body::before'));
     assert.match(css, new RegExp('desktop-backdrop-preview\\[data-style="' + preset + '"\\]'));
   }
-  assert.match(css, /body::before\\{display:none!important\\}/);
+  assert.match(css, /body::before\{display:none!important\}/);
   assert.match(html, /id="desktopBackdropPreview"/);
   assert.match(app, /syncDesktopBackdropPreview\(settings\)/);
 });

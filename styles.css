@@ -2244,3 +2244,6 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 .founding-member-award-controls{display:flex;gap:10px;align-items:center}
 .founding-member-award-controls input{flex:1;min-width:0}
 @media(max-width:700px){.founding-member-award-controls{align-items:stretch;flex-direction:column}}
+
+/* MUGENATE staff identity system */
+.account-role{white-space:nowrap}.account-role.role-owner{background:linear-gradient(110deg,#49351f,#6b4c24);color:#ffe1a0;border:1px solid #b98b43;box-shadow:0 0 14px #d4a64b22}.account-role.role-developer{background:#20394d;color:#a8dcff;border:1px solid #4d8bb8}.account-role.role-admin{background:#38294d;color:#dec4ff;border:1px solid #8b68b5}.account-role.role-moderator{background:#493126;color:#ffd0ad;border:1px solid #a96d4b}.public-profile-role{margin:7px 0 2px}.public-role-owner .public-profile-names h1{color:#f0d49a;text-shadow:0 0 24px #d3a54b33}.public-role-developer .public-profile-names h1{color:#a8dcff}.public-role-admin .public-profile-names h1{color:#dec4ff}.public-role-moderator .public-profile-names h1{color:#ffd0ad}

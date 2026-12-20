@@ -781,3 +781,24 @@ test('signed-in library hydration uses contextual skeleton cards and always clea
   assert.match(loader,/setLibraryLoading\(true\)/);assert.match(loader,/setLibraryLoading\(false\)/);
   assert.match(app,/mugenateLoadingMarkup\('library','mugenate-library-loader'\)/);
 });
+
+
+test('archived anime can be previewed read-only before restore', async () => {
+  const fixture = progressFixture();
+  const { context, page, pageErrors } = await openFreshApp({ storage: { [GUEST_ARCHIVE_KEY]: [fixture] } });
+  try {
+    await enterGuestWorkspace(page);
+    await page.locator('[data-settings-panel="archive"]').click();
+    const preview = page.getByRole('button', { name: 'View archived details for ' + fixture.title });
+    await preview.waitFor({ state: 'visible' });
+    await preview.click();
+    await page.locator('#animeDetailsDialog').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#animeDetailsTitle').textContent(), new RegExp(fixture.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.equal(await page.getByRole('button', { name: 'Archived preview · read only' }).count(), 1);
+    assert.equal(await page.getByRole('button', { name: /Add to my library/ }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: /Restore to library/ }).count(), 1);
+    assert.deepEqual(pageErrors, [], 'archive preview should not throw browser errors');
+  } finally {
+    await context.close();
+  }
+});

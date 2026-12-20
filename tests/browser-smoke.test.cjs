@@ -825,7 +825,7 @@ test('desktop backdrop presets have a full-window canvas, visible left navigatio
   assert.match(css, /body::before\{[\s\S]*?position:fixed;[\s\S]*?inset:0;/);
   assert.match(css, /\.sidebar\{[\s\S]*?background-image:[\s\S]*?--hub-backdrop-accent/);
   for (const preset of ['midnight-texture','infinite-flow','starlight','geometric','aurora']) {
-    assert.match(css, new RegExp('data-hub-backdrop="' + preset + '" body::before'));
+    assert.match(css, new RegExp('data-hub-backdrop="' + preset + '"] body::before'));
     assert.match(css, new RegExp('desktop-backdrop-preview\\[data-style="' + preset + '"\\]'));
   }
   assert.match(css, /body::before\\{display:none!important\\}/);

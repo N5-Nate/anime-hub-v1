@@ -2067,11 +2067,19 @@ function readDesktopBackdropLocal(){
   try{return sanitizeDesktopBackdrop(JSON.parse(localStorage.getItem(DESKTOP_BACKDROP_KEY)||'null')||{});}
   catch{return {...DESKTOP_BACKDROP_DEFAULTS};}
 }
+function syncDesktopBackdropPreview(value={}){
+  const settings=sanitizeDesktopBackdrop(value),preview=$('desktopBackdropPreview');
+  if(!preview)return;
+  preview.dataset.style=settings.style;
+  preview.dataset.intensity=settings.intensity;
+  preview.dataset.theme=settings.follow_theme?'theme':'fixed';
+}
 function setDesktopBackdropControls(value={}){
   const settings=sanitizeDesktopBackdrop(value);
   const style=$('desktopBackdropStyle'),intensity=$('desktopBackdropIntensity'),motion=$('desktopBackdropMotion'),follow=$('desktopBackdropFollowTheme');
   if(style)style.value=settings.style;if(intensity)intensity.value=settings.intensity;if(motion)motion.value=settings.motion;if(follow)follow.checked=settings.follow_theme;
   applyDesktopBackdrop(settings);
+  syncDesktopBackdropPreview(settings);
 }
 function readDesktopBackdropControls(){
   return sanitizeDesktopBackdrop({style:$('desktopBackdropStyle')?.value,intensity:$('desktopBackdropIntensity')?.value,motion:$('desktopBackdropMotion')?.value,follow_theme:$('desktopBackdropFollowTheme')?.checked});
@@ -2084,7 +2092,9 @@ async function loadDesktopBackdropPreference(saved){
   if(status)status.textContent=cloudUser?'Your desktop backdrop preference is synced to your account.':'Your desktop backdrop is saved on this device until you sign in.';
 }
 function previewDesktopBackdrop(){
-  applyDesktopBackdrop(readDesktopBackdropControls());
+  const settings=readDesktopBackdropControls();
+  applyDesktopBackdrop(settings);
+  syncDesktopBackdropPreview(settings);
   const status=$('desktopBackdropStatus');if(status)status.textContent='Previewing desktop backdrop — save to keep it.';
 }
 async function saveDesktopBackdrop(){

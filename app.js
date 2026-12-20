@@ -1614,6 +1614,8 @@ if(requestedPublicProfile) {
       const isFoundingMember=founderStatus?.is_founding_member===true;
       const {data:betaAwards,error:betaAwardsError}=await cloud.rpc('get_public_anime_beta_awards',{p_username:requestedPublicProfile});
       if(betaAwardsError) throw betaAwardsError;
+      let publicRole=null;
+      try{const {data:roleLabel}=await cloud.rpc('get_public_anime_role_label',{p_username:requestedPublicProfile});publicRole=roleLabel||null}catch(roleError){console.warn('Public role label unavailable:',roleError)}
       const betaTierLabels={bronze:'BRONZE BETA',silver:'SILVER BETA',gold:'GOLD BETA',platinum:'PLATINUM BETA'};
       const betaBadgeMarkup=(Array.isArray(betaAwards)?betaAwards:[]).map(item=>betaTierLabels[item.tier]?'<span class="beta-award-badge beta-award-'+item.tier+'">'+betaTierLabels[item.tier]+'</span>':'').join('');
       const safeProfileImageUrl = value => {
@@ -1669,7 +1671,7 @@ if(requestedPublicProfile) {
         : (!animeList.length&&!featuredList.length
           ? '<div class="public-profile-note"><span class="public-profile-note-mark">✦</span><div><strong>A new anime journey starts here</strong><p>This profile is ready to grow. Check back later to see the titles, favourites and milestones they add.</p></div></div>'
           : '');
-      hero.innerHTML = '<div class="public-profile-identity">'+(avatar?'<img class="public-profile-avatar" src="'+esc(avatar)+'" alt="'+displayName+' avatar">':'<div class="public-profile-avatar public-profile-avatar-fallback" aria-hidden="true">✦</div>')+'<div class="public-profile-names"><div class="eyebrow">MUGENATE MEMBER</div>'+(isFoundingMember?'<span class="founding-member-badge"><span aria-hidden="true">✦</span> FOUNDING MEMBER</span>':'')+'<h1>'+displayName+'</h1><p>@'+username+'</p>'+(betaBadgeMarkup?'<div class="beta-award-badges" aria-label="Beta recognition">'+betaBadgeMarkup+'</div>':'')+'</div></div>'+(bio?'<p class="public-profile-bio">'+bio+'</p>':'')+stats+profileIntro;
+      hero.innerHTML = '<div class="public-profile-identity public-role-'+(publicRole||'member')+'">'+(avatar?'<img class="public-profile-avatar" src="'+esc(avatar)+'" alt="'+displayName+' avatar">':'<div class="public-profile-avatar public-profile-avatar-fallback" aria-hidden="true">✦</div>')+'<div class="public-profile-names"><div class="eyebrow">MUGENATE MEMBER</div>'+(isFoundingMember?'<span class="founding-member-badge"><span aria-hidden="true">✦</span> FOUNDING MEMBER</span>':'')+(publicRole?'<span class="account-role role-'+publicRole+' public-profile-role">'+({owner:'OWNER',admin:'ADMINISTRATOR',developer:'DEVELOPER',moderator:'MODERATOR'}[publicRole]||'')+'</span>':'')+'<h1>'+displayName+'</h1><p>@'+username+'</p>'+(betaBadgeMarkup?'<div class="beta-award-badges" aria-label="Beta recognition">'+betaBadgeMarkup+'</div>':'')+'</div></div>'+(bio?'<p class="public-profile-bio">'+bio+'</p>':'')+stats+profileIntro;
       if(featuredList.length) {
         $('publicFeaturedSection').hidden=false;
         $('publicFeaturedGrid').innerHTML=featuredList.map(renderPublicAnimeCard).join('');

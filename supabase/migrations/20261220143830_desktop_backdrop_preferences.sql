@@ -1,0 +1,1 @@
+alter table public.profiles add column if not exists desktop_backdrop_preferences jsonb not null default jsonb_build_object('style','infinity-glow','intensity','balanced','motion','off','follow_theme',true);

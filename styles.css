@@ -2073,10 +2073,11 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
   }
   .app-shell{
     position:relative;
+    z-index:1;
     isolation:isolate;
     background:transparent;
   }
-  .app-shell::before{
+  body::before{
     content:"";
     position:fixed;
     inset:0;
@@ -2123,7 +2124,7 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
   }
 
   /* Midnight Texture — fine, quiet structure in the outer gutters. */
-  :root[data-hub-backdrop="midnight-texture"] .app-shell::before{
+  :root[data-hub-backdrop="midnight-texture"] body::before{
     background-image:
       radial-gradient(ellipse 44% 76% at 0% 48%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-secondary),transparent),transparent 82%),
       radial-gradient(ellipse 42% 72% at 100% 52%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-tertiary),transparent),transparent 82%),
@@ -2133,7 +2134,7 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
     background-size:100% 100%,100% 100%,100% 100%,100% 100%,cover;
   }
   /* Infinite Flow — broad overlapping currents, not a flat wash. */
-  :root[data-hub-backdrop="infinite-flow"] .app-shell::before{
+  :root[data-hub-backdrop="infinite-flow"] body::before{
     background-image:
       radial-gradient(ellipse 54% 34% at 0% 16%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-strength),transparent),transparent 80%),
       radial-gradient(ellipse 48% 40% at 100% 48%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-secondary),transparent),transparent 80%),
@@ -2142,7 +2143,7 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
       linear-gradient(135deg,var(--bg),color-mix(in srgb,var(--bg) 95%,var(--hub-backdrop-accent) 5%));
   }
   /* Starlight — sparse pinpoints stay at the edges, never over content panels. */
-  :root[data-hub-backdrop="starlight"] .app-shell::before{
+  :root[data-hub-backdrop="starlight"] body::before{
     background-image:
       radial-gradient(circle at 3% 12%,color-mix(in srgb,var(--hub-backdrop-accent) 88%,transparent) 0 1px,transparent 2px),
       radial-gradient(circle at 13% 29%,color-mix(in srgb,var(--hub-backdrop-accent) 68%,transparent) 0 1px,transparent 2px),
@@ -2155,7 +2156,7 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
       linear-gradient(145deg,var(--bg),color-mix(in srgb,var(--bg) 96%,var(--hub-backdrop-accent) 4%));
   }
   /* Geometric — restrained diagonal linework fading before the working area. */
-  :root[data-hub-backdrop="geometric"] .app-shell::before{
+  :root[data-hub-backdrop="geometric"] body::before{
     background-image:
       repeating-linear-gradient(45deg,transparent 0 31px,color-mix(in srgb,var(--hub-backdrop-accent) 7%,transparent) 32px 33px),
       repeating-linear-gradient(-45deg,transparent 0 31px,color-mix(in srgb,var(--hub-backdrop-accent) 5%,transparent) 32px 33px),
@@ -2167,7 +2168,7 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
     background-repeat:no-repeat;
   }
   /* Aurora — soft, layered colour bands with a calm centre lane. */
-  :root[data-hub-backdrop="aurora"] .app-shell::before{
+  :root[data-hub-backdrop="aurora"] body::before{
     background-image:
       radial-gradient(ellipse 56% 25% at 0% 12%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-strength),transparent),transparent 82%),
       radial-gradient(ellipse 48% 30% at 100% 40%,color-mix(in srgb,var(--hub-backdrop-accent) var(--hub-backdrop-secondary),transparent),transparent 82%),
@@ -2175,7 +2176,7 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
       radial-gradient(ellipse 42% 24% at 100% 92%,color-mix(in srgb,var(--hub-backdrop-accent) 15%,transparent),transparent 82%),
       linear-gradient(140deg,color-mix(in srgb,var(--bg) 96%,var(--hub-backdrop-accent) 4%),var(--bg) 64%);
   }
-  :root[data-hub-backdrop-motion="gentle"] .app-shell::before{
+  :root[data-hub-backdrop-motion="gentle"] body::before{
     background-size:112% 112%;
     animation:mugenateBackdropDrift 42s ease-in-out infinite alternate;
   }
@@ -2183,7 +2184,7 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
     from{background-position:0% 0%}
     to{background-position:100% 100%}
   }
-  @media(prefers-reduced-motion:reduce){.app-shell::before{animation:none!important}}
+  @media(prefers-reduced-motion:reduce){body::before{animation:none!important}}
   .desktop-backdrop-preview{
     position:relative;
     isolation:isolate;
@@ -2223,7 +2224,7 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
   .desktop-backdrop-preview[data-intensity="vibrant"]{filter:saturate(1.2)}
 }
 @media(max-width:700px){
-  .app-shell::before{display:none!important}
+  body::before{display:none!important}
   .main{background:none!important}
   .sidebar{background-image:none!important}
   .desktop-backdrop-settings{display:none}

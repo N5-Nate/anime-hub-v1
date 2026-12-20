@@ -92,3 +92,23 @@ do $$ begin
  if not (select relrowsecurity from pg_class where oid='public.anime_hub_beta_awards'::regclass) then raise exception 'Award RLS disabled'; end if;
 end $$;
 \echo 'Beta recognition migration and behaviour tests passed.'
+
+\i supabase/migrations/20261220211500_public_staff_profile_identity.sql
+insert into public.user_roles(user_id,role)
+values ('00000000-0000-0000-0000-000000000001','developer');
+do $$ begin
+ if public.get_public_anime_staff_role('beta_owner') <> 'owner' then
+  raise exception 'Public Owner role label missing';
+ end if;
+ if public.get_public_anime_staff_role('beta_tester') <> 'developer' then
+  raise exception 'Public Developer role label missing';
+ end if;
+ update public.profiles set is_public=false where username='beta_tester';
+ if public.get_public_anime_staff_role('beta_tester') is not null then
+  raise exception 'Private profile staff role was exposed';
+ end if;
+ if has_function_privilege('anon','public.get_public_anime_staff_role(text)','execute') is not true then
+  raise exception 'Public staff role RPC must be available to anon for public profiles';
+ end if;
+end $$;
+\echo 'Public staff identity migration and privacy tests passed.'

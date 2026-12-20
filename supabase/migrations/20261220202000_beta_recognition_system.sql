@@ -328,3 +328,21 @@ begin
   insert into public.anime_hub_beta_award_audit(user_id,tier,action,actor_id,note) values(v_request.user_id,v_request.tier,'rejected',auth.uid(),p_review_note);
  end if;
 end; $$;
+
+
+-- Public profile endpoint exposes only permanent beta tier names, never notes,
+-- review submissions, private activity totals or Owner audit information.
+create or replace function public.get_public_anime_beta_awards(p_username text)
+returns jsonb language plpgsql stable security definer set search_path=''
+as $$
+declare v_uid uuid; v_awards jsonb;
+begin
+ select id into v_uid from public.profiles
+ where lower(username)=lower(trim(p_username)) and is_public=true limit 1;
+ if v_uid is null then return '[]'::jsonb; end if;
+ select coalesce(jsonb_agg(jsonb_build_object('tier',tier) order by case tier when 'bronze' then 1 when 'silver' then 2 when 'gold' then 3 else 4 end),'[]'::jsonb)
+ into v_awards from public.anime_hub_beta_awards where user_id=v_uid;
+ return v_awards;
+end; $$;
+revoke all on function public.get_public_anime_beta_awards(text) from public;
+grant execute on function public.get_public_anime_beta_awards(text) to anon,authenticated;

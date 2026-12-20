@@ -781,3 +781,38 @@ test('signed-in library hydration uses contextual skeleton cards and always clea
   assert.match(loader,/setLibraryLoading\(true\)/);assert.match(loader,/setLibraryLoading\(false\)/);
   assert.match(app,/mugenateLoadingMarkup\('library','mugenate-library-loader'\)/);
 });
+
+
+test('archived anime exposes a read-only saved-progress preview before restore', async () => {
+  const fixture = { ...progressFixture(), title: 'Archive Preview Fixture', poster: 'https://example.com/archive-poster.jpg',
+    seasons: [{ number: 1, episode: 4, total: 12 }, { number: 2, episode: 2, total: 10 }],
+    currentSeason: 2, episode: 2, total: 10 };
+  const { context, page, pageErrors } = await openFreshApp({ storage: { [GUEST_ARCHIVE_KEY]: [fixture] } });
+  try {
+    await enterGuestWorkspace(page);
+    await page.locator('.side-nav [data-view="settings"]').click();
+    await page.locator('#settingsPage').waitFor({ state: 'visible' });
+    await page.locator('.settings-tab[data-settings-panel="archive"]').click();
+    await page.locator('[data-settings-section="archive"]').waitFor({ state: 'visible' });
+    const card = page.locator('.archive-card').filter({ hasText: fixture.title });
+    await card.waitFor({ state: 'visible' });
+    assert.match(await card.innerText(), /WATCHING/);
+    assert.match(await card.innerText(), /6 \/ 22 TV episodes/);
+    await card.locator('summary').click();
+    assert.match(await card.innerText(), /Season 1/);
+    assert.match(await card.innerText(), /4 \/ 12 eps/);
+    assert.match(await card.innerText(), /Season 2/);
+    assert.match(await card.innerText(), /2 \/ 10 eps/);
+    assert.equal(await card.locator('img').count(), 1);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('anime-hub-guest-archive-v1') || '[]').length), 1,
+      'opening the preview must not restore or mutate the archived record');
+    assert.equal(await card.getByRole('button', { name: 'Restore to library' }).count(), 1);
+    assert.deepEqual(pageErrors, [], 'archive progress preview should not throw browser errors');
+  } finally { await context.close(); }
+});
+
+test('desktop backdrop also styles the fixed left navigation while mobile remains excluded', () => {
+  const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  assert.match(css, /\.sidebar\{[\s\S]*?background-image:[\s\S]*?--hub-backdrop-accent/);
+  assert.match(css, /@media \(max-width:700px\)\{\.sidebar\{background-image:none\}\}/);
+});

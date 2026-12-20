@@ -859,9 +859,9 @@ test('beta recognition feature is isolated, guarded and wired to the real migrat
   const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220202000_beta_recognition_system.sql'), 'utf8');
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const worker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.match(html, /beta-recognition\\.js\\?v=20261220-(?:beta1|owner-identity1)/,
+  assert.match(html, /beta-recognition\.js\?v=20261220-(?:beta1|owner-identity1)/,
     'the beta module must be loaded by the app shell');
-  assert.match(worker, /beta-recognition\\.js\\?v=20261220-(?:beta1|owner-identity1)/,
+  assert.match(worker, /beta-recognition\.js\?v=20261220-(?:beta1|owner-identity1)/,
     'the PWA cache must include the beta module');
   for (const rpc of ['anime_hub_beta_progress','anime_hub_beta_submit_review','anime_hub_owner_beta_overview','anime_hub_owner_beta_review']) {
     assert.ok(beta.includes(rpc), 'missing beta RPC integration: ' + rpc);

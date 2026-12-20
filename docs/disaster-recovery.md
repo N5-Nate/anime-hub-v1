@@ -1,6 +1,6 @@
 # MUGENATE backup and disaster recovery
 
-This workflow creates an encrypted daily logical backup of the MUGENATE Supabase project and stores it in a private Google Drive folder. It is deliberately separate from the public GitHub Pages application.
+This workflow creates an encrypted daily logical backup of the MUGENATE Supabase project and stores it in the private OneDrive destination `MUGENATE-Encrypted-Backups-v1` using the existing `mugenate-onedrive` rclone remote. This backup route does not depend on Google OAuth or a custom domain. It is deliberately separate from the public GitHub Pages application.
 
 ## What is backed up
 
@@ -23,9 +23,9 @@ Add these under **Repository → Settings → Secrets and variables → Actions 
 | `SUPABASE_DB_URL` | Supabase Session Pooler connection string, including database password and `sslmode=require`. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side key used only by the Storage export helper. Never use this in browser code. |
 | `AGE_RECIPIENT` | Public age encryption recipient (starts with `age1`). This is safe to use for encryption; keep the matching private identity offline and separate. |
-| `RCLONE_CONFIG_B64` | Base64-encoded rclone configuration for the Google Drive OAuth connection named `mugenate-drive`. Treat it as a credential. |
+| `RCLONE_CONFIG_B64` | Base64-encoded rclone configuration containing the existing private OneDrive remote named `mugenate-onedrive`. Treat it as a credential. |
 
-Use the Session Pooler connection string from Supabase **Connect**. GitHub-hosted runners are IPv4-only by default, while Supabase direct database endpoints may resolve to IPv6. Do not put the database password, service-role key, Google OAuth token, rclone config or age private key in chat, source code, workflow logs or repository files.
+Use the Session Pooler connection string from Supabase **Connect**. GitHub-hosted runners are IPv4-only by default, while Supabase direct database endpoints may resolve to IPv6. Do not put the database password, service-role key, Microsoft/OneDrive access tokens, rclone config or age private key in chat, source code, workflow logs or repository files.
 
 ### Prepare the age encryption key
 
@@ -35,20 +35,26 @@ On a trusted PC with age installed:
 age-keygen -o mugenate-backup-age-key.txt
 ```
 
-Keep `mugenate-backup-age-key.txt` offline in a secure location and make a second secure copy. The generated public recipient (the `age1...` value) goes in GitHub secret `AGE_RECIPIENT`. The private key is needed to decrypt backups and must never be uploaded to Drive or GitHub.
+Keep `mugenate-backup-age-key.txt` offline in a secure location and make a second secure copy. The generated public recipient (the `age1...` value) goes in GitHub secret `AGE_RECIPIENT`. The private key is needed to decrypt backups and must never be uploaded to OneDrive or GitHub.
 
-### Prepare Google Drive with rclone
+### OneDrive destination
 
-1. Install rclone on the trusted PC and run `rclone config`.
-2. Create a remote named exactly `mugenate-drive`, choose Google Drive, and complete Google's browser sign-in using the Gmail account selected for MUGENATE backups.
-3. Use the least-privilege Drive scope offered by rclone that still allows the remote to create and manage its own backup folder. Do not share the backup folder publicly.
-4. Confirm `rclone lsd mugenate-drive:` works.
-5. Encode the resulting local rclone config file as one line:
-   - macOS/Linux: `base64 -w 0 ~/.config/rclone/rclone.conf`
-   - Windows PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:APPDATA\rclone\rclone.conf"))`
-6. Store that output as GitHub secret `RCLONE_CONFIG_B64`. Do not send it in chat or commit the config file.
+The production workflow already uses the private rclone remote named `mugenate-onedrive` and writes encrypted archives to:
 
-Google OAuth tokens are sensitive. If the Google OAuth consent screen is left in Testing mode, refresh tokens for external users may expire after seven days. Configure the OAuth consent screen appropriately for long-lived use and review Google's current verification requirements before relying on unattended backups.
+```text
+mugenate-onedrive:/MUGENATE-Encrypted-Backups-v1
+```
+
+The GitHub Actions secret `RCLONE_CONFIG_B64` contains the remote configuration. Keep it private; it contains access credentials. No Google OAuth consent screen, Google verification, or custom domain is required for this OneDrive backup route.
+
+To inspect the configured destination from the trusted machine where rclone is configured:
+
+```sh
+rclone lsd mugenate-onedrive:
+rclone lsf mugenate-onedrive:/MUGENATE-Encrypted-Backups-v1
+```
+
+Do not replace the working remote or re-authorise it unless the OneDrive connection itself stops working.
 
 ## Configure the Supabase secrets
 
@@ -62,7 +68,7 @@ After this workflow has been merged into `main` and all four secrets are present
 
 1. Open GitHub → Actions → **MUGENATE encrypted off-site backup**.
 2. Select **Run workflow**.
-3. Confirm the run completes and the encrypted archive appears in the private Drive folder `mugenate-backups`.
+3. Confirm the run completes and the encrypted archive appears in the private OneDrive folder `MUGENATE-Encrypted-Backups-v1`.
 4. Confirm the workflow runs daily at 03:23 UTC. GitHub scheduled workflows run from the default branch and may be delayed during busy periods.
 5. Enable GitHub Actions failure notifications for the repository owner. A failed job is not a successful backup.
 
@@ -73,7 +79,7 @@ The workflow retains encrypted archives for 30 days and deletes older matching b
 Recovery is a controlled manual operation, not an automatic overwrite of production:
 
 1. Create a new Supabase project in the same region and a compatible Postgres/Supabase version. Do not delete or overwrite the original project.
-2. Download the chosen `.tar.gz.age` archive from Drive to a trusted PC.
+2. Download the chosen `.tar.gz.age` archive from the private OneDrive folder to a trusted PC.
 3. Decrypt it with the offline age private key:
    `age --decrypt -i mugenate-backup-age-key.txt -o mugenate-backup.tar.gz mugenate-backup-YYYYMMDDTHHMMSSZ.tar.gz.age`
 4. Extract it and inspect the manifest, checksums and migration ledger before restoring.
@@ -89,7 +95,7 @@ A monthly restore exercise into a disposable project is required before treating
 
 ## Important
 
-- Backups contain personal data and authentication password hashes. Encryption is mandatory; restrict Google Drive access to the account owner.
+- Backups contain personal data and authentication password hashes. Encryption is mandatory; restrict OneDrive access to the account owner.
 - Do not upload plaintext dumps or backup archives as GitHub Actions artifacts.
-- Do not commit backup files, database connection strings, service-role keys, OAuth tokens or encryption private keys.
-- The first scheduled backup cannot run until this change is merged to the default branch and the required secrets have been configured.
+- Do not commit backup files, database connection strings, service-role keys, OneDrive access tokens or encryption private keys.
+- The production backup workflow is already configured and has completed a successful encrypted OneDrive upload. Re-run it after material database, migration, Edge Function or backup-workflow changes.

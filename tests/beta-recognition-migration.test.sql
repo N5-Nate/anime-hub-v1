@@ -91,4 +91,61 @@ do $$ begin
  if has_table_privilege('authenticated','public.anime_hub_beta_review_requests','select') then raise exception 'authenticated has direct request access'; end if;
  if not (select relrowsecurity from pg_class where oid='public.anime_hub_beta_awards'::regclass) then raise exception 'Award RLS disabled'; end if;
 end $$;
+
+\echo 'Checking public staff profile identity...'
+\i supabase/migrations/20261220211500_public_staff_profile_identity.sql
+
+do $$ begin
+ if public.get_public_anime_staff_role('beta_owner') is distinct from 'owner' then
+  raise exception 'Owner public profile did not receive Owner identity';
+ end if;
+ if public.get_public_anime_staff_role('beta_tester') is not null then
+  raise exception 'Ordinary member received a staff identity';
+ end if;
+ if not has_function_privilege('anon','public.get_public_anime_staff_role(text)','EXECUTE') then
+  raise exception 'Anonymous profile viewers cannot read public staff labels';
+ end if;
+end $$;
+
+insert into public.user_roles(user_id,role)
+values ('00000000-0000-0000-0000-000000000001','admin');
+do $$ begin
+ if public.get_public_anime_staff_role('beta_tester') is distinct from 'admin' then
+  raise exception 'Administrator profile label missing';
+ end if;
+end $$;
+
+delete from public.user_roles where user_id='00000000-0000-0000-0000-000000000001';
+insert into public.user_roles(user_id,role)
+values ('00000000-0000-0000-0000-000000000001','developer');
+do $$ begin
+ if public.get_public_anime_staff_role('beta_tester') is distinct from 'developer' then
+  raise exception 'Developer profile label missing';
+ end if;
+end $$;
+
+delete from public.user_roles where user_id='00000000-0000-0000-0000-000000000001';
+insert into public.user_roles(user_id,role)
+values ('00000000-0000-0000-0000-000000000001','moderator');
+do $$ begin
+ if public.get_public_anime_staff_role('beta_tester') is distinct from 'moderator' then
+  raise exception 'Moderator profile label missing';
+ end if;
+end $$;
+
+delete from public.user_roles where user_id='00000000-0000-0000-0000-000000000001';
+do $$ begin
+ if public.get_public_anime_staff_role('beta_tester') is not null then
+  raise exception 'Revoked staff role remained visible on public profile';
+ end if;
+end $$;
+
+update public.profiles set is_public=false where username='beta_owner';
+do $$ begin
+ if public.get_public_anime_staff_role('beta_owner') is not null then
+  raise exception 'Private profile leaked staff role identity';
+ end if;
+end $$;
+
+\echo 'Public staff identity and revocation tests passed.'
 \echo 'Beta recognition migration and behaviour tests passed.'

@@ -1614,8 +1614,13 @@ if(requestedPublicProfile) {
       const isFoundingMember=founderStatus?.is_founding_member===true;
       const {data:betaAwards,error:betaAwardsError}=await cloud.rpc('get_public_anime_beta_awards',{p_username:requestedPublicProfile});
       if(betaAwardsError) throw betaAwardsError;
+      const {data:publicStaffRole,error:publicStaffRoleError}=await cloud.rpc('get_public_anime_staff_role',{p_username:requestedPublicProfile});
+      if(publicStaffRoleError) console.warn('Public staff identity unavailable:',publicStaffRoleError);
       const betaTierLabels={bronze:'BRONZE BETA',silver:'SILVER BETA',gold:'GOLD BETA',platinum:'PLATINUM BETA'};
       const betaBadgeMarkup=(Array.isArray(betaAwards)?betaAwards:[]).map(item=>betaTierLabels[item.tier]?'<span class="beta-award-badge beta-award-'+item.tier+'">'+betaTierLabels[item.tier]+'</span>':'').join('');
+      const staffRoleLabels={owner:'OWNER',admin:'ADMINISTRATOR',developer:'DEVELOPER',moderator:'MODERATOR'};
+      const safeStaffRole=staffRoleLabels[publicStaffRole]?publicStaffRole:null;
+      const staffRoleMarkup=safeStaffRole?'<span class="public-staff-role public-staff-'+safeStaffRole+'">'+staffRoleLabels[safeStaffRole]+'</span>':'';
       const safeProfileImageUrl = value => {
         try {
           const url = new URL(String(value||''));
@@ -1645,7 +1650,7 @@ if(requestedPublicProfile) {
       const bannerX = Math.max(0,Math.min(100,Number(data.banner_position_x??50)||50));
       const bannerY = Math.max(0,Math.min(100,Number(data.banner_position_y??50)||50));
       const bannerZoom = Math.max(1,Math.min(3,Number(data.banner_zoom??1)||1));
-      hero.className='public-profile-hero theme-'+themeKey+(hasBanner?' has-custom-banner':'')+(isFoundingMember?' is-founding-member':'')+(!animeList.length&&!featuredList.length?' is-empty':'');
+      hero.className='public-profile-hero theme-'+themeKey+(hasBanner?' has-custom-banner':'')+(isFoundingMember?' is-founding-member':'')+(safeStaffRole?' is-staff-'+safeStaffRole:'')+(!animeList.length&&!featuredList.length?' is-empty':'');
       if(themeKey==='custom'){
         const selected=sanitizeHubThemeSettings(data.theme_settings);
         const accent=HUB_THEME_PALETTES.accents[selected.accent];
@@ -1669,7 +1674,7 @@ if(requestedPublicProfile) {
         : (!animeList.length&&!featuredList.length
           ? '<div class="public-profile-note"><span class="public-profile-note-mark">✦</span><div><strong>A new anime journey starts here</strong><p>This profile is ready to grow. Check back later to see the titles, favourites and milestones they add.</p></div></div>'
           : '');
-      hero.innerHTML = '<div class="public-profile-identity">'+(avatar?'<img class="public-profile-avatar" src="'+esc(avatar)+'" alt="'+displayName+' avatar">':'<div class="public-profile-avatar public-profile-avatar-fallback" aria-hidden="true">✦</div>')+'<div class="public-profile-names"><div class="eyebrow">MUGENATE MEMBER</div>'+(isFoundingMember?'<span class="founding-member-badge"><span aria-hidden="true">✦</span> FOUNDING MEMBER</span>':'')+'<h1>'+displayName+'</h1><p>@'+username+'</p>'+(betaBadgeMarkup?'<div class="beta-award-badges" aria-label="Beta recognition">'+betaBadgeMarkup+'</div>':'')+'</div></div>'+(bio?'<p class="public-profile-bio">'+bio+'</p>':'')+stats+profileIntro;
+      hero.innerHTML = '<div class="public-profile-identity">'+(avatar?'<img class="public-profile-avatar" src="'+esc(avatar)+'" alt="'+displayName+' avatar">':'<div class="public-profile-avatar public-profile-avatar-fallback" aria-hidden="true">✦</div>')+'<div class="public-profile-names"><div class="eyebrow">'+(safeStaffRole?'MUGENATE '+staffRoleLabels[safeStaffRole]:'MUGENATE MEMBER')+'</div>'+(isFoundingMember?'<span class="founding-member-badge"><span aria-hidden="true">✦</span> FOUNDING MEMBER</span>':'')+'<h1>'+displayName+'</h1><p class="public-profile-username">@'+username+staffRoleMarkup+'</p>'+(betaBadgeMarkup?'<div class="beta-award-badges" aria-label="Beta recognition">'+betaBadgeMarkup+'</div>':'')+'</div></div>'+(bio?'<p class="public-profile-bio">'+bio+'</p>':'')+stats+profileIntro;
       if(featuredList.length) {
         $('publicFeaturedSection').hidden=false;
         $('publicFeaturedGrid').innerHTML=featuredList.map(renderPublicAnimeCard).join('');

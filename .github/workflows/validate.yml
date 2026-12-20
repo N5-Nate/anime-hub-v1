@@ -27,7 +27,7 @@ jobs:
           node-version: 22
 
       - name: Check browser JavaScript syntax
-        run: node --check app.js && node --check feedback.js && node --check scripts/validate-mugenate-brand-assets.cjs
+        run: node --check app.js && node --check feedback.js && node --check beta-recognition.js && node --check scripts/validate-mugenate-brand-assets.cjs
 
       - name: Validate approved MUGENATE brand assets
         run: node scripts/validate-mugenate-brand-assets.cjs

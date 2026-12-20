@@ -95,8 +95,8 @@ end $$;
 \echo 'Checking public staff profile identity...'
 \i supabase/migrations/20261220211500_public_staff_profile_identity.sql
 
-do $ begin
- if public.get_public_anime_staff_role('beta_owner') <> 'owner' then
+do $$ begin
+ if public.get_public_anime_staff_role('beta_owner') is distinct from 'owner' then
   raise exception 'Owner public profile did not receive Owner identity';
  end if;
  if public.get_public_anime_staff_role('beta_tester') is not null then
@@ -105,68 +105,47 @@ do $ begin
  if not has_function_privilege('anon','public.get_public_anime_staff_role(text)','EXECUTE') then
   raise exception 'Anonymous profile viewers cannot read public staff labels';
  end if;
-end $;
+end $$;
 
 insert into public.user_roles(user_id,role)
 values ('00000000-0000-0000-0000-000000000001','admin');
-do $ begin
- if public.get_public_anime_staff_role('beta_tester') <> 'admin' then
+do $$ begin
+ if public.get_public_anime_staff_role('beta_tester') is distinct from 'admin' then
   raise exception 'Administrator profile label missing';
  end if;
-end $;
+end $$;
 
 delete from public.user_roles where user_id='00000000-0000-0000-0000-000000000001';
 insert into public.user_roles(user_id,role)
 values ('00000000-0000-0000-0000-000000000001','developer');
-do $ begin
- if public.get_public_anime_staff_role('beta_tester') <> 'developer' then
+do $$ begin
+ if public.get_public_anime_staff_role('beta_tester') is distinct from 'developer' then
   raise exception 'Developer profile label missing';
  end if;
-end $;
+end $$;
 
 delete from public.user_roles where user_id='00000000-0000-0000-0000-000000000001';
 insert into public.user_roles(user_id,role)
 values ('00000000-0000-0000-0000-000000000001','moderator');
-do $ begin
- if public.get_public_anime_staff_role('beta_tester') <> 'moderator' then
+do $$ begin
+ if public.get_public_anime_staff_role('beta_tester') is distinct from 'moderator' then
   raise exception 'Moderator profile label missing';
  end if;
-end $;
+end $$;
 
 delete from public.user_roles where user_id='00000000-0000-0000-0000-000000000001';
-do $ begin
+do $$ begin
  if public.get_public_anime_staff_role('beta_tester') is not null then
   raise exception 'Revoked staff role remained visible on public profile';
  end if;
-end $;
+end $$;
 
 update public.profiles set is_public=false where username='beta_owner';
-do $ begin
+do $$ begin
  if public.get_public_anime_staff_role('beta_owner') is not null then
   raise exception 'Private profile leaked staff role identity';
  end if;
-end $;
+end $$;
 
 \echo 'Public staff identity and revocation tests passed.'
-
 \echo 'Beta recognition migration and behaviour tests passed.'
-
-\i supabase/migrations/20261220211500_public_staff_profile_identity.sql
-insert into public.user_roles(user_id,role)
-values ('00000000-0000-0000-0000-000000000001','developer');
-do $$ begin
- if public.get_public_anime_staff_role('beta_owner') is distinct from 'owner' then
-  raise exception 'Public Owner role label missing';
- end if;
- if public.get_public_anime_staff_role('beta_tester') is distinct from 'developer' then
-  raise exception 'Public Developer role label missing';
- end if;
- update public.profiles set is_public=false where username='beta_tester';
- if public.get_public_anime_staff_role('beta_tester') is not null then
-  raise exception 'Private profile staff role was exposed';
- end if;
- if has_function_privilege('anon','public.get_public_anime_staff_role(text)','execute') is not true then
-  raise exception 'Public staff role RPC must be available to anon for public profiles';
- end if;
-end $$;
-\echo 'Public staff identity migration and privacy tests passed.'

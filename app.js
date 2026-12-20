@@ -2236,11 +2236,16 @@ async function loadMyProfile() {
   const {data,error}=await cloud.from('profiles').select('username,display_name,bio,avatar_url,banner_url,banner_position_x,banner_position_y,banner_zoom,featured_anime,collection_sections,is_public,collection_public,theme_key,theme_settings,desktop_backdrop_preferences,onboarding_completed,discovery_genres').eq('id',cloudUser.id).maybeSingle();
   if(error) throw error;
   if(!data) throw new Error('Profile record not found. Please contact support.');
-  const {data:founderRecord,error:founderError}=await cloud.from('mugenate_founding_members').select('slot,awarded_at').eq('user_id',cloudUser.id).maybeSingle();
+  const [{data:founderRecord,error:founderError},{data:founderTestRecord,error:founderTestError}]=await Promise.all([
+    cloud.from('mugenate_founding_members').select('slot,awarded_at').eq('user_id',cloudUser.id).maybeSingle(),
+    cloud.from('mugenate_founding_member_test_access').select('awarded_at').eq('user_id',cloudUser.id).maybeSingle()
+  ]);
   if(founderError) throw founderError;
-  data.founding_member=!!founderRecord;
+  if(founderTestError) throw founderTestError;
+  data.founding_member=!!founderRecord||!!founderTestRecord;
+  data.founding_member_test=!!founderTestRecord&&!founderRecord;
   data.founding_member_slot=founderRecord?.slot??null;
-  data.founding_member_since=founderRecord?.awarded_at??null;
+  data.founding_member_since=founderRecord?.awarded_at??founderTestRecord?.awarded_at??null;
   currentProfile=data;
   const founderThemeChoice=$('founderThemeChoice');
   if(founderThemeChoice) founderThemeChoice.hidden=!data.founding_member;
@@ -2858,6 +2863,8 @@ function renderStaffDashboard(){
   $('staffAccountPanel').hidden=!canViewAccounts;
   const founderAwardPanel=$('foundingMemberAwardPanel');
   if(founderAwardPanel)founderAwardPanel.hidden=role!=='owner';
+  const founderTestPanel=$('foundingMemberTestPanel');
+  if(founderTestPanel)founderTestPanel.hidden=role!=='owner';
   if(canViewAccounts)loadStaffAccounts();
 }
 $('awardFoundingMemberBtn')?.addEventListener('click',async()=>{
@@ -2872,6 +2879,32 @@ $('awardFoundingMemberBtn')?.addEventListener('click',async()=>{
     if(status)status.textContent=data?.already_member?'@'+username+' is already a Founding Member (place '+data.slot+' of 12).':'Awarded Founding Member status to @'+username+' — place '+data.slot+' of 12.';
     if(input)input.value='';
   }catch(error){if(status)status.textContent='Could not award Founding Member status: '+error.message;}
+  finally{button.disabled=false;}
+});
+$('grantFoundingMemberTestBtn')?.addEventListener('click',async()=>{
+  if(!ownerRoleActive)return;
+  const input=$('foundingMemberTestUsername'),button=$('grantFoundingMemberTestBtn'),status=$('foundingMemberTestStatus');
+  const username=String(input?.value||'').trim();
+  if(!username){if(status)status.textContent='Enter the test account username first.';return;}
+  button.disabled=true;if(status)status.textContent='Enabling reversible test access…';
+  try{
+    const {data,error}=await cloud.rpc('set_mugenate_founding_member_test_access',{p_username:username,p_enabled:true});
+    if(error)throw error;
+    if(status)status.textContent='Temporary Founding Member test access enabled for @'+username+'. No permanent place used.';
+  }catch(error){if(status)status.textContent='Could not enable test access: '+error.message;}
+  finally{button.disabled=false;}
+});
+$('revokeFoundingMemberTestBtn')?.addEventListener('click',async()=>{
+  if(!ownerRoleActive)return;
+  const input=$('foundingMemberTestUsername'),button=$('revokeFoundingMemberTestBtn'),status=$('foundingMemberTestStatus');
+  const username=String(input?.value||'').trim();
+  if(!username){if(status)status.textContent='Enter the test account username first.';return;}
+  button.disabled=true;if(status)status.textContent='Removing temporary test access…';
+  try{
+    const {data,error}=await cloud.rpc('set_mugenate_founding_member_test_access',{p_username:username,p_enabled:false});
+    if(error)throw error;
+    if(status)status.textContent='Temporary Founding Member test access removed from @'+username+'.';
+  }catch(error){if(status)status.textContent='Could not revoke test access: '+error.message;}
   finally{button.disabled=false;}
 });
 async function refreshOwnerDashboard() {

@@ -579,8 +579,9 @@ test('MUGENATE theme presets remain distinct, accessible and persistent', async 
     await page.locator('[data-settings-panel="appearance"]').click();
     await page.locator('[data-settings-section="appearance"]').waitFor({ state: 'visible' });
     const expected = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','custom'];
-    assert.deepEqual(await page.locator('input[name="settingsTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected);
-    assert.deepEqual(await page.locator('input[name="profileTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected, 'profile editor should expose the same theme collection');
+    const profileExpected = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','founders','custom'];
+    assert.deepEqual(await page.locator('input[name="settingsTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), expected, 'general appearance settings should not expose the exclusive Founders theme');
+    assert.deepEqual(await page.locator('input[name="profileTheme"]').evaluateAll(nodes => nodes.map(node => node.value)), profileExpected, 'profile editor should include the exclusive Founders theme');
     const loaderCss = fs.readFileSync('styles.css', 'utf8');
     assert.doesNotMatch(loaderCss, /nakano-(ichika|nino|miku|yotsuba|itsuki)|Nakano Collection/i, 'legacy character-themed styling should not remain');
     const loaderJs = fs.readFileSync('app.js', 'utf8');
@@ -831,4 +832,23 @@ test('desktop backdrop presets have a full-window canvas, visible left navigatio
   assert.match(css, /body::before\{display:none!important\}/);
   assert.match(html, /id="desktopBackdropPreview"/);
   assert.match(app, /syncDesktopBackdropPreview\(settings\)/);
+});
+
+
+test('Founding Member programme has a capped award path and exclusive profile rewards', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220173000_mugenate_founding_members_programme.sql'), 'utf8');
+  const hardening = fs.readFileSync(path.join(root, 'supabase/migrations/20261220174000_secure_founding_member_awards.sql'), 'utf8');
+  assert.match(app, /get_public_founding_member_status/);
+  assert.match(app, /award_mugenate_founding_member/);
+  assert.match(app, /data\.founding_member/);
+  assert.match(html, /id="founderThemeChoice"/);
+  assert.match(html, /id="foundingMemberAwardPanel"/);
+  assert.match(css, /\.public-profile-hero\.is-founding-member/);
+  assert.match(css, /:root\[data-hub-theme="founders"\]/);
+  assert.match(migration, /slot between 1 and 12/);
+  assert.match(migration, /actor_role not in \('owner','admin'\)/);
+  assert.match(hardening, /actor_role is null or actor_role not in/);
 });

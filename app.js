@@ -41,7 +41,7 @@ function setSyncStatus(message, state='') {
 }
 let detailFilms=[];
 let detailSpecials=[];
-const HUB_THEMES = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','custom'];
+const HUB_THEMES = ['midnight','sakura','ocean','ember','emerald','crimson','amethyst','arctic','volt','custom','founders'];
 const LEGACY_THEME_MIGRATIONS = {'nakano-ichika':'ember','nakano-nino':'amethyst','nakano-miku':'ocean','nakano-yotsuba':'emerald','nakano-itsuki':'sakura'};
 function normalizeHubTheme(theme){return LEGACY_THEME_MIGRATIONS[theme]||theme;}
 const HUB_THEME_DEFAULTS = {background:'midnight',panel:'purple',accent:'purple'};
@@ -1609,6 +1609,9 @@ if(requestedPublicProfile) {
         status.innerHTML = '<div class="public-profile-empty"><div class="eyebrow">PROFILE UNAVAILABLE</div><h1>This profile cannot be found</h1><p>It may not exist, or its owner may have made it private.</p></div>';
         return;
       }
+      const {data:founderStatus,error:founderStatusError}=await cloud.rpc('get_public_founding_member_status',{p_username:requestedPublicProfile});
+      if(founderStatusError) throw founderStatusError;
+      const isFoundingMember=founderStatus?.is_founding_member===true;
       const safeProfileImageUrl = value => {
         try {
           const url = new URL(String(value||''));
@@ -1638,7 +1641,7 @@ if(requestedPublicProfile) {
       const bannerX = Math.max(0,Math.min(100,Number(data.banner_position_x??50)||50));
       const bannerY = Math.max(0,Math.min(100,Number(data.banner_position_y??50)||50));
       const bannerZoom = Math.max(1,Math.min(3,Number(data.banner_zoom??1)||1));
-      hero.className='public-profile-hero theme-'+themeKey+(hasBanner?' has-custom-banner':'')+(!animeList.length&&!featuredList.length?' is-empty':'');
+      hero.className='public-profile-hero theme-'+themeKey+(hasBanner?' has-custom-banner':'')+(isFoundingMember?' is-founding-member':'')+(!animeList.length&&!featuredList.length?' is-empty':'');
       if(themeKey==='custom'){
         const selected=sanitizeHubThemeSettings(data.theme_settings);
         const accent=HUB_THEME_PALETTES.accents[selected.accent];
@@ -1662,7 +1665,7 @@ if(requestedPublicProfile) {
         : (!animeList.length&&!featuredList.length
           ? '<div class="public-profile-note"><span class="public-profile-note-mark">✦</span><div><strong>A new anime journey starts here</strong><p>This profile is ready to grow. Check back later to see the titles, favourites and milestones they add.</p></div></div>'
           : '');
-      hero.innerHTML = '<div class="public-profile-identity">'+(avatar?'<img class="public-profile-avatar" src="'+esc(avatar)+'" alt="'+displayName+' avatar">':'<div class="public-profile-avatar public-profile-avatar-fallback" aria-hidden="true">✦</div>')+'<div class="public-profile-names"><div class="eyebrow">MUGENATE MEMBER</div><h1>'+displayName+'</h1><p>@'+username+'</p></div></div>'+(bio?'<p class="public-profile-bio">'+bio+'</p>':'')+stats+profileIntro;
+      hero.innerHTML = '<div class="public-profile-identity">'+(avatar?'<img class="public-profile-avatar" src="'+esc(avatar)+'" alt="'+displayName+' avatar">':'<div class="public-profile-avatar public-profile-avatar-fallback" aria-hidden="true">✦</div>')+'<div class="public-profile-names"><div class="eyebrow">MUGENATE MEMBER</div>'+(isFoundingMember?'<span class="founding-member-badge"><span aria-hidden="true">✦</span> FOUNDING MEMBER</span>':'')+'<h1>'+displayName+'</h1><p>@'+username+'</p></div></div>'+(bio?'<p class="public-profile-bio">'+bio+'</p>':'')+stats+profileIntro;
       if(featuredList.length) {
         $('publicFeaturedSection').hidden=false;
         $('publicFeaturedGrid').innerHTML=featuredList.map(renderPublicAnimeCard).join('');
@@ -2019,6 +2022,9 @@ function updateSignedInProfile(data) {
     else{avatar.removeAttribute('src');avatar.hidden=true;}
   }
   if(sidebarUsername) sidebarUsername.textContent=accountName;
+  const sidebarMeta=document.querySelector('.profile-chip-copy small');
+  if(sidebarMeta) sidebarMeta.textContent=data?.founding_member?'FOUNDING MEMBER · PERSONAL COLLECTION':'Personal collection';
+  if(sidebarMeta) sidebarMeta.classList.toggle('founding-member-label',!!data?.founding_member);
   if(sidebarAvatar){
     if(data?.avatar_url){sidebarAvatar.src=data.avatar_url;sidebarAvatar.hidden=false;}
     else{sidebarAvatar.removeAttribute('src');sidebarAvatar.hidden=true;}
@@ -2230,7 +2236,14 @@ async function loadMyProfile() {
   const {data,error}=await cloud.from('profiles').select('username,display_name,bio,avatar_url,banner_url,banner_position_x,banner_position_y,banner_zoom,featured_anime,collection_sections,is_public,collection_public,theme_key,theme_settings,desktop_backdrop_preferences,onboarding_completed,discovery_genres').eq('id',cloudUser.id).maybeSingle();
   if(error) throw error;
   if(!data) throw new Error('Profile record not found. Please contact support.');
+  const {data:founderRecord,error:founderError}=await cloud.from('mugenate_founding_members').select('slot,awarded_at').eq('user_id',cloudUser.id).maybeSingle();
+  if(founderError) throw founderError;
+  data.founding_member=!!founderRecord;
+  data.founding_member_slot=founderRecord?.slot??null;
+  data.founding_member_since=founderRecord?.awarded_at??null;
   currentProfile=data;
+  const founderThemeChoice=$('founderThemeChoice');
+  if(founderThemeChoice) founderThemeChoice.hidden=!data.founding_member;
   applyDesktopBackdrop(data.desktop_backdrop_preferences);
   // Saved onboarding genres are preferences, not an active Discover filter.
   // Keep the genre selector on All until the user deliberately chooses one.
@@ -2843,8 +2856,24 @@ function renderStaffDashboard(){
   $('staffQueueEmpty').hidden=canReview;
   const canViewAccounts=permissions.includes('accounts.view');
   $('staffAccountPanel').hidden=!canViewAccounts;
+  const founderAwardPanel=$('foundingMemberAwardPanel');
+  if(founderAwardPanel)founderAwardPanel.hidden=role!=='owner';
   if(canViewAccounts)loadStaffAccounts();
 }
+$('awardFoundingMemberBtn')?.addEventListener('click',async()=>{
+  if(!ownerRoleActive)return;
+  const input=$('foundingMemberUsername'),button=$('awardFoundingMemberBtn'),status=$('foundingMemberAwardStatus');
+  const username=String(input?.value||'').trim();
+  if(!username){if(status)status.textContent='Enter the tester username first.';return;}
+  button.disabled=true;if(status)status.textContent='Checking eligibility and reserving a founding place…';
+  try{
+    const {data,error}=await cloud.rpc('award_mugenate_founding_member',{p_username:username});
+    if(error)throw error;
+    if(status)status.textContent=data?.already_member?'@'+username+' is already a Founding Member (place '+data.slot+' of 12).':'Awarded Founding Member status to @'+username+' — place '+data.slot+' of 12.';
+    if(input)input.value='';
+  }catch(error){if(status)status.textContent='Could not award Founding Member status: '+error.message;}
+  finally{button.disabled=false;}
+});
 async function refreshOwnerDashboard() {
   const panel=$('ownerPanel');
   if(!cloudUser){

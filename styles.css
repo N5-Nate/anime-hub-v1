@@ -1502,6 +1502,7 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 :root[data-hub-theme="crimson"]{--bg:#1a1015;--panel:#2a1b25;--panel2:#3a2633;--line:#503746;--text:#fff2f5;--muted:#b99da7;--purple:#f07886;--purple2:#d94d62;--pink:#ffadb8;--hub-accent:#f07886;--hub-accent-strong:#d94d62;--hub-accent-soft:#f0788626;--hub-sidebar:#21151c;--hub-nav-active:#432632;--hub-button:linear-gradient(120deg,#b83d52,#8f2b3d);--hub-button-text:#ffffff;--hub-glow:#f0788633;--hub-welcome:radial-gradient(ellipse at 80% 45%,#713342 0%,#452430 42%,#1a1015 78%)}
 :root[data-hub-theme="amethyst"]{--bg:#171126;--panel:#241a3a;--panel2:#38265b;--line:#59427d;--text:#f7f1ff;--muted:#b8a8ca;--purple:#c29aff;--purple2:#966bd4;--pink:#d4b4ff;--hub-accent:#c29aff;--hub-accent-strong:#966bd4;--hub-accent-soft:#c29aff26;--hub-sidebar:#1d1530;--hub-nav-active:#493264;--hub-button:linear-gradient(120deg,#8960c5,#6846a8);--hub-button-text:#ffffff;--hub-glow:#c29aff33;--hub-welcome:radial-gradient(ellipse at 80% 45%,#8055c9 0%,#38265b 42%,#171126 78%)}
 :root[data-hub-theme="arctic"]{--bg:#061329;--panel:#0b1d3b;--panel2:#112c56;--line:#24508a;--text:#f4f8ff;--muted:#b0c6e6;--purple:#68aaff;--purple2:#1764d2;--pink:#b9d9ff;--hub-accent:#68aaff;--hub-accent-strong:#1764d2;--hub-accent-soft:#68aaff26;--hub-sidebar:#081832;--hub-nav-active:#19447c;--hub-button:linear-gradient(120deg,#1764d2,#003594);--hub-button-text:#ffffff;--hub-glow:#68aaff44;--hub-welcome:radial-gradient(ellipse at 80% 45%,#1b63c4 0%,#112c56 42%,#061329 78%)}
+:root[data-hub-theme="founders"]{--bg:#100d12;--panel:#211b20;--panel2:#30242b;--line:#69502f;--text:#fff8eb;--muted:#c2b29a;--purple:#e7c16d;--purple2:#b8893d;--pink:#f0d59a;--hub-accent:#e7c16d;--hub-accent-strong:#b8893d;--hub-accent-soft:#e7c16d26;--hub-sidebar:#171218;--hub-nav-active:#3a2b25;--hub-button:linear-gradient(120deg,#e7c16d,#b8893d);--hub-button-text:#17120d;--hub-glow:#e7c16d33;--hub-welcome:radial-gradient(ellipse at 80% 45%,#76552b 0%,#30242b 42%,#100d12 78%)}
 :root[data-hub-theme="volt"]{--bg:#090a0d;--panel:#17191d;--panel2:#25282e;--line:#3c3f46;--text:#fffdf2;--muted:#b8b6aa;--purple:#ffd629;--purple2:#eabf13;--pink:#ffe978;--hub-accent:#ffd629;--hub-accent-strong:#eabf13;--hub-accent-soft:#ffd62926;--hub-sidebar:#101114;--hub-nav-active:#39321b;--hub-button:linear-gradient(120deg,#ffd629,#eabf13);--hub-button-text:#101010;--hub-glow:#ffd62933;--hub-welcome:radial-gradient(ellipse at 80% 45%,#79621a 0%,#302819 42%,#090a0d 78%)}
 .theme-midnight{background:linear-gradient(135deg,#090817,#9874ed)}.theme-sakura{background:linear-gradient(135deg,#241529,#f0a9cc)}.theme-ocean{background:linear-gradient(135deg,#103039,#70d3d0)}.theme-ember{background:linear-gradient(135deg,#321722,#ffad78)}.theme-emerald{background:linear-gradient(135deg,#15332b,#8ccb9a)}.theme-crimson{background:linear-gradient(135deg,#2a1b25,#f07886)}.theme-amethyst{background:linear-gradient(135deg,#38265b,#c29aff)}.theme-arctic{background:linear-gradient(135deg,#071329,#003594)}.theme-volt{background:linear-gradient(135deg,#090a0d,#ffd629)}
 .profile-theme-preview{border-color:var(--line)}
@@ -2229,3 +2230,17 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
   .sidebar{background-image:none!important}
   .desktop-backdrop-settings{display:none}
 }
+
+/* MUGENATE Founding Member recognition */
+.founding-member-label{color:#e7c16d!important;letter-spacing:.7px;font-weight:800}
+.founding-member-badge{display:inline-flex;align-items:center;gap:6px;width:max-content;margin:7px 0 2px;padding:6px 10px;border:1px solid #c49a4d88;border-radius:999px;background:linear-gradient(110deg,#6e4b1e33,#d9b35a20);color:#f0d28a;font-size:9px;font-weight:800;letter-spacing:1.35px;box-shadow:0 0 22px #d2a84a18}
+.founding-member-badge span{font-size:12px}
+.public-profile-hero.is-founding-member{border-color:#c49a4d99;box-shadow:0 0 0 1px #c49a4d33,inset 0 0 70px #c49a4d12}
+.public-profile-hero.is-founding-member .public-profile-avatar{border-color:#e7c16d;box-shadow:0 0 0 4px #c49a4d22,0 8px 28px #0005}
+.theme-choice[data-founder-theme]{position:relative;border-color:#b8893d88;background:#c49a4d12}
+.theme-choice[data-founder-theme] small{display:block;color:#d9b86d;font-size:8px;line-height:1.4;margin-top:3px}
+.founding-member-award-form{display:grid;gap:9px;max-width:650px}
+.founding-member-award-form>label{font-size:11px;color:var(--muted)}
+.founding-member-award-controls{display:flex;gap:10px;align-items:center}
+.founding-member-award-controls input{flex:1;min-width:0}
+@media(max-width:700px){.founding-member-award-controls{align-items:stretch;flex-direction:column}}

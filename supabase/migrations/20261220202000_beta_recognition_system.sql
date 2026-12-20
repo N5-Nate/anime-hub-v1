@@ -188,3 +188,37 @@ drop trigger if exists anime_hub_beta_award_activity_tiers on public.anime_hub_a
 create trigger anime_hub_beta_award_activity_tiers
 after insert on public.anime_hub_activity
 for each row execute function public.anime_hub_beta_award_activity_tiers();
+
+
+-- Keep the automatic award audit complete when a member's first progress read
+-- materialises a threshold already reached before this migration was installed.
+create or replace function public.anime_hub_beta_progress()
+returns jsonb language plpgsql volatile security definer set search_path=''
+as $$
+declare v_uid uuid:=auth.uid(); v_days integer; v_awards jsonb;
+begin
+ if v_uid is null then raise exception 'Sign in required'; end if;
+ select count(*)::integer into v_days from (
+  select distinct (created_at at time zone 'UTC')::date from public.anime_hub_activity
+  where user_id=v_uid and event_type in ('anime_added','anime_updated','anime_removed')
+ ) d;
+ if v_days>=7 then
+  insert into public.anime_hub_beta_awards(user_id,tier,award_note)
+  values(v_uid,'bronze','Automatically awarded after 7 meaningful active days')
+  on conflict(user_id,tier) do nothing;
+  if found then insert into public.anime_hub_beta_award_audit(user_id,tier,action,actor_id,note)
+   values(v_uid,'bronze','awarded',v_uid,'Automatic active-day threshold'); end if;
+ end if;
+ if v_days>=21 then
+  insert into public.anime_hub_beta_awards(user_id,tier,award_note)
+  values(v_uid,'silver','Automatically awarded after 21 meaningful active days')
+  on conflict(user_id,tier) do nothing;
+  if found then insert into public.anime_hub_beta_award_audit(user_id,tier,action,actor_id,note)
+   values(v_uid,'silver','awarded',v_uid,'Automatic active-day threshold'); end if;
+ end if;
+ select coalesce(jsonb_agg(jsonb_build_object('tier',tier,'awarded_at',awarded_at,'award_note',award_note) order by case tier when 'bronze' then 1 when 'silver' then 2 when 'gold' then 3 else 4 end),'[]'::jsonb)
+ into v_awards from public.anime_hub_beta_awards where user_id=v_uid;
+ return jsonb_build_object('active_days',v_days,'awards',v_awards,
+ 'requests',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'tier',tier,'status',status,'submitted_at',submitted_at,'review_note',review_note) order by submitted_at desc),'[]'::jsonb) from public.anime_hub_beta_review_requests where user_id=v_uid));
+end; $$;
+revoke all on function public.anime_hub_beta_award_activity_tiers() from public,anon,authenticated;

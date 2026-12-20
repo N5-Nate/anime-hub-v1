@@ -1817,3 +1817,10 @@ body[data-hub-view="settings"] #ownerPanel{display:none!important}
 .profile-avatar-help{color:var(--hub-text-muted,#a99bbd);font-size:9px;line-height:1.5}
 .profile-avatar-field{grid-column:1/-1}
 @media(max-width:600px){.profile-avatar-stage{width:136px;height:136px}.profile-avatar-adjustments{gap:8px}.profile-avatar-adjustments label{flex-basis:100%}}
+
+
+/* Keep avatar crop preview inline with the banner editor inside Edit Profile. */
+.profile-avatar-editor.avatar-crop-overlay{position:static;z-index:auto;left:auto;top:auto;transform:none;width:min(100%,460px);max-height:none;overflow:visible;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.profile-avatar-control{display:grid;justify-items:start;gap:10px}
+.profile-avatar-stage{width:148px;height:148px}
+.profile-avatar-help{max-width:460px}

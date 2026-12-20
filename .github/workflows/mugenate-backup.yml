@@ -54,6 +54,9 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y rclone
+          # Ubuntu's packaged rclone is too old for reliable OneDrive path handling.
+          # Upgrade through rclone's signed self-update mechanism.
+          sudo rclone selfupdate --version 1.76.1
           AGE_VERSION="1.4.0"
           AGE_ARCHIVE="/tmp/age-v${AGE_VERSION}-linux-amd64.tar.gz"
           curl --fail --silent --show-error --location \
@@ -347,8 +350,10 @@ jobs:
           # Create/confirm the destination as a directory before attempting uploads.
           rclone mkdir "$REMOTE_DIR"
           rclone lsf mugenate-onedrive: --dirs-only | grep -Fx 'MUGENATE-Encrypted-Backups-v1/'
-          rclone copyto "$FILE" "$REMOTE_DIR/$(basename "$FILE")" --immutable
-          rclone copyto backup-checksum.txt "$REMOTE_DIR/$(basename "$FILE").sha256" --immutable
+          # Copy into the confirmed directory (rather than treating the full
+          # destination filename as a remote filesystem root).
+          rclone copy "$FILE" "$REMOTE_DIR" --immutable --retries 3 --low-level-retries 10
+          rclone copy backup-checksum.txt "$REMOTE_DIR" --immutable --retries 3 --low-level-retries 10
           rclone check "$FILE" "$REMOTE_DIR/$(basename "$FILE")"
           rclone check backup-checksum.txt "$REMOTE_DIR/$(basename "$FILE").sha256"
 

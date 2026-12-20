@@ -298,26 +298,41 @@ jobs:
           umask 077
           IDENTITY_FILE="$(mktemp)"
           trap 'rm -f "$IDENTITY_FILE"' EXIT
-          # If the secret contains an age identity file, derive its public
-          # recipient instead of trusting a copied/pasted recipient string.
-          mapfile -t IDENTITIES < <(printf '%s' "$AGE_RECIPIENT_INPUT" | grep -Eo 'AGE-SECRET-KEY-1[0-9A-Z]{58}' | sort -u || true)
-          if [ "${#IDENTITIES[@]}" -eq 1 ]; then
-            printf '%s\n' "${IDENTITIES[0]}" > "$IDENTITY_FILE"
+
+          # age 1.3+ supports post-quantum identities and recipients.
+          # age 1.4.0 generates PQ keys by default: identities begin
+          # AGE-SECRET-KEY-PQ-1 and recipients begin age1pq1 (~2,000 chars).
+          mapfile -t PQ_IDENTITIES < <(printf '%s' "$AGE_RECIPIENT_INPUT" | tr -d '\r' | grep -Eo 'AGE-SECRET-KEY-PQ-1[0-9A-Z]+' | sort -u || true)
+          mapfile -t LEGACY_IDENTITIES < <(printf '%s' "$AGE_RECIPIENT_INPUT" | tr -d '\r' | grep -Eo 'AGE-SECRET-KEY-1[0-9A-Z]+' | sort -u || true)
+
+          if [ "${#PQ_IDENTITIES[@]}" -eq 1 ] && [ "${#LEGACY_IDENTITIES[@]}" -eq 0 ]; then
+            printf '%s\n' "${PQ_IDENTITIES[0]}" > "$IDENTITY_FILE"
             AGE_RECIPIENT="$(age-keygen -y "$IDENTITY_FILE")"
-          else
-            mapfile -t RECIPIENTS < <(printf '%s' "$AGE_RECIPIENT_INPUT" | tr -d '\r' | grep -Eo 'age1[0-9a-z]{58}' | sort -u || true)
-            if [ "${#RECIPIENTS[@]}" -ne 1 ]; then
-              echo "::error::AGE_RECIPIENT must contain one age public recipient or one age identity. No key material was printed."
+          elif [ "${#LEGACY_IDENTITIES[@]}" -eq 1 ] && [ "${#PQ_IDENTITIES[@]}" -eq 0 ]; then
+            printf '%s\n' "${LEGACY_IDENTITIES[0]}" > "$IDENTITY_FILE"
+            AGE_RECIPIENT="$(age-keygen -y "$IDENTITY_FILE")"
+          elif [ "${#PQ_IDENTITIES[@]}" -eq 0 ] && [ "${#LEGACY_IDENTITIES[@]}" -eq 0 ]; then
+            mapfile -t PQ_RECIPIENTS < <(printf '%s' "$AGE_RECIPIENT_INPUT" | tr -d '\r' | grep -Eo 'age1pq1[0-9a-z]+' | sort -u || true)
+            mapfile -t LEGACY_RECIPIENTS < <(printf '%s' "$AGE_RECIPIENT_INPUT" | tr -d '\r' | grep -Eo 'age1[0-9a-z]{58}' | sort -u || true)
+            if [ "${#PQ_RECIPIENTS[@]}" -eq 1 ] && [ "${#LEGACY_RECIPIENTS[@]}" -eq 0 ]; then
+              AGE_RECIPIENT="${PQ_RECIPIENTS[0]}"
+            elif [ "${#LEGACY_RECIPIENTS[@]}" -eq 1 ] && [ "${#PQ_RECIPIENTS[@]}" -eq 0 ]; then
+              AGE_RECIPIENT="${LEGACY_RECIPIENTS[0]}"
+            else
+              echo "::error::AGE_RECIPIENT must contain exactly one complete age post-quantum recipient, legacy recipient, or matching private identity. No key material was printed."
               exit 1
             fi
-            AGE_RECIPIENT="${RECIPIENTS[0]}"
-          fi
-          unset AGE_RECIPIENT_INPUT
-          # Cryptographically validate the recipient before creating the archive.
-          if ! printf 'MUGENATE age recipient validation' | age --recipient "$AGE_RECIPIENT" >/dev/null 2>&1; then
-            echo "::error::The configured age recipient is invalid (checksum/encoding). Supply the matching valid age public recipient or full age identity in the existing AGE_RECIPIENT secret. No key material was printed."
+          else
+            echo "::error::AGE_RECIPIENT contains multiple or conflicting identities. No key material was printed."
             exit 1
           fi
+
+          unset AGE_RECIPIENT_INPUT
+          if ! printf 'MUGENATE age recipient validation' | age --recipient "$AGE_RECIPIENT" >/dev/null 2>&1; then
+            echo "::error::The configured age recipient failed cryptographic validation. Check that AGE_RECIPIENT contains the complete original post-quantum recipient or matching identity. No key material was printed."
+            exit 1
+          fi
+
           ARCHIVE="mugenate-backup-$(date -u +'%Y%m%dT%H%M%SZ').tar.gz.age"
           tar -czf - backup | age --recipient "$AGE_RECIPIENT" --output "$ARCHIVE"
           test -s "$ARCHIVE"

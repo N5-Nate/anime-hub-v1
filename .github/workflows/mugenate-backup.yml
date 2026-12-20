@@ -349,15 +349,34 @@ jobs:
           sha256sum "$ARCHIVE" > backup-checksum.txt
           unset AGE_RECIPIENT
 
-      - name: Upload encrypted backup to OneDrive
+      - name: Diagnose and upload encrypted backup to OneDrive
         run: |
           set -euo pipefail
           FILE=$(find . -maxdepth 1 -name 'mugenate-backup-*.tar.gz.age' -print -quit)
           test -n "$FILE"
-          # Upload to the OneDrive root using unique timestamped filenames.
-          # This avoids the existing file/folder name collisions in the remote root.
           REMOTE_DIR='mugenate-onedrive:'
           ARCHIVE_NAME="$(basename "$FILE")"
+
+          echo "Checking OneDrive quota..."
+          rclone about "$REMOTE_DIR" || true
+          echo "Listing OneDrive root directories..."
+          rclone lsf "$REMOTE_DIR" --dirs-only || true
+
+          # Prove that the configured root accepts directory creation and file writes
+          # before attempting the large encrypted archive.
+          PROBE_DIR="MUGENATE-upload-probe-$(date -u +'%Y%m%dT%H%M%SZ')"
+          PROBE_FILE="$(mktemp)"
+          printf 'MUGENATE OneDrive upload test\n' > "$PROBE_FILE"
+          trap 'rm -f "$PROBE_FILE"' EXIT
+          echo "Testing OneDrive folder creation..."
+          rclone mkdir "$REMOTE_DIR/$PROBE_DIR"
+          echo "Testing OneDrive file upload..."
+          rclone copyto "$PROBE_FILE" "$REMOTE_DIR/$PROBE_DIR/probe.txt" --retries 2 --low-level-retries 5
+          rclone check "$PROBE_FILE" "$REMOTE_DIR/$PROBE_DIR/probe.txt"
+          rclone deletefile "$REMOTE_DIR/$PROBE_DIR/probe.txt"
+          rclone rmdir "$REMOTE_DIR/$PROBE_DIR"
+
+          echo "Uploading encrypted archive..."
           rclone copyto "$FILE" "$REMOTE_DIR/$ARCHIVE_NAME" --immutable --retries 3 --low-level-retries 10
           rclone copyto backup-checksum.txt "$REMOTE_DIR/$ARCHIVE_NAME.sha256" --immutable --retries 3 --low-level-retries 10
           rclone check "$FILE" "$REMOTE_DIR/$ARCHIVE_NAME"

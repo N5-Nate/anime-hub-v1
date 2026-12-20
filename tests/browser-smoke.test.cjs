@@ -832,3 +832,22 @@ test('desktop backdrop presets have a full-window canvas, visible left navigatio
   assert.match(html, /id="desktopBackdropPreview"/);
   assert.match(app, /syncDesktopBackdropPreview\(settings\)/);
 });
+
+
+test('Founding Member programme has a capped award path and exclusive profile rewards', () => {
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  const migration = fs.readFileSync(path.join(root, 'supabase/migrations/20261220173000_mugenate_founding_members_programme.sql'), 'utf8');
+  const hardening = fs.readFileSync(path.join(root, 'supabase/migrations/20261220174000_secure_founding_member_awards.sql'), 'utf8');
+  assert.match(app, /get_public_founding_member_status/);
+  assert.match(app, /award_mugenate_founding_member/);
+  assert.match(app, /data\.founding_member/);
+  assert.match(html, /id="founderThemeChoice"/);
+  assert.match(html, /id="foundingMemberAwardPanel"/);
+  assert.match(css, /\.public-profile-hero\.is-founding-member/);
+  assert.match(css, /:root\[data-hub-theme="founders"\]/);
+  assert.match(migration, /slot between 1 and 12/);
+  assert.match(migration, /actor_role not in \('owner','admin'\)/);
+  assert.match(hardening, /actor_role is null or actor_role not in/);
+});

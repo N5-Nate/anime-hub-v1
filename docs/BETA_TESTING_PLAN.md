@@ -70,3 +70,11 @@ Never ask testers to share passwords, verification links, recovery codes, API ke
 - **Low:** cosmetic issue or minor wording/layout polish.
 
 Do not expand the cohort while any blocker or high-severity data/security issue remains open.
+
+## Founding Member incentive programme
+- Maximum cohort: 12 permanent Founding Members.
+- Award status only after meaningful beta participation and feedback; account creation alone does not qualify.
+- Rewards: permanent Founding Member badge, exclusive Founders theme, profile frame and priority early access to selected features.
+- Rewards are cosmetic/recognition only and never grant elevated roles, moderation powers or access to another member's data.
+- The Owner awards places from the Owner workspace by username. The database enforces the 12-place cap, prevents duplicate awards and protects the award action behind Owner/Administrator authorization.
+- The first 12 places are numbered in award order. Status is permanent and is retained after the beta closes.

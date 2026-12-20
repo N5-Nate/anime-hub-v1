@@ -875,7 +875,7 @@ test('beta recognition feature is isolated, guarded and wired to the real migrat
     'database Owner endpoints must enforce the existing server-side Owner check');
   assert.match(migration, /revoke all on public\.anime_hub_beta_settings[\s\S]*?from anon,authenticated/,
     'beta tables must not expose direct client table access');
-  assert.match(migration, /created_at\\s*>=\\s*v_start/,
+  assert.match(migration, /created_at\s*>=\s*v_start/,
     'pre-beta activity must not count towards recognition');
   assert.match(migration, /event_type in \('anime_added','anime_updated','anime_removed'\)/,
     'only meaningful collection activity must count');

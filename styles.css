@@ -180,6 +180,12 @@ body.landing-auth-mode .auth-form input{font-size:13px;padding:12px}
 .public-profile-names{min-width:0}
 .public-profile-names h1{font:800 clamp(28px,5vw,42px) Manrope,sans-serif;margin:8px 0 4px;overflow-wrap:anywhere}
 .public-profile-names p{color:var(--purple);margin:0;font-size:14px}
+.public-staff-role{display:inline-flex;align-items:center;width:max-content;margin-top:8px;padding:5px 10px;border:1px solid currentColor;border-radius:999px;font-size:9px;font-weight:900;letter-spacing:1.2px;background:rgba(0,0,0,.18)}
+.public-profile-hero.is-staff-owner .public-profile-names h1,.public-profile-hero.is-staff-owner .public-profile-names p{color:#e7c56c;text-shadow:0 0 22px rgba(180,133,255,.22)}
+.public-staff-owner{color:#e7c56c;border-color:#a8864a;background:linear-gradient(110deg,rgba(103,70,145,.38),rgba(167,128,58,.16))}
+.public-profile-hero.is-staff-admin .public-profile-names h1,.public-profile-hero.is-staff-admin .public-profile-names p{color:#d8b7ff}.public-staff-admin{color:#e4d1ff;border-color:#80679d;background:rgba(91,66,119,.3)}
+.public-profile-hero.is-staff-developer .public-profile-names h1,.public-profile-hero.is-staff-developer .public-profile-names p{color:#a9d8ff}.public-staff-developer{color:#a9d8ff;border-color:#527a96;background:rgba(38,59,74,.45)}
+.public-profile-hero.is-staff-moderator .public-profile-names h1,.public-profile-hero.is-staff-moderator .public-profile-names p{color:#ffd0ad}.public-staff-moderator{color:#ffd0ad;border-color:#986c4c;background:rgba(73,51,41,.4)}
 .public-profile-bio{max-width:680px;color:var(--text);opacity:.86;font-size:15px;line-height:1.7;margin:24px 0 0}
 .public-profile-stats{display:flex;flex-wrap:wrap;gap:30px 38px;margin-top:34px}
 .public-profile-stats div{min-width:76px}

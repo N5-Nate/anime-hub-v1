@@ -2922,6 +2922,7 @@ async function refreshOwnerDashboard() {
   window.animeHubRoleAccess=data||null;
   ownerRoleActive=data?.role==='owner';
   window.animeHubOwnerRoleActive=ownerRoleActive;
+  window.dispatchEvent(new Event('animehub:role-ready'));
   if(panel)panel.hidden=!ownerRoleActive||currentView!=='home';
   updateWorkspaceAccess();renderStaffDashboard();
   if(currentView==='staff')render();

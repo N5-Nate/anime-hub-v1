@@ -2228,8 +2228,7 @@ $('profileAvatarFile').addEventListener('change',e=>{
   profileAvatarPositionX=50;profileAvatarPositionY=50;profileAvatarZoom=1;profileAvatarCropChanged=true;
   profileAvatarPreviewUrl=URL.createObjectURL(file);
   showProfileAvatar(profileAvatarPreviewUrl,true);
-  profileStatus('Move the image to position it, adjust the zoom, then save your profile.');
-  requestAnimationFrame(()=> $('profileAvatarEditor')?.scrollIntoView({behavior:'smooth',block:'center'}));
+  profileStatus('Adjust your picture in the preview, then save your profile.');
 });
 $('profileUsername').addEventListener('input',()=>{
   const value=$('profileUsername').value.trim().toLowerCase();

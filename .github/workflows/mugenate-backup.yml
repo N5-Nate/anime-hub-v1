@@ -53,10 +53,20 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y rclone
-          # Ubuntu's packaged rclone is too old for reliable OneDrive path handling.
-          # Upgrade through rclone's signed self-update mechanism.
-          sudo rclone selfupdate --version 1.76.1
+          sudo apt-get install -y unzip
+          # Install the official pinned rclone release directly. Verify its
+          # immutable GitHub release asset digest before executing it.
+          RCLONE_VERSION="1.76.1"
+          RCLONE_ZIP="/tmp/rclone-v${RCLONE_VERSION}-linux-amd64.zip"
+          curl --fail --silent --show-error --location \\
+            "https://github.com/rclone/rclone/releases/download/v${RCLONE_VERSION}/rclone-v${RCLONE_VERSION}-linux-amd64.zip" \\
+            --output "$RCLONE_ZIP"
+          echo "76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31  $RCLONE_ZIP" | sha256sum --check
+          mkdir -p /tmp/rclone-release
+          unzip -q "$RCLONE_ZIP" -d /tmp/rclone-release
+          RCLONE_BIN="$(find /tmp/rclone-release -type f -name rclone -perm -u+x -print -quit)"
+          test -n "$RCLONE_BIN"
+          sudo install -m 0755 "$RCLONE_BIN" /usr/local/bin/rclone
           AGE_VERSION="1.4.0"
           AGE_ARCHIVE="/tmp/age-v${AGE_VERSION}-linux-amd64.tar.gz"
           curl --fail --silent --show-error --location \

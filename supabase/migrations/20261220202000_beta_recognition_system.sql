@@ -150,3 +150,41 @@ begin
   'awards',v_awards,
   'requests',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'tier',tier,'status',status,'submitted_at',submitted_at,'review_note',review_note) order by submitted_at desc),'[]'::jsonb) from public.anime_hub_beta_review_requests where user_id=v_uid));
 end; $$;
+
+
+-- Prevent duplicate pending requests even if two submissions arrive concurrently.
+create unique index if not exists anime_hub_beta_one_pending_request
+on public.anime_hub_beta_review_requests(user_id,tier) where status='pending';
+
+-- Award Bronze/Silver as soon as a meaningful activity event crosses the threshold.
+create or replace function public.anime_hub_beta_award_activity_tiers()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+declare v_days integer;
+begin
+ if new.event_type not in ('anime_added','anime_updated','anime_removed') then return new; end if;
+ select count(*)::integer into v_days from (
+  select distinct (created_at at time zone 'UTC')::date
+  from public.anime_hub_activity
+  where user_id=new.user_id and event_type in ('anime_added','anime_updated','anime_removed')
+ ) d;
+ if v_days>=7 then
+  insert into public.anime_hub_beta_awards(user_id,tier,award_note)
+  values(new.user_id,'bronze','Automatically awarded after 7 meaningful active days')
+  on conflict(user_id,tier) do nothing;
+  if found then insert into public.anime_hub_beta_award_audit(user_id,tier,action,note)
+   values(new.user_id,'bronze','awarded','Automatic active-day threshold'); end if;
+ end if;
+ if v_days>=21 then
+  insert into public.anime_hub_beta_awards(user_id,tier,award_note)
+  values(new.user_id,'silver','Automatically awarded after 21 meaningful active days')
+  on conflict(user_id,tier) do nothing;
+  if found then insert into public.anime_hub_beta_award_audit(user_id,tier,action,note)
+   values(new.user_id,'silver','awarded','Automatic active-day threshold'); end if;
+ end if;
+ return new;
+end; $$;
+drop trigger if exists anime_hub_beta_award_activity_tiers on public.anime_hub_activity;
+create trigger anime_hub_beta_award_activity_tiers
+after insert on public.anime_hub_activity
+for each row execute function public.anime_hub_beta_award_activity_tiers();

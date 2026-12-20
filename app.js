@@ -1999,6 +1999,74 @@ function updateSignedInProfile(data) {
   if(homeUsername) homeUsername.textContent=data?.username?'@'+data.username:'';
   if(homeBio){homeBio.textContent=data?.bio||'';homeBio.hidden=!data?.bio;}
 }
+const DESKTOP_BACKDROP_KEY='mugenate-desktop-backdrop-v1';
+const DESKTOP_BACKDROP_DEFAULTS={style:'infinity-glow',intensity:'balanced',motion:'off',follow_theme:true};
+function sanitizeDesktopBackdrop(value={}){
+  const input=value&&typeof value==='object'?value:{};
+  return {
+    style:['infinity-glow','midnight-texture','infinite-flow','starlight','geometric','aurora'].includes(input.style)?input.style:'infinity-glow',
+    intensity:['subtle','balanced','vibrant'].includes(input.intensity)?input.intensity:'balanced',
+    motion:input.motion==='gentle'?'gentle':'off',
+    follow_theme:input.follow_theme!==false
+  };
+}
+function applyDesktopBackdrop(value={}){
+  const settings=sanitizeDesktopBackdrop(value),root=document.documentElement;
+  root.dataset.hubBackdrop=settings.style;
+  root.dataset.hubBackdropIntensity=settings.intensity;
+  root.dataset.hubBackdropMotion=settings.motion;
+  root.dataset.hubBackdropTheme=settings.follow_theme?'theme':'fixed';
+  return settings;
+}
+function readDesktopBackdropLocal(){
+  try{return sanitizeDesktopBackdrop(JSON.parse(localStorage.getItem(DESKTOP_BACKDROP_KEY)||'null')||{});}
+  catch{return {...DESKTOP_BACKDROP_DEFAULTS};}
+}
+function setDesktopBackdropControls(value={}){
+  const settings=sanitizeDesktopBackdrop(value);
+  const style=$('desktopBackdropStyle'),intensity=$('desktopBackdropIntensity'),motion=$('desktopBackdropMotion'),follow=$('desktopBackdropFollowTheme');
+  if(style)style.value=settings.style;if(intensity)intensity.value=settings.intensity;if(motion)motion.value=settings.motion;if(follow)follow.checked=settings.follow_theme;
+  applyDesktopBackdrop(settings);
+}
+function readDesktopBackdropControls(){
+  return sanitizeDesktopBackdrop({style:$('desktopBackdropStyle')?.value,intensity:$('desktopBackdropIntensity')?.value,motion:$('desktopBackdropMotion')?.value,follow_theme:$('desktopBackdropFollowTheme')?.checked});
+}
+async function loadDesktopBackdropPreference(saved){
+  let value=saved;
+  if(!cloudUser)value=readDesktopBackdropLocal();
+  setDesktopBackdropControls(value||DESKTOP_BACKDROP_DEFAULTS);
+  const status=$('desktopBackdropStatus');
+  if(status)status.textContent=cloudUser?'Your desktop backdrop preference is synced to your account.':'Your desktop backdrop is saved on this device until you sign in.';
+}
+function previewDesktopBackdrop(){
+  applyDesktopBackdrop(readDesktopBackdropControls());
+  const status=$('desktopBackdropStatus');if(status)status.textContent='Previewing desktop backdrop — save to keep it.';
+}
+async function saveDesktopBackdrop(){
+  const settings=readDesktopBackdropControls(),button=$('saveDesktopBackdropBtn'),status=$('desktopBackdropStatus');
+  if(button)button.disabled=true;if(status)status.textContent='Saving desktop backdrop…';
+  try{
+    if(cloudUser){
+      const {data,error}=await cloud.from('profiles').update({desktop_backdrop_preferences:settings}).eq('id',cloudUser.id).select('desktop_backdrop_preferences').single();
+      if(error)throw error;
+      currentProfile={...currentProfile,...data};
+      if(status)status.textContent='Desktop backdrop saved and synced to your account.';
+    }else{
+      localStorage.setItem(DESKTOP_BACKDROP_KEY,JSON.stringify(settings));
+      if(status)status.textContent='Desktop backdrop saved on this device.';
+    }
+    applyDesktopBackdrop(settings);
+  }catch(error){if(status)status.textContent='Could not save desktop backdrop: '+error.message;}
+  finally{if(button)button.disabled=false;}
+}
+function resetDesktopBackdrop(){
+  setDesktopBackdropControls(DESKTOP_BACKDROP_DEFAULTS);
+  const status=$('desktopBackdropStatus');if(status)status.textContent='MUGENATE default preview — save to apply it permanently.';
+}
+document.querySelectorAll('#desktopBackdropStyle,#desktopBackdropIntensity,#desktopBackdropMotion,#desktopBackdropFollowTheme').forEach(control=>control?.addEventListener('change',previewDesktopBackdrop));
+$('saveDesktopBackdropBtn')?.addEventListener('click',saveDesktopBackdrop);
+$('resetDesktopBackdropBtn')?.addEventListener('click',resetDesktopBackdrop);
+applyDesktopBackdrop(DESKTOP_BACKDROP_DEFAULTS);
 function readProfileThemeSettings(){
   const read=name=>document.querySelector('input[name="'+name+'"]:checked')?.value||'';
   return sanitizeHubThemeSettings({background:read('profileBackground'),panel:read('profilePanel'),accent:read('profileAccent')});
@@ -2033,6 +2101,7 @@ function restoreSettingsTheme(){
 window.loadSettingsTheme=async function loadSettingsTheme(){
   if(!cloudUser){
     const saved=readSavedGuestTheme();
+    await loadDesktopBackdropPreference(readDesktopBackdropLocal());
     setThemeControls('settings',saved.theme_key,saved.theme_settings);
     applyHubTheme(saved.theme_key,saved.theme_settings);
     renderProfileThemePreview(saved.theme_key,saved.theme_settings,'settingsThemePreview');
@@ -2040,9 +2109,9 @@ window.loadSettingsTheme=async function loadSettingsTheme(){
     const loading=getLoadingPersonality();const choice=document.querySelector('input[name="loadingPersonality"][value="'+loading+'"]');if(choice)choice.checked=true;
     return;
   }
-  const {data,error}=await cloud.from('profiles').select('theme_key,theme_settings').eq('id',cloudUser.id).single();
+  const {data,error}=await cloud.from('profiles').select('theme_key,theme_settings,desktop_backdrop_preferences').eq('id',cloudUser.id).single();
   if(error)throw error;
-  currentProfile={...currentProfile,...data};setThemeControls('settings',data.theme_key||'midnight',data.theme_settings);
+  currentProfile={...currentProfile,...data};await loadDesktopBackdropPreference(data.desktop_backdrop_preferences);setThemeControls('settings',data.theme_key||'midnight',data.theme_settings);
   const loading=getLoadingPersonality();const choice=document.querySelector('input[name="loadingPersonality"][value="'+loading+'"]');if(choice)choice.checked=true;
   renderProfileThemePreview(data.theme_key||'midnight',data.theme_settings,'settingsThemePreview');
   const status=$('settingsThemeStatus');if(status)status.textContent='Your saved appearance is up to date.';
